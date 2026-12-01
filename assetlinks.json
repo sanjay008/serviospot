@@ -1,6 +1,35 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.surinaamse_gids",
+      "sha256_cert_fingerprints": [
+        "C2:1D:97:62:78:1B:1D:50:25:7D:EE:00:DF:3B:E5:D6:E6:B8:0A:EC:8B:DA:D3:00:05:AB:13:0D:82:41:D1:89",
+        "45:3D:45:50:FD:0E:45:5A:CA:3D:CE:E8:55:26:A1:83:50:58:0F:4A:5A:28:8A:E2:E5:E3:91:5A:2C:96:F6:1F",
+        "FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.erpportaal.glambyger",
+      "sha256_cert_fingerprints": [
+        "FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C",
+        "47:DD:4B:2A:41:EA:F6:EB:A8:EC:9A:FC:93:A1:A0:88:58:9E:2C:B8:8A:30:35:19:71:FB:88:6B:D3:C3:61:74"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "com.serviospot.app",
