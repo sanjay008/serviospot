@@ -2,9 +2,9 @@
   "expo": {
     "name": "ServioSpot",
     "slug": "ServioSpot",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "default",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/adaptive-icon.png",
     "scheme": "serviospot",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -14,12 +14,12 @@
       }
     },
     "android": {
-      "versionCode": 2,
+      "versionCode": 3,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#7C5BFF",
-        "foregroundImage": "./assets/images/icon.png",
-        "monochromeImage": "./assets/images/icon-monochrome.png"
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "monochromeImage": "./assets/images/adaptive-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.serviospot.app"
@@ -33,8 +33,8 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#7C5BFF",
-          "image": "./assets/images/splash-logo.png",
-          "imageWidth": 220,
+          "image": "./assets/images/splash-logo-padded.png",
+          "imageWidth": 280,
           "resizeMode": "contain"
         }
       ],
