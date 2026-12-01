@@ -9,20 +9,34 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.serviospot.app",
+      "buildNumber": "2",
+      "associatedDomains": [
+        "applinks:app.erpportaal.nl"
+      ],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
+      "package": "com.serviospot.app",
       "versionCode": 2,
-      "softwareKeyboardLayoutMode": "resize",
-      "adaptiveIcon": {
-        "backgroundColor": "#7C5BFF",
-        "foregroundImage": "./assets/images/icon.png",
-        "monochromeImage": "./assets/images/icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false,
-      "package": "com.serviospot.app"
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "app.erpportaal.nl",
+              "pathPrefix": "*"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/images/favicon.png"

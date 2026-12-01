@@ -6,6 +6,7 @@ import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BrandSplash } from '@/components/BrandSplash';
+import { InAppUpdateChecker } from '@/components/InAppUpdateChecker';
 import { NotificationSetup } from '@/components/NotificationSetup';
 import { RequiredVendorOnboardingModal } from '@/components/RequiredVendorOnboardingModal';
 import { palette } from '@/constants/theme';
@@ -39,6 +40,7 @@ export default function RootLayout() {
             <Flow2Provider>
               <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.bg } }} />
               <NotificationSetup />
+              <InAppUpdateChecker />
               <RequiredVendorOnboardingModal />
             </Flow2Provider>
           </BootGate>

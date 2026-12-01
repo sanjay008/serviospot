@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["SMFPVL7Q8D.com.serviospot.app"],
+        "components": [
+          {
+            "/": "*",
+            "comment": "Open customer links in the ServioSpot app"
+          }
+        ]
+      }
+    ]
+  }
+}

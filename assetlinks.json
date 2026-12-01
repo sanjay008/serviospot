@@ -1,0 +1,14 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.serviospot.app",
+      "sha256_cert_fingerprints": [
+        "4C:A1:4B:CD:CE:4B:49:D0:68:C3:A3:E2:3F:55:C8:FC:93:FB:09:1F:75:C7:60:8A:1F:AB:C0:76:E8:55:D3:3A",
+        "DB:92:BB:A3:56:E5:06:C9:B4:98:00:E5:8F:2E:08:90:E0:9E:5D:2D:1C:95:90:A8:A7:61:C4:48:6B:CD:96:96",
+        "FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C"
+      ]
+    }
+  }
+]
