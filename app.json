@@ -28,7 +28,7 @@
             {
               "scheme": "https",
               "host": "app.erpportaal.nl",
-              "pathPrefix": "*"
+              "pathPrefix": "/"
             }
           ],
           "category": [
@@ -48,7 +48,7 @@
         {
           "backgroundColor": "#7C5BFF",
           "image": "./assets/images/splash-logo.png",
-          "imageWidth": 220,
+          "imageWidth": 150,
           "resizeMode": "contain"
         }
       ],
