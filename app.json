@@ -2,12 +2,13 @@
   "expo": {
     "name": "ServioSpot",
     "slug": "ServioSpot",
-    "version": "1.0.0",
+    "version": "1.0.3",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "serviospot",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "googleServicesFile": "./GoogleService-Info.plist",
       "bundleIdentifier": "com.serviospot.app",
       "buildNumber": "3",
       "associatedDomains": [
@@ -18,8 +19,10 @@
       }
     },
     "android": {
+      "googleServicesFile": "./google-services.json",
       "package": "com.serviospot.app",
-      "versionCode": 2,
+      "allowBackup": false,
+      "versionCode": 4,
       "intentFilters": [
         {
           "action": "VIEW",
@@ -43,6 +46,15 @@
     },
     "plugins": [
       "expo-router",
+      "@react-native-firebase/app",
+      [
+        "@react-native-firebase/analytics",
+        {
+          "ios": {
+            "withoutAdIdSupport": true
+          }
+        }
+      ],
       [
         "expo-splash-screen",
         {
@@ -73,6 +85,9 @@
           "android": {
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true
+          },
+          "ios": {
+            "useFrameworks": "dynamic"
           }
         }
       ]

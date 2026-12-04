@@ -24,6 +24,7 @@ export type VendorOnboardingOptions = {
   capabilities: OnboardingOption[];
 };
 export type VendorOnboardingBody = ApiRecord & {
+  step?: number;
   email: string;
   profile_name: string;
   provider_type: 'private' | 'business';
@@ -38,6 +39,10 @@ export type VendorOnboardingBody = ApiRecord & {
   cuisines: string[];
   cuisine_styles: string[];
   capabilities: string[];
+  snacks?: string[];
+  custom_cuisines?: string[];
+  custom_offers?: string[];
+  custom_snacks?: string[];
   lead_days: number;
   description: string;
   from_price: string;
@@ -64,7 +69,11 @@ export const vendorApi = api.injectEndpoints({
     }),
     saveVendorOnboarding: build.mutation<ApiRecord, VendorOnboardingBody>({
       query: (body) => ({ path: 'api/serviospot/saveVendorOnboarding', body }),
-      invalidatesTags: ['VendorProfile', 'Dashboard'],
+      invalidatesTags: ['VendorProfile', 'Dashboard', 'VendorOnboarding'],
+    }),
+    getVendorOnboarding: build.query<ApiRecord, void>({
+      query: () => ({ path: 'serviospot/getVendorOnboarding' }),
+      providesTags: ['VendorOnboarding'],
     }),
     getSubscription: build.query<ApiRecord, void>({
       query: () => ({ path: 'serviospot/getSubscription' }),
@@ -195,6 +204,7 @@ export const vendorApi = api.injectEndpoints({
 export const {
   useGetOnboardingOptionsMutation,
   useSaveVendorOnboardingMutation,
+  useGetVendorOnboardingQuery,
   useGetSubscriptionQuery,
   useSaveSubscriptionMutation,
   useCreateMolliePaymentMutation,

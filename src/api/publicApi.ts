@@ -1,4 +1,5 @@
 import { api } from '@/api/baseApi';
+import { COMPANY_LOGIN } from '@/api/client';
 import type { ApiList, ApiRecord, Id, ProviderFilters } from '@/api/types';
 
 /** Postman/PHP contract uses `guest_count`; keep accepting `guests` from UI filters. */
@@ -11,6 +12,13 @@ function providerFilterBody(filters?: ProviderFilters | Pick<ProviderFilters, 'c
 
 export const publicApi = api.injectEndpoints({
   endpoints: (build) => ({
+    getAppOptions: build.query<ApiRecord, string | void>({
+      query: (lang) => ({
+        path: 'serviospot/getAppOptions',
+        body: { company_login: COMPANY_LOGIN, lang: lang || 'en' },
+        auth: false,
+      }),
+    }),
     getCategories: build.query<ApiList, void>({
       query: () => ({ path: 'serviospot/getCategories' }),
     }),
@@ -42,6 +50,7 @@ export const publicApi = api.injectEndpoints({
 });
 
 export const {
+  useGetAppOptionsQuery,
   useGetCategoriesQuery,
   useGetPlansQuery,
   useGetLegalQuery,

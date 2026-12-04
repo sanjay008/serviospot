@@ -16,6 +16,7 @@ import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
 import { SectionTitle } from '@/flow2/components/SectionTitle';
 import { palette } from '@/flow2/constants/theme';
+import { useAppOptions } from '@/flow2/data/appOptions';
 import { b } from '@/flow2/data/options';
 import type { Lang } from '@/flow2/data/types';
 import { useApp } from '@/flow2/state/app';
@@ -186,6 +187,7 @@ function proposalIdOf(row: ApiRecord) {
 
 function ApiLeadCard({ lead, lang }: { lead: ApiRecord; lang: Lang }) {
   const { t } = useApp();
+  useAppOptions();
   const tx = (en: string) => t({ en, nl: en });
   const id = rowId(lead);
   const request = requestRecord(lead) ?? lead;

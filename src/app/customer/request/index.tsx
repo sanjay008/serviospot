@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { logRequestSubmitted } from '@/analytics';
 import { API_ENABLED, useGetRequestDetailsQuery, useSaveRequestDraftMutation, useSubmitRequestMutation, useUpdateRequestMutation, type RequestBody } from '@/api';
 import { recordOf } from '@/api/mappers';
 import type { ApiRecord } from '@/api/types';
@@ -18,7 +19,8 @@ import { SectionTitle } from '@/flow2/components/SectionTitle';
 import { SelectField } from '@/flow2/components/SelectField';
 import { Stepper } from '@/flow2/components/Stepper';
 import { palette } from '@/flow2/constants/theme';
-import { COUNT_FIELDS, CUISINES, CUISINE_STYLES, DRINK_TYPES, FORMATS, FULFILMENTS, OCCASIONS, SETTINGS, TASKS, VENUE_TYPES, WARE, YES_NO, b, emptyCounts, totalDishes } from '@/flow2/data/options';
+import { useAppOptions } from '@/flow2/data/appOptions';
+import { b, emptyCounts, optionText } from '@/flow2/data/options';
 import type { Bilingual, DishCounts, RequestDraft } from '@/flow2/data/types';
 import { useApp } from '@/flow2/state/app';
 import { leading, useType } from '@/hooks/use-type';
@@ -41,14 +43,14 @@ function Choice({
   hint?: string;
   placeholder?: string;
 }) {
-  const { t } = useApp();
+  const { lang, t } = useApp();
   return (
     <SelectField
       label={label}
       value={value}
       hint={hint}
       placeholder={placeholder ?? t(b('Selecteer…', 'Select…'))}
-      options={options.map((option) => ({ value: option.value, label: t(option.label) }))}
+      options={options.map((option) => ({ value: option.value, label: optionText(option.label, lang) }))}
       onChange={onChange}
     />
   );
@@ -57,7 +59,8 @@ function Choice({
 export default function RequestWizardScreen() {
   const params = useLocalSearchParams<{ providerId?: string; providerName?: string; fresh?: string; requestId?: string }>();
   const editing = Boolean(params.requestId);
-  const { t, draft, patchDraft, patchCount, patchTask, resetDraft, providers } = useApp();
+  const { t, lang, draft, patchDraft, patchCount, patchTask, resetDraft, providers } = useApp();
+  const lists = useAppOptions();
   const { session } = useSession();
   const [saveRequestDraft, saveState] = useSaveRequestDraftMutation();
   const [submitRequest, submitState] = useSubmitRequestMutation();
@@ -229,6 +232,7 @@ export default function RequestWizardScreen() {
       }
       try {
         const reply = await submitRequest({ draft_id: draftId, consent: true }).unwrap();
+        logRequestSubmitted();
         const requestId = String(reply.request_id ?? reply.id ?? '');
         if (!requestId) {
           router.replace('/customer/(tabs)/requests' as any);
@@ -277,10 +281,10 @@ export default function RequestWizardScreen() {
             placeholder={t(b('Nog geen datum', 'No date selected'))}
           />
           <Input label={t(b('Evenementstad', 'Event city'))} value={draft.city} onChangeText={(value) => patchDraft({ city: value })} autoCapitalize="words" />
-          <Choice label={t(b('Evenementlocatie', 'Event location'))} options={VENUE_TYPES} value={draft.venueType} onChange={(value) => patchDraft({ venueType: value as RequestDraft['venueType'] })} />
+          <Choice label={t(b('Evenementlocatie', 'Event location'))} options={lists.venueTypes} value={draft.venueType} onChange={(value) => patchDraft({ venueType: value as RequestDraft['venueType'] })} />
           {draft.venueType === 'venue' ? <Input label={t(b('Naam venue', 'Venue name'))} value={draft.venueName} onChangeText={(value) => patchDraft({ venueName: value })} autoCapitalize="words" /> : null}
-          <Choice label={t(b('Binnen / buiten', 'Indoor / outdoor'))} options={SETTINGS} value={draft.setting} onChange={(value) => patchDraft({ setting: value as RequestDraft['setting'] })} />
-          <Choice label={t(b('Gelegenheid', 'Occasion'))} options={OCCASIONS} value={draft.occasion} onChange={(value) => patchDraft({ occasion: value })} />
+          <Choice label={t(b('Binnen / buiten', 'Indoor / outdoor'))} options={lists.settings} value={draft.setting} onChange={(value) => patchDraft({ setting: value as RequestDraft['setting'] })} />
+          <Choice label={t(b('Gelegenheid', 'Occasion'))} options={lists.occasions} value={draft.occasion} onChange={(value) => patchDraft({ occasion: value })} />
           <Input label={t(b('Toegang, keukenruimte, stroom en water', 'Access, kitchen facilities, power and water'))} value={draft.access} onChangeText={(value) => patchDraft({ access: value })} multiline />
         </Card>
       ) : null}
@@ -288,11 +292,11 @@ export default function RequestWizardScreen() {
       {step === 1 ? (
         <>
           <Card>
-            <Choice label={t(b('Soort keuken', 'Cuisine'))} options={CUISINES} value={draft.cuisine} onChange={(value) => patchDraft({ cuisine: value })} />
-            {draft.cuisine === 'surinamese' ? <Choice label={t(b('Surinaamse keukenstijl', 'Surinamese cuisine style'))} options={CUISINE_STYLES} value={draft.cuisineStyle} onChange={(value) => patchDraft({ cuisineStyle: value })} /> : null}
+            <Choice label={t(b('Soort keuken', 'Cuisine'))} options={lists.cuisines} value={draft.cuisine} onChange={(value) => patchDraft({ cuisine: value })} />
+            {draft.cuisine === 'surinamese' ? <Choice label={t(b('Surinaamse keukenstijl', 'Surinamese cuisine style'))} options={lists.cuisineStyles} value={draft.cuisineStyle} onChange={(value) => patchDraft({ cuisineStyle: value })} /> : null}
             <Choice
               label={t(b('Vegetarisch', 'Vegetarian'))}
-              options={[{ value: 'no', label: b('Nee', 'No') }, { value: 'full', label: b('Ja, volledig vegetarisch', 'Yes, fully vegetarian') }, { value: 'mixed', label: b('Gemixt', 'Mixed') }]}
+              options={lists.vegetarians}
               value={draft.vegetarian}
               onChange={(value) => {
                 const vegetarian = value as RequestDraft['vegetarian'];
@@ -303,12 +307,12 @@ export default function RequestWizardScreen() {
                 }
               }}
             />
-            <Choice label={t(b('Serveervorm', 'Serving format'))} options={FORMATS} value={draft.format} onChange={(value) => patchDraft({ format: value as RequestDraft['format'] })} />
+            <Choice label={t(b('Serveervorm', 'Serving format'))} options={lists.formats} value={draft.format} onChange={(value) => patchDraft({ format: value as RequestDraft['format'] })} />
           </Card>
           <Card style={styles.countsCard}>
-            <SectionTitle title={t(b('Gerechten per categorie', 'Dishes per category'))} subtitle={`${totalDishes(draft.counts)} ${t(b('verschillende gerechten', 'distinct dishes'))}`} />
-            {COUNT_FIELDS.filter((field) => !(animalHidden && field.animal)).map((field) => (
-              <Stepper key={field.key} label={t(field.label)} value={draft.counts[field.key]} onChange={(value) => patchCount(field.key, value)} min={0} max={50} />
+            <SectionTitle title={t(b('Gerechten per categorie', 'Dishes per category'))} subtitle={`${lists.counts.reduce((sum, field) => sum + Number(draft.counts[field.key] || 0), 0)} ${t(b('verschillende gerechten', 'distinct dishes'))}`} />
+            {lists.counts.filter((field) => !(animalHidden && field.animal)).map((field) => (
+              <Stepper key={field.key} label={optionText(field.label, lang)} value={draft.counts[field.key]} onChange={(value) => patchCount(field.key, value)} min={0} max={50} />
             ))}
           </Card>
           <Notice tone="info" body={t(b('Elk gerecht telt één keer in één categorie. Specifieke gerechtnamen zijn optioneel in opmerkingen.', 'Each dish counts once in one category. Specific dish names are optional in comments.'))} />
@@ -318,8 +322,8 @@ export default function RequestWizardScreen() {
       {step === 2 ? (
         <>
           <Card>
-            <Choice label={t(b('Bediening', 'Staffed service'))} options={YES_NO} value={draft.staff} onChange={(value) => patchDraft({ staff: value as RequestDraft['staff'] })} />
-            <Choice label={t(b('Warmhoudbakken gewenst', 'Warming trays requested'))} options={YES_NO} value={draft.warm} onChange={(value) => patchDraft({ warm: value as RequestDraft['warm'] })} hint={t(b('Ook mogelijk met bediening.', 'Also possible with staff.'))} />
+            <Choice label={t(b('Bediening', 'Staffed service'))} options={lists.yesNo} value={draft.staff} onChange={(value) => patchDraft({ staff: value as RequestDraft['staff'] })} />
+            <Choice label={t(b('Warmhoudbakken gewenst', 'Warming trays requested'))} options={lists.yesNo} value={draft.warm} onChange={(value) => patchDraft({ warm: value as RequestDraft['warm'] })} hint={t(b('Ook mogelijk met bediening.', 'Also possible with staff.'))} />
           </Card>
           {draft.staff === 'yes' ? (
             <Card>
@@ -329,25 +333,25 @@ export default function RequestWizardScreen() {
             </Card>
           ) : (
             <Card>
-              <Choice label={t(b('Bezorgen / ophalen', 'Delivery / pickup'))} options={FULFILMENTS} value={draft.fulfilment} onChange={(value) => patchDraft({ fulfilment: value as RequestDraft['fulfilment'] })} />
+              <Choice label={t(b('Bezorgen / ophalen', 'Delivery / pickup'))} options={lists.fulfilments} value={draft.fulfilment} onChange={(value) => patchDraft({ fulfilment: value as RequestDraft['fulfilment'] })} />
               <Input label={t(b('Bezorg- / ophaaltijd', 'Delivery / pickup time'))} value={draft.handoverTime} onChangeText={(value) => patchDraft({ handoverTime: value })} autoCapitalize="none" />
             </Card>
           )}
           <Card>
-            <Choice label={t(b('Servies', 'Tableware'))} options={WARE} value={draft.ware} onChange={(value) => patchDraft({ ware: value as RequestDraft['ware'] })} />
+            <Choice label={t(b('Servies', 'Tableware'))} options={lists.ware} value={draft.ware} onChange={(value) => patchDraft({ ware: value as RequestDraft['ware'] })} />
             {draft.ware !== 'own' ? (
               <>
-                <Choice label={t(b('Borden gewenst', 'Plates requested'))} options={YES_NO} value={draft.plates} onChange={(value) => patchDraft({ plates: value as RequestDraft['plates'] })} />
-                <Choice label={t(b('Bestek gewenst', 'Cutlery requested'))} options={YES_NO} value={draft.cutlery} onChange={(value) => patchDraft({ cutlery: value as RequestDraft['cutlery'] })} />
-                <Choice label={t(b('Glazen gewenst', 'Glasses requested'))} options={YES_NO} value={draft.glasses} onChange={(value) => patchDraft({ glasses: value as RequestDraft['glasses'] })} />
+                <Choice label={t(b('Borden gewenst', 'Plates requested'))} options={lists.yesNo} value={draft.plates} onChange={(value) => patchDraft({ plates: value as RequestDraft['plates'] })} />
+                <Choice label={t(b('Bestek gewenst', 'Cutlery requested'))} options={lists.yesNo} value={draft.cutlery} onChange={(value) => patchDraft({ cutlery: value as RequestDraft['cutlery'] })} />
+                <Choice label={t(b('Glazen gewenst', 'Glasses requested'))} options={lists.yesNo} value={draft.glasses} onChange={(value) => patchDraft({ glasses: value as RequestDraft['glasses'] })} />
               </>
             ) : null}
           </Card>
           {draft.staff === 'yes' ? (
             <Card>
               <SectionTitle title={t(b('Werkzaamheden', 'Tasks'))} />
-              {TASKS.map((task) => (
-                <Choice key={task.key} label={t(task.label)} options={YES_NO} value={draft.tasks[task.key]} onChange={(value) => patchTask(task.key, value as 'no' | 'yes')} />
+              {lists.tasks.map((task) => (
+                <Choice key={task.key} label={optionText(task.label, lang)} options={lists.yesNo} value={draft.tasks[task.key]} onChange={(value) => patchTask(task.key, value as 'no' | 'yes')} />
               ))}
             </Card>
           ) : null}
@@ -357,13 +361,13 @@ export default function RequestWizardScreen() {
       {step === 3 ? (
         <>
           <Card>
-            <Choice label={t(b('Drank gewenst', 'Drinks requested'))} options={YES_NO} value={draft.drinks} onChange={(value) => patchDraft({ drinks: value as RequestDraft['drinks'] })} />
-            {draft.drinks === 'yes' ? <Choice label={t(b('Soort drank', 'Drink type'))} options={DRINK_TYPES} value={draft.drinkType} onChange={(value) => patchDraft({ drinkType: value as RequestDraft['drinkType'] })} /> : null}
+            <Choice label={t(b('Drank gewenst', 'Drinks requested'))} options={lists.yesNo} value={draft.drinks} onChange={(value) => patchDraft({ drinks: value as RequestDraft['drinks'] })} />
+            {draft.drinks === 'yes' ? <Choice label={t(b('Soort drank', 'Drink type'))} options={lists.drinkTypes} value={draft.drinkType} onChange={(value) => patchDraft({ drinkType: value as RequestDraft['drinkType'] })} /> : null}
             {draft.drinks === 'yes' ? <Input label={t(b('Drankhoeveelheid / pakketwens', 'Drink quantity / package'))} value={draft.drinkQuantity} onChangeText={(value) => patchDraft({ drinkQuantity: value })} /> : null}
           </Card>
           <Card>
-            <Choice label={t(b('Halal vereist', 'Halal required'))} options={YES_NO} value={draft.halal} onChange={(value) => patchDraft({ halal: value as RequestDraft['halal'] })} />
-            <Choice label={t(b('Veganistische opties vereist', 'Vegan options required'))} options={YES_NO} value={draft.vegan} onChange={(value) => patchDraft({ vegan: value as RequestDraft['vegan'] })} />
+            <Choice label={t(b('Halal vereist', 'Halal required'))} options={lists.yesNo} value={draft.halal} onChange={(value) => patchDraft({ halal: value as RequestDraft['halal'] })} />
+            <Choice label={t(b('Veganistische opties vereist', 'Vegan options required'))} options={lists.yesNo} value={draft.vegan} onChange={(value) => patchDraft({ vegan: value as RequestDraft['vegan'] })} />
             <Input label={t(b('Allergieën en kruisbesmettingseisen', 'Allergies and cross-contact requirements'))} value={draft.allergies} onChangeText={(value) => patchDraft({ allergies: value })} multiline />
             <Input label={t(b('Verboden ingrediënten / eiwitten', 'Forbidden ingredients / proteins'))} value={draft.forbidden} onChangeText={(value) => patchDraft({ forbidden: value })} multiline />
             <Input label={t(b('Overige dieetwensen', 'Other dietary needs'))} value={draft.dietNotes} onChangeText={(value) => patchDraft({ dietNotes: value })} multiline />

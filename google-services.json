@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1090290853614",
+    "project_id": "serviospot-fcc87",
+    "storage_bucket": "serviospot-fcc87.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1090290853614:android:354d9db1f94570eb56b5ff",
+        "android_client_info": {
+          "package_name": "com.serviospot.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAK2bPHaZnqc_1GBtr7GETRaA7gs9fmpNE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

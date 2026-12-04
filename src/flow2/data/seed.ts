@@ -35,6 +35,7 @@ export const initialOnboarding: OnboardingDraft = {
   cuisines: [],
   cuisineStyles: [],
   capabilities: [],
+  snacks: [],
   leadDays: 3,
   description: '',
   fromPrice: '',

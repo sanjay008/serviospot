@@ -5,6 +5,8 @@
   "dependencies": {
     "@expo/ui": "~57.0.26",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-firebase/analytics": "^27.2.0",
+    "@react-native-firebase/app": "^27.2.0",
     "@reduxjs/toolkit": "^2.13.0",
     "expo": "~57.0.31",
     "expo-application": "~57.0.3",

@@ -4,7 +4,8 @@ import { Card } from '@/flow2/components/Card';
 import { SectionTitle } from '@/flow2/components/SectionTitle';
 import { palette } from '@/flow2/constants/theme';
 import { dateLong, money, pluralGuests } from '@/flow2/data/format';
-import { b, COUNT_FIELDS, CUISINES, CUISINE_STYLES, FORMATS, OCCASIONS, SETTINGS, TASKS, WARE, labelOf, totalDishes } from '@/flow2/data/options';
+import { useAppOptions } from '@/flow2/data/appOptions';
+import { b, labelOf, optionText } from '@/flow2/data/options';
 import type { RequestDraft } from '@/flow2/data/types';
 import { useApp } from '@/flow2/state/app';
 import { useType } from '@/hooks/use-type';
@@ -21,9 +22,12 @@ function Row({ label, value }: { label: string; value: string }) {
 
 export function RequestSummary({ request }: { request: RequestDraft }) {
   const { t, lang } = useApp();
-  const yesNo = (value: 'yes' | 'no') => (value === 'yes' ? t(b('Ja', 'Yes')) : t(b('Nee', 'No')));
-  const visibleCounts = COUNT_FIELDS.filter((field) => request.counts[field.key] > 0);
-  const enabledTasks = TASKS.filter((task) => request.tasks[task.key] === 'yes');
+  const lists = useAppOptions();
+  const yesNo = (value: 'yes' | 'no') => labelOf(lists.yesNo, value, lang);
+  const vegetarian = lists.vegetarians.find((item) => item.value === request.vegetarian);
+  const vegetarianLabel = (lang === 'nl' ? vegetarian?.meta?.summary_nl : lang === 'en' ? vegetarian?.meta?.summary_en : vegetarian?.meta?.summary_ar) || labelOf(lists.vegetarians, request.vegetarian, lang);
+  const visibleCounts = lists.counts.filter((field) => request.counts[field.key] > 0);
+  const enabledTasks = lists.tasks.filter((task) => request.tasks[task.key] === 'yes');
 
   return (
     <View style={styles.wrap}>
@@ -33,35 +37,35 @@ export function RequestSummary({ request }: { request: RequestDraft }) {
         <Row label={t(b('Aantal personen', 'Guests'))} value={pluralGuests(request.guests, lang)} />
         <Row label={t(b('Datum', 'Date'))} value={dateLong(request.date, lang)} />
         <Row label={t(b('Stad', 'City'))} value={`${request.city} ${request.postcode}`} />
-        <Row label={t(b('Locatie', 'Location'))} value={request.venueType === 'venue' ? request.venueName || t(b('Venue', 'Venue')) : t(b('Thuis', 'At home'))} />
-        <Row label={t(b('Binnen / buiten', 'Indoor / outdoor'))} value={labelOf(SETTINGS, request.setting, lang)} />
-        <Row label={t(b('Gelegenheid', 'Occasion'))} value={labelOf(OCCASIONS, request.occasion, lang)} />
+        <Row label={t(b('Locatie', 'Location'))} value={request.venueType === 'venue' ? request.venueName || labelOf(lists.venueTypes, 'venue', lang) : labelOf(lists.venueTypes, request.venueType, lang)} />
+        <Row label={t(b('Binnen / buiten', 'Indoor / outdoor'))} value={labelOf(lists.settings, request.setting, lang)} />
+        <Row label={t(b('Gelegenheid', 'Occasion'))} value={labelOf(lists.occasions, request.occasion, lang)} />
       </Card>
 
       <Card>
         <SectionTitle title={t(b('Cateringperiode', 'Catering period'))} />
         <Row label={t(b('Catering start / einde', 'Catering start / end'))} value={`${request.start} - ${request.end}`} />
         <Row label={t(b('Einddatum (na middernacht)', 'End date (overnight)'))} value={dateLong(request.endDate, lang)} />
-        <Row label={t(b('Bezorgen / ophalen', 'Delivery / pickup'))} value={request.staff === 'yes' ? t(b('Bediening op locatie', 'Staffed on-site')) : request.fulfilment === 'delivery' ? t(b('Bezorgen', 'Delivery')) : t(b('Ophalen', 'Pickup'))} />
+        <Row label={t(b('Bezorgen / ophalen', 'Delivery / pickup'))} value={request.staff === 'yes' ? t(b('Bediening op locatie', 'Staffed on-site')) : labelOf(lists.fulfilments, request.fulfilment, lang)} />
         {request.staff === 'no' ? <Row label={t(b('Bezorg- / ophaaltijd', 'Delivery / pickup time'))} value={request.handoverTime} /> : null}
       </Card>
 
       <Card>
-        <SectionTitle title={t(b('Keuken en gerechten', 'Cuisine and dishes'))} subtitle={`${totalDishes(request.counts)} ${t(b('verschillende gerechten', 'distinct dishes'))}`} />
-        <Row label={t(b('Keuken', 'Cuisine'))} value={labelOf(CUISINES, request.cuisine, lang)} />
-        {request.cuisine === 'surinamese' ? <Row label={t(b('Stijl', 'Style'))} value={labelOf(CUISINE_STYLES, request.cuisineStyle, lang)} /> : null}
-        <Row label={t(b('Vegetarisch', 'Vegetarian'))} value={request.vegetarian === 'full' ? t(b('Volledig', 'Full')) : request.vegetarian === 'mixed' ? t(b('Gemixt', 'Mixed')) : t(b('Nee', 'No'))} />
-        <Row label={t(b('Serveervorm', 'Serving format'))} value={labelOf(FORMATS, request.format, lang)} />
+        <SectionTitle title={t(b('Keuken en gerechten', 'Cuisine and dishes'))} subtitle={`${lists.counts.reduce((sum, field) => sum + Number(request.counts[field.key] || 0), 0)} ${t(b('verschillende gerechten', 'distinct dishes'))}`} />
+        <Row label={t(b('Keuken', 'Cuisine'))} value={labelOf(lists.cuisines, request.cuisine, lang)} />
+        {request.cuisine === 'surinamese' ? <Row label={t(b('Stijl', 'Style'))} value={labelOf(lists.cuisineStyles, request.cuisineStyle, lang)} /> : null}
+        <Row label={t(b('Vegetarisch', 'Vegetarian'))} value={vegetarianLabel} />
+        <Row label={t(b('Serveervorm', 'Serving format'))} value={labelOf(lists.formats, request.format, lang)} />
         {visibleCounts.map((field) => (
-          <Row key={field.key} label={t(field.label)} value={String(request.counts[field.key])} />
+          <Row key={field.key} label={optionText(field.label, lang)} value={String(request.counts[field.key])} />
         ))}
       </Card>
 
       <Card>
         <SectionTitle title={t(b('Bediening, taken en materialen', 'Staff, tasks and equipment'))} />
         <Row label={t(b('Bediening', 'Staff'))} value={yesNo(request.staff)} />
-        {enabledTasks.length ? <Row label={t(b('Taken', 'Tasks'))} value={enabledTasks.map((task) => t(task.label)).join(', ')} /> : null}
-        <Row label={t(b('Servies', 'Tableware'))} value={labelOf(WARE, request.ware, lang)} />
+        {enabledTasks.length ? <Row label={t(b('Taken', 'Tasks'))} value={enabledTasks.map((task) => optionText(task.label, lang)).join(', ')} /> : null}
+        <Row label={t(b('Servies', 'Tableware'))} value={labelOf(lists.ware, request.ware, lang)} />
         {request.ware !== 'own' ? <Row label={t(b('Borden / bestek / glazen', 'Plates / cutlery / glasses'))} value={`${yesNo(request.plates)} / ${yesNo(request.cutlery)} / ${yesNo(request.glasses)}`} /> : null}
         <Row label={t(b('Warmhoudbakken', 'Warming trays'))} value={yesNo(request.warm)} />
       </Card>

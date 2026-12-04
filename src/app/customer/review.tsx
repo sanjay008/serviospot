@@ -12,6 +12,8 @@ import { Input } from '@/flow2/components/Input';
 import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
 import { palette } from '@/flow2/constants/theme';
+import { useAppOptions } from '@/flow2/data/appOptions';
+import { optionText } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
 import { leading, useType } from '@/hooks/use-type';
 
@@ -19,18 +21,12 @@ const APP_LOADED_AT = Date.now();
 
 type RatingKey = 'overall' | 'food' | 'communication' | 'reliability' | 'value' | 'service';
 
-const RATING_FIELDS: { key: RatingKey; label: string }[] = [
-  { key: 'overall', label: 'Overall' },
-  { key: 'food', label: 'Food' },
-  { key: 'communication', label: 'Communication' },
-  { key: 'reliability', label: 'Reliability' },
-  { key: 'value', label: 'Value' },
-  { key: 'service', label: 'Service' },
-];
+const RATING_KEYS = new Set<RatingKey>(['overall', 'food', 'communication', 'reliability', 'value', 'service']);
 
 export default function CustomerReviewScreen() {
   const { providerId, requestId, providerName } = useLocalSearchParams<{ providerId: string; requestId?: string; providerName?: string }>();
-  const { providers, requests, proposalsFor, t } = useApp();
+  const { providers, requests, proposalsFor, lang, t } = useApp();
+  const reviewFields = useAppOptions().reviewFields.filter((field) => RATING_KEYS.has(field.value as RatingKey));
   const tx = (en: string) => t({ en, nl: en });
   const [selectedRequestId, setSelectedRequestId] = useState(requestId ?? '');
   const [ratings, setRatings] = useState<Record<RatingKey, number>>({ overall: 0, food: 0, communication: 0, reliability: 0, value: 0, service: 0 });
@@ -54,7 +50,7 @@ export default function CustomerReviewScreen() {
 
   const sendReview = async () => {
     if (!reviewRequestId || !providerId) return;
-    if (Object.values(ratings).some((rating) => rating < 1 || rating > 5)) {
+    if (reviewFields.some((field) => ratings[field.value as RatingKey] < 1 || ratings[field.value as RatingKey] > 5)) {
       setError('Choose a star rating for every category.');
       return;
     }
@@ -121,13 +117,13 @@ export default function CustomerReviewScreen() {
       ) : null}
       <Card style={styles.ratingsCard}>
         <Text style={[styles.sectionTitle, { fontSize: type.cardTitle }]}>Rate your experience</Text>
-        {RATING_FIELDS.map((field) => (
-          <View key={field.key} style={styles.ratingRow}>
-            <Text style={[styles.ratingLabel, { fontSize: type.secondary }]}>{field.label}</Text>
+        {reviewFields.map((field) => (
+          <View key={field.value} style={styles.ratingRow}>
+            <Text style={[styles.ratingLabel, { fontSize: type.secondary }]}>{optionText(field.label, lang)}</Text>
             <View style={styles.stars}>
               {[1, 2, 3, 4, 5].map((value) => (
-                <Pressable key={value} accessibilityRole="button" accessibilityLabel={`${field.label}: ${value} stars`} accessibilityState={{ selected: ratings[field.key] === value }} onPress={() => setRatings((current) => ({ ...current, [field.key]: value }))} hitSlop={4}>
-                  <Icon name="star" color={ratings[field.key] >= value ? palette.gold : palette.line} size={23} filled={ratings[field.key] >= value} />
+                <Pressable key={value} accessibilityRole="button" accessibilityLabel={`${optionText(field.label, lang)}: ${value} stars`} accessibilityState={{ selected: ratings[field.value as RatingKey] === value }} onPress={() => setRatings((current) => ({ ...current, [field.value]: value }))} hitSlop={4}>
+                  <Icon name="star" color={ratings[field.value as RatingKey] >= value ? palette.gold : palette.line} size={23} filled={ratings[field.value as RatingKey] >= value} />
                 </Pressable>
               ))}
             </View>

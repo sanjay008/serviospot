@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/flow2/components/Icon';
-import { control, palette, radius, spacing } from '@/flow2/constants/theme';
+import { control, palette, radius, shadow, spacing } from '@/flow2/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
 
 export type SelectOption = { value: string; label: string };
+
+type Anchor = { x: number; y: number; width: number; height: number };
 
 export function SelectField({
   label,
@@ -27,7 +29,10 @@ export function SelectField({
 }) {
   const type = useType();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const anchorRef = useRef<View>(null);
   const [open, setOpen] = useState(false);
+  const [anchor, setAnchor] = useState<Anchor | null>(null);
 
   const selected = useMemo(
     () => options.find((option) => option.value === value) ?? null,
@@ -39,26 +44,41 @@ export function SelectField({
     onChange(next);
     close();
   };
+  const openMenu = () => {
+    anchorRef.current?.measureInWindow((x, y, width, height) => {
+      setAnchor({ x, y, width, height });
+      setOpen(true);
+    });
+  };
+
+  const spaceBelow = anchor ? windowHeight - (anchor.y + anchor.height) - insets.bottom : 0;
+  const spaceAbove = anchor ? anchor.y - insets.top : 0;
+  const openUp = Boolean(anchor && spaceBelow < 180 && spaceAbove > spaceBelow);
+  const menuMaxHeight = Math.max(120, Math.min(280, (openUp ? spaceAbove : spaceBelow) - 12));
+  const menuTop = anchor && !openUp ? anchor.y + anchor.height + 4 : undefined;
+  const menuBottom = anchor && openUp ? windowHeight - anchor.y + 4 : undefined;
 
   return (
     <View style={styles.wrap}>
       {label ? <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>{label}</Text> : null}
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={label ?? 'Open dropdown'}
-        onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.trigger, pressed && styles.triggerPressed, error ? styles.bad : null, open && styles.triggerOpen]}>
-        <Text
-          style={[styles.value, { fontSize: type.input }, !selected && styles.placeholder]}
-          numberOfLines={1}>
-          {selected?.label ?? placeholder}
-        </Text>
-        <View style={styles.chevronWrap}>
-          <Icon name="chevron" color={palette.accentDark} size={16} />
-        </View>
-      </Pressable>
+      <View ref={anchorRef} collapsable={false}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityLabel={label ?? 'Open dropdown'}
+          onPress={openMenu}
+          style={({ pressed }) => [styles.trigger, pressed && styles.triggerPressed, error ? styles.bad : null, open && styles.triggerOpen]}>
+          <Text
+            style={[styles.value, { fontSize: type.secondary }, !selected && styles.placeholder]}
+            numberOfLines={1}>
+            {selected?.label ?? placeholder}
+          </Text>
+          <View style={[styles.chevronWrap, open && styles.chevronOpen]}>
+            <Icon name="chevron" color={palette.accentDark} size={16} />
+          </View>
+        </Pressable>
+      </View>
 
       {error ? (
         <Text style={[styles.error, { fontSize: type.helper, lineHeight: leading(type.helper, 4) }]}>{error}</Text>
@@ -66,55 +86,36 @@ export function SelectField({
         <Text style={[styles.hint, { fontSize: type.helper, lineHeight: leading(type.helper, 4) }]}>{hint}</Text>
       ) : null}
 
-      <Modal visible={open} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
+      <Modal visible={open && anchor != null} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
         <View style={styles.modalRoot}>
           <Pressable style={styles.backdrop} onPress={close} />
-          <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
-            <View style={styles.handle} />
-            <View style={styles.sheetHeader}>
-              <Text style={[styles.sheetTitle, { fontSize: type.sectionTitle }]} numberOfLines={2}>
-                {label ?? 'Select option'}
-              </Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} hitSlop={control.hitSlop} style={styles.closeBtn}>
-                <Icon name="close" color={palette.ink} size={18} />
-              </Pressable>
+          {anchor ? (
+            <View style={[styles.menu, { top: menuTop, bottom: menuBottom, left: anchor.x, width: anchor.width, maxHeight: menuMaxHeight }]}>
+              <ScrollView keyboardShouldPersistTaps="handled" bounces={false} showsVerticalScrollIndicator={false}>
+                {options.map((option, index) => {
+                  const active = option.value === value;
+                  return (
+                    <Pressable
+                      key={option.value}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      onPress={() => choose(option.value)}
+                      style={({ pressed }) => [styles.option, index > 0 && styles.partition, active && styles.optionActive, pressed && styles.optionPressed]}>
+                      <Text
+                        style={[
+                          styles.optionText,
+                          { fontSize: type.secondary, lineHeight: leading(type.secondary, 4) },
+                          active && styles.optionTextActive,
+                        ]}>
+                        {option.label}
+                      </Text>
+                      {active ? <Icon name="check" color={palette.accentDark} size={16} /> : null}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
             </View>
-
-            <ScrollView
-              style={styles.list}
-              contentContainerStyle={styles.listContent}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              bounces={false}>
-              {options.map((option) => {
-                const active = option.value === value;
-                return (
-                  <Pressable
-                    key={option.value}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    onPress={() => choose(option.value)}
-                    style={({ pressed }) => [styles.option, active && styles.optionActive, pressed && styles.optionPressed]}>
-                    <Text
-                      style={[
-                        styles.optionText,
-                        { fontSize: type.body, lineHeight: leading(type.body, 5) },
-                        active && styles.optionTextActive,
-                      ]}>
-                      {option.label}
-                    </Text>
-                    {active ? (
-                      <View style={styles.check}>
-                        <Icon name="check" color={palette.white} size={14} />
-                      </View>
-                    ) : (
-                      <View style={styles.checkSpacer} />
-                    )}
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
+          ) : null}
         </View>
       </Modal>
     </View>
@@ -123,7 +124,7 @@ export function SelectField({
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xs },
-  label: { fontWeight: '600', color: palette.inkSecondary },
+  label: { fontWeight: '600', color: palette.muted },
   trigger: {
     minHeight: control.height,
     borderRadius: radius.md,
@@ -146,7 +147,7 @@ const styles = StyleSheet.create({
   value: {
     flex: 1,
     color: palette.ink,
-    fontWeight: '600',
+    fontWeight: '500',
     paddingVertical: 12,
   },
   placeholder: {
@@ -164,79 +165,37 @@ const styles = StyleSheet.create({
     borderColor: palette.line,
     transform: [{ rotate: '90deg' }],
   },
+  chevronOpen: {
+    transform: [{ rotate: '-90deg' }],
+  },
   bad: { borderColor: palette.danger, backgroundColor: '#FFF8F8' },
   error: { color: palette.danger, fontWeight: '600' },
   hint: { color: palette.muted },
-  modalRoot: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: palette.overlay,
-  },
-  sheet: {
-    maxHeight: '72%',
-    backgroundColor: palette.surface,
-    borderTopLeftRadius: radius.xxl,
-    borderTopRightRadius: radius.xxl,
-    borderTopWidth: 1,
-    borderColor: palette.line,
-    paddingTop: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    gap: spacing.md,
-  },
-  handle: {
-    alignSelf: 'center',
-    width: 42,
-    height: 5,
-    borderRadius: radius.full,
-    backgroundColor: palette.lineStrong,
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  sheetTitle: {
-    flex: 1,
-    fontWeight: '800',
-    color: palette.ink,
-    letterSpacing: -0.2,
-  },
-  closeBtn: {
-    width: control.icon,
-    height: control.icon,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: palette.well,
+  modalRoot: { flex: 1 },
+  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  menu: {
+    position: 'absolute',
     borderWidth: 1,
     borderColor: palette.line,
-  },
-  list: {
-    flexGrow: 0,
-  },
-  listContent: {
-    paddingBottom: spacing.sm,
-    gap: spacing.xs,
+    borderRadius: radius.md,
+    backgroundColor: palette.surface,
+    overflow: 'hidden',
+    ...shadow,
   },
   option: {
-    minHeight: 52,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: palette.line,
-    backgroundColor: palette.surface,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    minHeight: 44,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.sm,
+  },
+  partition: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: palette.lineStrong,
   },
   optionActive: {
     backgroundColor: palette.accentSoft,
-    borderColor: palette.accent,
   },
   optionPressed: {
     backgroundColor: palette.well,
@@ -244,22 +203,10 @@ const styles = StyleSheet.create({
   optionText: {
     flex: 1,
     color: palette.ink,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   optionTextActive: {
     color: palette.accentDark,
-    fontWeight: '800',
-  },
-  check: {
-    width: 24,
-    height: 24,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: palette.accent,
-  },
-  checkSpacer: {
-    width: 24,
-    height: 24,
+    fontWeight: '700',
   },
 });

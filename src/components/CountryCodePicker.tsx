@@ -1,72 +1,122 @@
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
-import CountryPickerModal, { Flag, FlagType, getAllCountries, type CountryCode } from 'react-native-country-picker-modal';
+import { useEffect, useMemo, useState } from 'react';
+import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Flag, FlagType, getAllCountries, type CountryCode } from 'react-native-country-picker-modal';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { palette } from '@/constants/theme';
 import { useType } from '@/hooks/use-type';
 
+type PickerCountry = {
+  cca2: CountryCode;
+  callingCode: string[];
+  name: string | { common: string };
+};
+
+function countryNameOf(country: PickerCountry) {
+  return typeof country.name === 'string' ? country.name : country.name.common;
+}
+
 export function CountryCodePicker({ value, countryName, onChange }: { value: string; countryName: string; onChange: (code: string, name: string) => void }) {
   const type = useType();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [countries, setCountries] = useState<PickerCountry[]>([]);
   const [countryCode, setCountryCode] = useState<CountryCode>('NL');
 
   useEffect(() => {
     let active = true;
-    getAllCountries(FlagType.FLAT, 'common').then((countries) => {
-      const matchByName = countries.find((country) => {
-        const name = typeof country.name === 'string' ? country.name : country.name.common;
-        return name === countryName;
-      });
-      const match = matchByName ?? countries.find((country) => country.callingCode.includes(value.replace(/^\+/, '')));
-      if (active && match) setCountryCode(match.cca2);
+    getAllCountries(FlagType.FLAT, 'common').then((loaded) => {
+      if (!active) return;
+      const list = loaded as PickerCountry[];
+      setCountries(list);
+      const matchByName = list.find((country) => countryNameOf(country) === countryName);
+      const match = matchByName ?? list.find((country) => country.callingCode.includes(value.replace(/^\+/, '')));
+      if (match) setCountryCode(match.cca2);
     });
     return () => { active = false; };
   }, [countryName, value]);
 
+  const shown = useMemo(() => {
+    const needle = query.trim().toLowerCase().replace(/^\+/, '');
+    const filtered = needle
+      ? countries.filter((country) => {
+          const name = countryNameOf(country).toLowerCase();
+          const code = country.callingCode[0] ?? '';
+          return name.includes(needle) || code.includes(needle) || country.cca2.toLowerCase().includes(needle);
+        })
+      : countries;
+    return [...filtered].sort((a, b) => {
+      if (a.cca2 === 'NL') return -1;
+      if (b.cca2 === 'NL') return 1;
+      return countryNameOf(a).localeCompare(countryNameOf(b));
+    });
+  }, [countries, query]);
+
+  const close = () => {
+    setOpen(false);
+    setQuery('');
+  };
+
   return (
-    <CountryPickerModal
-      countryCode={countryCode}
-      withFlag
-      withEmoji={false}
-      withCallingCode
-      withFilter
-      withCallingCodeButton={false}
-      withCountryNameButton={false}
-      withFlagButton
-      preferredCountries={['NL']}
-      onSelect={(country) => {
-        setCountryCode(country.cca2);
-        onChange(country.callingCode[0] ?? '', typeof country.name === 'string' ? country.name : country.name.common);
-      }}
-      renderFlagButton={({ countryCode: selectedCode, onOpen }) => (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Country code +${value} ${countryName}`}
-          onPress={onOpen}
-          style={styles.trigger}
-        >
-          <Flag countryCode={selectedCode ?? 'NL'} withEmoji={false} flagSize={type.screenTitle} />
-          <Text style={[styles.code, { fontSize: type.body }]}>+{value || '31'}</Text>
-          <Text style={[styles.chevron, { fontSize: type.body }]}>⌄</Text>
-        </Pressable>
-      )}
-      theme={{
-        backgroundColor: palette.surface,
-        onBackgroundTextColor: palette.ink,
-        primaryColor: palette.ink,
-        primaryColorVariant: palette.line,
-        backdropColor: 'rgba(20, 18, 28, 0.42)',
-        dialogBorderRadius: 24,
-        itemHeight: 52,
-        flagSize: type.screenTitle,
-        flagSizeButton: type.screenTitle,
-      }}
-      filterProps={{
-        placeholder: 'Search country or code',
-        placeholderTextColor: palette.muted,
-        style: { height: 46, paddingHorizontal: 14, borderWidth: 1, borderColor: palette.line, borderRadius: 12, color: palette.ink, fontSize: type.input },
-      }}
-      modalProps={{ animationType: 'slide', transparent: true }}
-    />
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Country code +${value} ${countryName}`}
+        onPress={() => setOpen(true)}
+        style={styles.trigger}
+      >
+        <Flag countryCode={countryCode} withEmoji={false} flagSize={type.screenTitle} />
+        <Text style={[styles.code, { fontSize: type.body }]}>+{value || '31'}</Text>
+        <Text style={[styles.chevron, { fontSize: type.body }]}>⌄</Text>
+      </Pressable>
+      <Modal visible={open} transparent animationType="slide" statusBarTranslucent onRequestClose={close}>
+        <View style={styles.overlay}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close country picker" style={styles.backdrop} onPress={close} />
+          <View style={[styles.sheet, { height: Math.round(height * 0.7), paddingBottom: Math.max(insets.bottom, 12) }]}>
+            <View style={styles.handle} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search country or code"
+              placeholderTextColor={palette.muted}
+              autoCorrect={false}
+              autoCapitalize="none"
+              clearButtonMode="while-editing"
+              style={[styles.search, { fontSize: type.input }]}
+            />
+            <FlatList
+              data={shown}
+              keyExtractor={(item) => item.cca2}
+              keyboardShouldPersistTaps="handled"
+              style={styles.list}
+              renderItem={({ item }) => {
+                const name = countryNameOf(item);
+                const callingCode = item.callingCode[0] ?? '';
+                const selected = item.cca2 === countryCode;
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => {
+                      setCountryCode(item.cca2);
+                      onChange(callingCode, name);
+                      close();
+                    }}
+                    style={[styles.row, selected && styles.rowSelected]}
+                  >
+                    <Flag countryCode={item.cca2} withEmoji={false} flagSize={22} />
+                    <Text style={[styles.name, { fontSize: type.body }]} numberOfLines={1}>{name}</Text>
+                    <Text style={[styles.calling, { fontSize: type.body }]}>+{callingCode}</Text>
+                  </Pressable>
+                );
+              }}
+            />
+          </View>
+        </View>
+      </Modal>
+    </>
   );
 }
 
@@ -74,4 +124,14 @@ const styles = StyleSheet.create({
   trigger: { height: 48, minWidth: 100, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: palette.line, borderRadius: 12, backgroundColor: palette.surface },
   code: { fontWeight: '700', color: palette.ink },
   chevron: { color: palette.muted, marginTop: -4 },
+  overlay: { flex: 1, justifyContent: 'flex-end' },
+  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(20, 18, 28, 0.42)' },
+  sheet: { backgroundColor: palette.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingHorizontal: 16, gap: 12 },
+  handle: { alignSelf: 'center', width: 42, height: 4, borderRadius: 2, backgroundColor: palette.lineStrong },
+  search: { height: 48, borderWidth: 1, borderColor: palette.line, borderRadius: 12, paddingHorizontal: 14, color: palette.ink, backgroundColor: palette.well },
+  list: { flex: 1 },
+  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line },
+  rowSelected: { backgroundColor: palette.accentSoft, marginHorizontal: -16, paddingHorizontal: 16 },
+  name: { flex: 1, color: palette.ink, fontWeight: '600' },
+  calling: { color: palette.muted, fontWeight: '700' },
 });

@@ -5,8 +5,8 @@ import { ConfirmModal } from '@/components/ConfirmModal';
 import { useApp } from '@/state/store';
 
 /**
- * Guests can browse freely. Actions that reach a vendor call `requireLogin`, which runs them for a
- * signed-in user and otherwise shows the login popup. Render `gate` once in the screen.
+ * Guests can browse caterer details freely. Requests, chat, and favorites call `requireLogin`,
+ * which runs them for a signed-in user and otherwise shows the login popup. Render `gate` once.
  */
 export function useLoginGate() {
   const { session } = useApp();
@@ -23,13 +23,13 @@ export function useLoginGate() {
       visible={next !== null}
       icon="lock"
       title="Login required"
-      body="Log in or create an account to ask vendors for a price. Browsing stays free."
+      body="Log in or create an account to send a request, save a favorite, or use chat. Caterer details stay open without login. Phone numbers and email addresses are not shown."
       confirmLabel="Log in"
       cancelLabel="Not now"
       onConfirm={() => {
         const target = next ?? here;
         setNext(null);
-        router.push(`/login?from=${encodeURIComponent(here)}&next=${encodeURIComponent(target)}` as Href);
+        router.push(`/customer/auth?role=customer&from=${encodeURIComponent(here)}&next=${encodeURIComponent(target)}` as Href);
       }}
       onClose={() => setNext(null)}
     />

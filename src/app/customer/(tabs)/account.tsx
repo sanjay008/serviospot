@@ -4,6 +4,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { API_ENABLED, useGetMeQuery } from '@/api';
 import { textOf } from '@/api/mappers';
+import { RoleSwitch } from '@/components/RoleSwitch';
+import { Button } from '@/flow2/components/Button';
 import { Header } from '@/flow2/components/Header';
 import { Icon } from '@/flow2/components/Icon';
 import { Notice } from '@/flow2/components/Notice';
@@ -11,12 +13,14 @@ import { ProfileSettings } from '@/flow2/components/ProfileSettings';
 import { Screen } from '@/flow2/components/Screen';
 import { palette } from '@/flow2/constants/theme';
 import { useApp } from '@/flow2/state/app';
+import { useLoginGate } from '@/hooks/use-login-gate';
 import { useType } from '@/hooks/use-type';
 import { useApp as useSession } from '@/state/store';
 
 export default function CustomerAccountTab() {
   const { t, customerAccount } = useApp();
   const { signOut, deleteAccount, session, restored } = useSession();
+  const { requireLogin, gate } = useLoginGate();
   const type = useType();
   const meQuery = useGetMeQuery(session.accountId, { skip: !API_ENABLED || !restored || !session.signedIn || session.accountId === undefined });
   const me = meQuery.data ?? null;
@@ -35,12 +39,13 @@ export default function CustomerAccountTab() {
           title={t({ en: 'My profile', nl: 'Mijn profiel' })}
           subtitle={t({ en: 'Your account and preferences', nl: 'Je account en voorkeuren' })}
           right={(
-            <Pressable accessibilityRole="button" accessibilityLabel={t({ en: 'Edit profile', nl: 'Profiel bewerken' })} onPress={() => router.push('/customer/profile-edit' as any)} style={styles.editIcon}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t({ en: 'Edit profile', nl: 'Profiel bewerken' })} onPress={() => requireLogin('/customer/profile-edit')} style={styles.editIcon}>
               <Icon name="edit" color={palette.accentDark} size={19} />
             </Pressable>
           )}
         />
       )}>
+      <RoleSwitch />
       <View style={styles.hero}>
         <View style={styles.avatarShell}>
           {customerAccount?.photo ? (
@@ -70,10 +75,20 @@ export default function CustomerAccountTab() {
       </View>
 
       {isGuest ? (
-        <Notice tone="info" title={t({ en: 'You are using Guest mode', nl: 'Je gebruikt de gastmodus' })} body={t({ en: 'Add your details from the edit button whenever you are ready. Your requests and chats stay available in this demo session.', nl: 'Voeg je gegevens toe via de bewerkknop wanneer je wilt. Je aanvragen en chats blijven beschikbaar in deze demosessie.' })} />
+        <Notice tone="info" title={t({ en: 'You are browsing as a guest', nl: 'Je bekijkt de app als gast' })} body={t({ en: 'You can open caterer details without logging in. Log in to send a request or use chat. Phone numbers and email addresses stay hidden. You can also become a provider from this screen.', nl: 'Je kunt cateraardetails openen zonder in te loggen. Log in om een aanvraag te sturen of chat te gebruiken. Telefoonnummers en e-mailadressen blijven verborgen. Je kunt hier ook aanbieder worden.' })} />
+      ) : null}
+
+      {gate}
+      {isGuest ? (
+        <Button
+          label={t({ en: 'Log in', nl: 'Inloggen' })}
+          variant="secondary"
+          onPress={() => requireLogin('/customer/account')}
+        />
       ) : null}
 
       <ProfileSettings
+        showSessionActions={!isGuest}
         onLogout={() => { signOut(); router.replace('/'); }}
         onDeleteAccount={async () => { const result = await deleteAccount(); if (result.ok) router.replace('/'); }}
       />

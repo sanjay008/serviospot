@@ -17,12 +17,14 @@ import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
 import { SectionTitle } from '@/flow2/components/SectionTitle';
 import { palette } from '@/flow2/constants/theme';
-import { b } from '@/flow2/data/options';
+import { useAppOptions } from '@/flow2/data/appOptions';
+import { b, labelOf } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
 
 export default function VendorLeadDetailScreen() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
-  const { t } = useApp();
+  const { t, lang } = useApp();
+  const lists = useAppOptions();
   const { session, restored } = useSession();
   const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider';
   const query = useGetLeadQuery(id, { skip: !enabled || !id });
@@ -71,10 +73,10 @@ export default function VendorLeadDetailScreen() {
         <SectionTitle title={t(b('Jouw beschikbaarheid', 'Your availability'))} subtitle={t(b('Kies een antwoord. Het wordt meteen opgeslagen.', 'Choose an answer and save it to the server.'))} />
         <Field>
           <ChipSingle
-            options={['available', 'partial', 'maybe', 'unavailable']}
-            value={saved || 'available'}
+            options={lists.leadAvailability.map((item) => item.value)}
+            value={saved || lists.leadAvailability[0]?.value || 'available'}
             onChange={(value) => { void save(value); }}
-            labelOf={(value) => value === 'available' ? t(b('Beschikbaar', 'Available')) : value === 'partial' ? t(b('Deels beschikbaar', 'Partly available')) : value === 'maybe' ? t(b('Nog nakijken', 'Need to check')) : t(b('Niet beschikbaar', 'Unavailable'))}
+            labelOf={(value) => labelOf(lists.leadAvailability, value, lang)}
           />
         </Field>
         {availabilityState.isLoading ? <Text style={styles.saving}>{t(b('Opslaan…', 'Saving…'))}</Text> : null}

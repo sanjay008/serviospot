@@ -1,5 +1,5 @@
 import { api } from '@/api/baseApi';
-import { setAuthToken } from '@/api/client';
+import { COMPANY_LOGIN, setAuthToken } from '@/api/client';
 import type { ApiRecord, AuthReply, LoginBody, RegisterBody } from '@/api/types';
 
 export type OtpStartBody = {
@@ -45,6 +45,9 @@ export const authApi = api.injectEndpoints({
     resendOtp: build.mutation<ApiRecord, ResendOtpBody>({
       query: (body) => ({ path: 'api/resend_otp', body, auth: false }),
     }),
+    switchRole: build.mutation<ApiRecord, { role: 'customer' | 'vendor' }>({
+      query: (body) => ({ path: 'serviospot/switchRole', body: { role: body.role, company_login: COMPANY_LOGIN } }),
+    }),
     register: build.mutation<AuthReply, RegisterBody>({
       query: (body) => ({ path: 'serviospot/register', body }),
       onQueryStarted: (_arg, { queryFulfilled }) => keepToken(queryFulfilled),
@@ -69,4 +72,4 @@ export const authApi = api.injectEndpoints({
   }),
 });
 
-export const { useCompanyLoginMutation, useLoginNewMutation, useVerifyOtpNewMutation, useResendOtpMutation, useRegisterMutation, useLoginMutation, useLogoutMutation } = authApi;
+export const { useCompanyLoginMutation, useLoginNewMutation, useVerifyOtpNewMutation, useResendOtpMutation, useSwitchRoleMutation, useRegisterMutation, useLoginMutation, useLogoutMutation } = authApi

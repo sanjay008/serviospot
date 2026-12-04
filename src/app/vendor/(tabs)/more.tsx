@@ -3,51 +3,53 @@ import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
-  API_ENABLED,
-  useGetAnalyticsQuery,
-  useGetCalendarQuery,
-  useGetInvoicesQuery,
-  useGetVendorProfileQuery,
-  useGetPlansQuery,
-  useGetPreferencesQuery,
-  useGetSubscriptionQuery,
-  useGetTemplatesQuery,
-  useGetVendorOfferingsQuery,
-  useGetVendorReviewsQuery,
-  useDeleteTemplateMutation,
-  useSaveCalendarMutation,
-  useSavePreferencesMutation,
-  useSaveReviewResponseMutation,
-  useCreateMolliePaymentMutation,
-  useGetMolliePaymentMutation,
-  useSaveSubscriptionMutation,
-  useSaveTemplateMutation,
-  useSaveVendorServicesMutation,
-  useSaveVerificationMutation,
-  type PlanName,
+    API_ENABLED,
+    useCreateMolliePaymentMutation,
+    useDeleteTemplateMutation,
+    useGetAnalyticsQuery,
+    useGetCalendarQuery,
+    useGetInvoicesQuery,
+    useGetMolliePaymentMutation,
+    useGetPlansQuery,
+    useGetPreferencesQuery,
+    useGetSubscriptionQuery,
+    useGetTemplatesQuery,
+    useGetVendorOfferingsQuery,
+    useGetVendorProfileQuery,
+    useGetVendorReviewsQuery,
+    useSaveCalendarMutation,
+    useSavePreferencesMutation,
+    useSaveReviewResponseMutation,
+    useSaveSubscriptionMutation,
+    useSaveTemplateMutation,
+    useSaveVendorServicesMutation,
+    useSaveVerificationMutation,
+    type PlanName,
 } from '@/api';
 import { recordOf, rowsOf, textOf } from '@/api/mappers';
 import type { ApiRecord } from '@/api/types';
+import { RoleSwitch } from '@/components/RoleSwitch';
 import { Button } from '@/flow2/components/Button';
 import { Card } from '@/flow2/components/Card';
-import { Screen } from '@/flow2/components/Screen';
 import { Header } from '@/flow2/components/Header';
 import { Icon, type IconName } from '@/flow2/components/Icon';
 import { Input } from '@/flow2/components/Input';
-import { ListRow } from '@/flow2/components/ListRow';
 import { Notice } from '@/flow2/components/Notice';
 import { ProfileSettings } from '@/flow2/components/ProfileSettings';
+import { Screen } from '@/flow2/components/Screen';
 import { SectionTitle } from '@/flow2/components/SectionTitle';
 import { palette, shadowSoft } from '@/flow2/constants/theme';
+import { useAppOptions } from '@/flow2/data/appOptions';
 import { useApp as useFlow2 } from '@/flow2/state/app';
-import { router } from 'expo-router';
-import { useApp as useSession } from '@/state/store';
 import { checkoutUrlOf, clearMollieSuccess, currentMollieSuccess, mollieReturnUrl, openMollieCheckout, paymentIdOf, paymentPlanOf, paymentStatusOf, publishMollieSuccess, rememberMollieCheckout, subscribeMollieSuccess } from '@/payments/mollie';
+import { useApp as useSession } from '@/state/store';
+import { router } from 'expo-router';
 
 import { useType } from '@/hooks/use-type';
 
 export default function VendorMoreTab() {
   const { onboarding, t } = useFlow2();
+  const appOptions = useAppOptions();
   const tx = (en: string) => t({ en, nl: en });
   const { signOut, deleteAccount, session, restored } = useSession();
   const type = useType();
@@ -207,6 +209,7 @@ export default function VendorMoreTab() {
         <Text style={[styles.editLabel, { fontSize: type.small }]}>{tx('Edit')}</Text>
       </Pressable>
     )} />}>
+      <RoleSwitch />
       <Card style={styles.identity}>
         <View style={styles.avatar}>
           {onboarding.profileImageUri ? (
@@ -239,7 +242,7 @@ export default function VendorMoreTab() {
           <View style={[styles.trackFill, { width: `${completion}%` }]} />
         </View>
         <Text style={[styles.meta, { fontSize: type.small }]}>{completedSteps} {tx('of')} {setupSteps.length} {tx('steps complete')}</Text>
-        {nextStep ? <Button label={tx('Complete profile')} onPress={() => openAndScroll(nextStep.id)} /> : null}
+        {nextStep ? <Button label={tx('Complete profile')} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: nextStep.id } } as never)} /> : null}
       </Card>
 
       <SectionTitle title={tx('Business overview')} subtitle={tx('The facts customers and you rely on.')} />
@@ -252,153 +255,6 @@ export default function VendorMoreTab() {
         <OverviewTile icon="chart" label={tx('Performance')} value={`${profileViews} ${tx('views')} · ${leadsReceived} ${tx('requests')} · ${proposalsSubmitted} ${tx('proposals')}`} />
       </View>
 
-      <SectionTitle title={tx('Business setup')} subtitle={tx('Finish each step once. Open a step to update it.')} />
-      <ProfileStep number="1" title={setupSteps[0].title} subtitle={setupSteps[0].detail} icon={setupSteps[0].icon} done={setupSteps[0].done} expanded={openStep === 'verification'} onLayout={(y) => rememberStep('verification', y)} onPress={() => setOpenStep(openStep === 'verification' ? '' : 'verification')} type={type}>
-        {stepNotice('verification')}
-        <Text style={[styles.stepHint, { fontSize: type.small }]}>{tx('These details help us verify your business. Your registered name should match your official documents.')}</Text>
-        <Input label={tx('Registered business name')} value={legalName} onChangeText={setLegalName} autoCapitalize="words" hint={tx('The legal name shown on your registration.')} />
-        <Input label={tx('Chamber of Commerce number (KVK)')} value={kvk} onChangeText={setKvk} autoCapitalize="characters" />
-        <Input label={tx('VAT / tax number (optional)')} value={vat} onChangeText={setVat} autoCapitalize="characters" />
-        <Button
-          label={tx('Save verification')}
-          loading={verificationState.isLoading}
-          onPress={() => void run('verification',
-            () => saveVerification({ kvk_number: kvk.trim(), vat_number: vat.trim() || undefined, legal_name: legalName.trim() }).unwrap(),
-            tx('Verification details submitted.'),
-          )}
-        />
-      </ProfileStep>
-
-      <ProfileStep number="2" title={setupSteps[1].title} subtitle={setupSteps[1].detail} icon={setupSteps[1].icon} done={setupSteps[1].done} expanded={openStep === 'services'} onLayout={(y) => rememberStep('services', y)} onPress={() => setOpenStep(openStep === 'services' ? '' : 'services')} type={type}>
-        {stepNotice('services')}
-        <Text style={[styles.stepHint, { fontSize: type.small }]}>{tx('Customers use this information to find vendors who can serve their event.')}</Text>
-        <Input label={tx('What do you provide?')} value={servicesText} onChangeText={setServicesText} placeholder={tx('Food, drinks, staff')} hint={tx('Separate each service with a comma.')} />
-        <Input label={tx('Maximum travel distance (km)')} value={radiusKm} onChangeText={setRadiusKm} keyboardType="number-pad" />
-        <Button
-          label={tx('Save services')}
-          loading={servicesState.isLoading}
-          onPress={() => void run('services',
-            () => saveVendorServices(servicesText.split(',').map((item) => item.trim()).filter(Boolean)).unwrap(),
-            tx('Services saved.'),
-          )}
-        />
-        <Button
-          label={tx('Save preferences')}
-          loading={preferencesState.isLoading}
-          variant="secondary"
-          onPress={() => void run('services',
-            () => savePreferences({
-              city: onboarding.city || undefined,
-              radius_km: Number(radiusKm) || undefined,
-              cuisines: Array.isArray(onboarding.cuisines) && onboarding.cuisines.length ? onboarding.cuisines : undefined,
-            }).unwrap(),
-            tx('Preferences saved.'),
-          )}
-        />
-      </ProfileStep>
-
-      <ProfileStep number="3" title={setupSteps[2].title} subtitle={setupSteps[2].detail} icon={setupSteps[2].icon} done={setupSteps[2].done} expanded={openStep === 'availability'} onLayout={(y) => rememberStep('availability', y)} onPress={() => setOpenStep(openStep === 'availability' ? '' : 'availability')} type={type}>
-        {stepNotice('availability')}
-        <Input label={tx('Date (year-month-day)')} value={calendarDate} onChangeText={setCalendarDate} autoCapitalize="none" hint={tx('Example: 2026-12-25')} />
-        <Button
-          label={tx('Mark available')}
-          loading={calendarState.isLoading}
-          onPress={() => void run('availability', () => saveCalendar({ date: calendarDate.trim(), status: 'available' }).unwrap(), tx('Calendar day saved.'))}
-        />
-        <Button
-          label={tx('Mark unavailable')}
-          variant="secondary"
-          loading={calendarState.isLoading}
-          onPress={() => void run('availability', () => saveCalendar({ date: calendarDate.trim(), status: 'unavailable' }).unwrap(), tx('Calendar day saved.'))}
-        />
-      </ProfileStep>
-
-      <ProfileStep number="4" title={setupSteps[3].title} subtitle={setupSteps[3].detail} icon={setupSteps[3].icon} done={setupSteps[3].done} expanded={openStep === 'templates'} onLayout={(y) => rememberStep('templates', y)} onPress={() => setOpenStep(openStep === 'templates' ? '' : 'templates')} type={type}>
-        {stepNotice('templates')}
-        <Input label={tx('Template name (only you can see this)')} value={templateName} onChangeText={setTemplateName} />
-        <Input label={tx('Message customers will receive')} value={templateMessage} onChangeText={setTemplateMessage} multiline />
-        <Button
-          label={tx('Save template')}
-          loading={templateState.isLoading}
-          onPress={() => void run('templates',
-            () => saveTemplate({ name: templateName.trim(), body: { message: templateMessage.trim() } }).unwrap(),
-            tx('Template saved.'),
-          )}
-        />
-        {templateRows.slice(0, 3).map((row) => {
-          const id = String(row.id ?? row.template_id ?? '');
-          if (!id) return null;
-          return (
-            <Button
-              key={id}
-              label={`${tx('Delete')} ${textOf(row, 'name') || id}`}
-              variant="danger"
-              loading={deleteTemplateState.isLoading}
-              onPress={() => void run('templates', () => deleteTemplate(id).unwrap(), tx('Template deleted.'))}
-            />
-          );
-        })}
-      </ProfileStep>
-
-      <ProfileStep number="5" title={setupSteps[4].title} subtitle={setupSteps[4].detail} icon={setupSteps[4].icon} done={setupSteps[4].done} expanded={openStep === 'reviews'} onLayout={(y) => rememberStep('reviews', y)} onPress={() => setOpenStep(openStep === 'reviews' ? '' : 'reviews')} type={type}>
-        {stepNotice('reviews')}
-        {firstOpenReview ? (
-          <>
-            <Text style={[styles.meta, { fontSize: type.secondary }]}>{textOf(firstOpenReview, 'body', 'comment') || tx('Customer review')}</Text>
-            <Input label={tx('Your response')} value={reviewReply} onChangeText={setReviewReply} multiline />
-            <Button
-              label={tx('Send review response')}
-              loading={reviewResponseState.isLoading}
-              onPress={() => void run('reviews',
-                () => saveReviewResponse({ review_id: String(firstOpenReview.id ?? firstOpenReview.review_id ?? ''), response: reviewReply.trim() }).unwrap(),
-                tx('Review response saved.'),
-              )}
-            />
-          </>
-        ) : (
-          <Text style={[styles.meta, { fontSize: type.secondary }]}>{reviewRows.length ? tx('All loaded reviews already have a response.') : tx('No vendor reviews returned yet.')}</Text>
-        )}
-      </ProfileStep>
-
-      <ProfileStep number="6" title={setupSteps[5].title} subtitle={setupSteps[5].detail} icon={setupSteps[5].icon} done={setupSteps[5].done} expanded={openStep === 'subscription'} onLayout={(y) => rememberStep('subscription', y)} onPress={() => setOpenStep(openStep === 'subscription' ? '' : 'subscription')} type={type}>
-        {stepNotice('subscription')}
-        {(planOptions.length ? planOptions : (['free', 'gold', 'platinum'] as PlanName[])).map((plan) => {
-          const planRow = rowsOf(plansQuery.data).find((row) => String(row.code ?? row.plan ?? '') === plan);
-          const cents = priceCents(planRow?.price_cents);
-          const priceLabel = cents != null && cents > 0 ? ` · €${(cents / 100).toFixed(2)}` : '';
-          return (
-            <Button
-              key={plan}
-              label={plan === 'free' ? tx('Switch to free') : mollieReady ? `Pay for ${plan}${priceLabel}` : `Switch to ${plan}${priceLabel}`}
-              variant={plan === planCode ? 'primary' : 'secondary'}
-              loading={subscriptionState.isLoading || mollieCreateState.isLoading || mollieStatusState.isLoading}
-              onPress={() => void run('subscription', async () => {
-                if (!mollieReady || plan === 'free') {
-                  await saveSubscription(plan).unwrap();
-                  void subscriptionQuery.refetch();
-                  return;
-                }
-                const created = await createMolliePayment({ plan, redirect_url: mollieReturnUrl() }).unwrap();
-                const checkoutUrl = checkoutUrlOf(created);
-                const paymentId = paymentIdOf(created);
-                if (!checkoutUrl || !paymentId) throw new Error('The server did not return a Mollie checkout link.');
-                rememberMollieCheckout(paymentId, plan);
-                await openMollieCheckout(checkoutUrl);
-                const statusReply = await getMolliePayment({ payment_id: paymentId }).unwrap();
-                const status = paymentStatusOf(statusReply);
-                if (status !== 'paid' && status !== 'authorized') {
-                  throw new Error(status === 'canceled' || status === 'cancelled' || status === 'expired' || status === 'failed'
-                    ? 'Mollie did not complete this payment.'
-                    : 'Payment is still pending. The plan updates when Mollie confirms it.');
-                }
-                publishMollieSuccess(paymentPlanOf(statusReply) || plan);
-                void subscriptionQuery.refetch();
-                void invoicesQuery.refetch();
-              }, mollieReady && plan !== 'free' ? '' : `Plan set to ${plan}.`)}
-            />
-          );
-        })}
-      </ProfileStep>
 
       <SectionTitle title={tx('Account settings')} subtitle={tx('Language, notifications, and your login.')} />
       <ProfileSettings

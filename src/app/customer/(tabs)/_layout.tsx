@@ -4,8 +4,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/flow2/components/Icon';
 import { palette } from '@/flow2/constants/theme';
+import { useLoginGate } from '@/hooks/use-login-gate';
 import { useType } from '@/hooks/use-type';
 import { useApp } from '@/flow2/state/app';
+import { useApp as useSession } from '@/state/store';
 
 function TabIcon({ name, color, size }: { name: IconName; color: string; size: number }) {
   return <Icon name={name} color={color} size={Math.max(16, size - 2)} />;
@@ -13,12 +15,19 @@ function TabIcon({ name, color, size }: { name: IconName; color: string; size: n
 
 export default function CustomerTabsLayout() {
   const { resetDraft, t } = useApp();
+  const { session } = useSession();
+  const { requireLogin, gate } = useLoginGate();
   const tx = (en: string) => t({ en, nl: en });
   const insets = useSafeAreaInsets();
   const type = useType();
   const bottom = Math.max(insets.bottom, Platform.OS === 'ios' ? 4 : 8);
+  const openIfSignedIn = (target: string, props: { onPress?: () => void }) => {
+    if (session.signedIn) props.onPress?.();
+    else requireLogin(target, () => props.onPress?.());
+  };
 
   return (
+    <>
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -56,7 +65,20 @@ export default function CustomerTabsLayout() {
       />
       <Tabs.Screen
         name="requests"
-        options={{ title: tx('Requests'), tabBarIcon: ({ color, size }) => <TabIcon name="inbox" color={String(color)} size={size} /> }}
+        options={{
+          title: tx('Requests'),
+          tabBarIcon: ({ color, size }) => <TabIcon name="inbox" color={String(color)} size={size} />,
+          tabBarButton: (props: any) => (
+            <Pressable
+              onPress={() => openIfSignedIn('/customer/requests', props)}
+              onLongPress={props.onLongPress}
+              android_ripple={{ color: 'transparent' }}
+              style={props.style}
+            >
+              {props.children}
+            </Pressable>
+          ),
+        }}
       />
       <Tabs.Screen
         name="new-request"
@@ -67,7 +89,7 @@ export default function CustomerTabsLayout() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={tx('Start a new request')}
-              onPress={() => { resetDraft(); router.push('/customer/choose-vendor' as any); }}
+              onPress={() => requireLogin('/customer/choose-vendor', () => { resetDraft(); router.push('/customer/choose-vendor' as any); })}
               android_ripple={{ color: 'transparent' }}
               style={[props.style, styles.createTab]}>
               <View style={styles.createButton}><TabIcon name="plus" color="#FFFFFF" size={27} /></View>
@@ -78,13 +100,28 @@ export default function CustomerTabsLayout() {
       />
       <Tabs.Screen
         name="chat"
-        options={{ title: tx('Chat'), tabBarIcon: ({ color, size }) => <TabIcon name="chat" color={String(color)} size={size} /> }}
+        options={{
+          title: tx('Chat'),
+          tabBarIcon: ({ color, size }) => <TabIcon name="chat" color={String(color)} size={size} />,
+          tabBarButton: (props: any) => (
+            <Pressable
+              onPress={() => openIfSignedIn('/customer/chat', props)}
+              onLongPress={props.onLongPress}
+              android_ripple={{ color: 'transparent' }}
+              style={props.style}
+            >
+              {props.children}
+            </Pressable>
+          ),
+        }}
       />
       <Tabs.Screen
         name="account"
         options={{ title: tx('Me'), tabBarIcon: ({ color, size }) => <TabIcon name="person" color={String(color)} size={size} /> }}
       />
     </Tabs>
+    {gate}
+    </>
   );
 }
 

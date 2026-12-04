@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AnalyticsScreenTracker } from '@/analytics';
 import { BrandSplash } from '@/components/BrandSplash';
 import { InAppUpdateChecker } from '@/components/InAppUpdateChecker';
 import { NotificationSetup } from '@/components/NotificationSetup';
@@ -12,6 +13,7 @@ import { RequiredVendorOnboardingModal } from '@/components/RequiredVendorOnboar
 import { palette } from '@/constants/theme';
 import { waitForI18n } from '@/localization/i18n';
 import { AppProvider, useApp } from '@/state/store';
+import { AppOptionsProvider } from '@/flow2/data/appOptions';
 import { AppProvider as Flow2Provider } from '@/flow2/state/app';
 import { store } from '@/store';
 
@@ -38,10 +40,13 @@ export default function RootLayout() {
           <StatusBar style="dark" />
           <BootGate>
             <Flow2Provider>
-              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.bg } }} />
-              <NotificationSetup />
-              <InAppUpdateChecker />
-              <RequiredVendorOnboardingModal />
+              <AppOptionsProvider>
+                <AnalyticsScreenTracker />
+                <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.bg } }} />
+                <NotificationSetup />
+                <InAppUpdateChecker />
+                <RequiredVendorOnboardingModal />
+              </AppOptionsProvider>
             </Flow2Provider>
           </BootGate>
         </AppProvider>

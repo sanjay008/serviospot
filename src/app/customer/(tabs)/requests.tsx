@@ -15,6 +15,7 @@ import { Header } from '@/flow2/components/Header';
 import { Icon, type IconName } from '@/flow2/components/Icon';
 import { Screen } from '@/flow2/components/Screen';
 import { palette, radius, spacing } from '@/flow2/constants/theme';
+import { useAppOptions } from '@/flow2/data/appOptions';
 import { b } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
 import { leading, useType } from '@/hooks/use-type';
@@ -57,6 +58,7 @@ export default function RequestsScreen() {
 
 function RequestItem({ request }: { request: ApiRecord }) {
   const { t, lang } = useApp();
+  useAppOptions();
   const type = useType();
   const [open, setOpen] = useState(false);
   const requestId = String(request.request_id ?? request.id ?? '');

@@ -9,7 +9,7 @@ export type ApiQuery = {
   headers?: Record<string, string>;
   auth?: boolean;
 };
-export type ApiFailure = { status: number; message: string };
+export type ApiFailure = { status: number; message: string; errors?: Record<string, string> };
 
 const baseQuery: BaseQueryFn<ApiQuery, unknown, ApiFailure> = async (args, { signal }) => {
   try {
@@ -20,6 +20,7 @@ const baseQuery: BaseQueryFn<ApiQuery, unknown, ApiFailure> = async (args, { sig
       error: {
         status: error && typeof error === 'object' && 'status' in error ? Number(error.status) || 0 : 0,
         message: error instanceof Error ? error.message : 'Could not reach the server.',
+        ...(error && typeof error === 'object' && 'errors' in error && error.errors && typeof error.errors === 'object' ? { errors: error.errors as Record<string, string> } : {}),
       },
     };
   }
@@ -44,6 +45,7 @@ export const api = createApi({
     'Lead',
     'VendorOffering',
     'VendorProfile',
+    'VendorOnboarding',
     'Preferences',
     'Calendar',
     'Template',

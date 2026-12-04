@@ -169,6 +169,7 @@ export interface OnboardingDraft {
   cuisines: string[];
   cuisineStyles: string[];
   capabilities: string[];
+  snacks: string[];
   leadDays: number;
   description: string;
   fromPrice: string;

@@ -1,0 +1,182 @@
+Hardcoded option lists still used in the ServioSpot app.
+The customer home cuisine filter already comes from getCategories.
+Give these lists to the backend so the app can load them from the API.
+
+CUSTOMER REQUEST
+
+Cuisines
+code | Dutch | English
+surinamese | Surinaams | Surinamese
+turkish | Turks | Turkish
+dutch | Nederlands | Dutch
+african | Afrikaans | African
+indian | Indiaas | Indian
+mixed | Meerdere keukens | Mixed cuisines
+other | Anders | Other
+
+Surinamese cuisine styles (only when cuisine is surinamese)
+code | Dutch | English
+hindustani | Hindoestaans | Hindustani
+creole | Creools | Creole
+javanese | Javaans | Javanese
+mixedStyle | Gemixt | Mixed
+none | Geen voorkeur | No preference
+
+Occasions
+code | Dutch | English
+birthday | Verjaardagsfeest | Birthday Party
+wedding | Bruiloft | Wedding
+business | Zakelijk evenement | Business event
+other | Anders | Other
+
+Event location
+code | Dutch | English
+home | Thuis | At home
+venue | Venue / zaal | Venue / hall
+
+Indoor / outdoor
+code | Dutch | English
+indoor | Binnen | Indoor
+outdoor | Buiten | Outdoor
+both | Beide | Both
+
+Vegetarian
+code | Dutch | English
+no | Nee | No
+full | Ja, volledig vegetarisch | Yes, fully vegetarian
+mixed | Gemixt | Mixed
+
+The request summary shows the same codes with slightly different text:
+no = Niet vegetarisch / Not vegetarian
+full = Volledig vegetarisch / Fully vegetarian
+mixed = Gemixt vegetarisch / Mixed vegetarian
+
+Serving format
+code | Dutch | English
+buffet | Buffet | Buffet
+plated | Uitgeserveerd | Plated
+bites | Hapjes | Bites
+
+Delivery / pickup
+code | Dutch | English
+delivery | Bezorgen | Delivery
+pickup | Ophalen | Pickup
+
+Tableware
+code | Dutch | English
+real | Echt servies | Real tableware
+plastic | Plastic / wegwerp | Plastic / disposable
+own | Ik regel zelf servies | I arrange my own tableware
+
+Drink type
+code | Dutch | English
+soft | Alcoholvrij | Non-alcoholic
+alcohol | Alcohol | Alcohol
+both | Beide | Both
+
+Yes / no
+Used for staff, warming trays, plates, cutlery, glasses, drinks, halal, and vegan.
+code | Dutch | English
+no | Nee | No
+yes | Ja | Yes
+
+Dish counts
+code | Dutch | English
+base | Aantal basisgerechten | Base dishes
+chicken | Aantal kipgerechten | Chicken dishes
+pork | Aantal varkensgerechten | Pork dishes
+beef | Aantal rundgerechten | Beef dishes
+fish | Aantal visgerechten | Fish dishes
+shrimp | Aantal garnalengerechten | Shrimp dishes
+veg | Aantal groentegerechten | Vegetable dishes
+extraVeg | Aantal extra vegetarische gerechten | Extra vegetarian dishes
+starter | Aantal voorgerechten | Starters
+dessert | Aantal nagerechten | Desserts
+
+Staff tasks (each answered yes or no)
+code | Dutch | English
+decorate | Aankleden / opbouwen | Decoration / setup
+buffet | Buffet klaarzetten | Buffet setup
+serve | Serveren | Serving
+bar | Drank bedienen | Drinks service
+wash | Afwassen | Dishwashing
+clean | Opruimen / afbouwen | Cleanup / teardown
+
+PROVIDER ONBOARDING
+Fallback lists used when the onboarding-options API does not return them.
+Cuisines and cuisine styles are the same tables as above.
+
+Provider type
+code | Dutch | English
+private | Particulier | Private
+business | Bedrijf | Business
+
+Fulfilment
+code | Dutch | English
+delivery | Bezorgen | Delivery
+pickup | Ophalen | Pickup
+onsite | Op locatie | On-site
+
+Capabilities
+code | Dutch | English
+food | Eten / buffet | Food / buffet
+vegetarian | Volledig vegetarisch | Fully vegetarian
+vegan | Veganistische opties | Vegan options
+halal | Halal | Halal
+staff | Bediening | Staff
+decoration | Aankleden / opbouwen | Decoration / setup
+warm | Warmhoudbakken | Warming trays
+realWare | Echt servies | Real tableware
+drinks | Drank | Drinks
+equipment | Materialen / verhuur | Equipment / rental
+
+Plans (used if the plans API returns nothing)
+code | English
+free | Free
+gold | Gold
+platinum | Platinum
+
+PROVIDER LEAD AND PROPOSAL
+
+Lead availability
+code | Dutch | English
+available | Beschikbaar | Available
+partial | Deels beschikbaar | Partly available
+maybe | Nog nakijken | Need to check
+unavailable | Niet beschikbaar | Unavailable
+
+Proposal availability
+code | Dutch | English
+full | Volledig | Full
+partial | Gedeeltelijk | Partial
+conditional | Onder voorbehoud | Conditional
+none | Niet beschikbaar | Unavailable
+
+CATERER PAGE AND REVIEWS
+
+Offering category labels
+code | English
+food | Food
+drinks | Drinks
+dessert / desserts | Dessert
+staff | Staff
+gear / equipment | Equipment
+vegetarian | Vegetarian
+vegan | Vegan
+halal | Halal
+warm | Warm dishes
+other | Other
+
+Review stars, 1 to 5 for each field:
+overall
+food
+communication
+reliability
+value
+service
+
+APP LANGUAGE
+code | name
+en | English
+nl | Dutch
+ar | Arabic

@@ -34,6 +34,8 @@ import { Notice } from "@/flow2/components/Notice";
 import { Screen } from "@/flow2/components/Screen";
 import { palette } from "@/flow2/constants/theme";
 import { useApp as useFlowApp } from "@/flow2/state/app";
+import { logAuth, setAnalyticsUser } from "@/analytics";
+import { continueAfterLogin } from "@/hooks/use-login-gate";
 import { homeFor, useApp as useSessionApp } from "@/state/store";
 import { leading, useType } from "@/hooks/use-type";
 
@@ -55,6 +57,10 @@ const OTP_AUTOCOMPLETE = Platform.select<TextInputProps["autoComplete"]>({
   android: "sms-otp",
   default: "one-time-code",
 });
+
+function firstParam(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
 
 function errorMessage(error: unknown, fallback: string) {
   const apiError = error as ApiFailure | undefined;
@@ -108,7 +114,7 @@ function flag(value: unknown): boolean | undefined {
 }
 
 export default function CustomerAuthScreen() {
-  const params = useLocalSearchParams<{ role?: string }>();
+  const params = useLocalSearchParams<{ role?: string; from?: string; next?: string }>();
   const type = useType();
   const {
     role: selectedRole,
@@ -167,7 +173,8 @@ export default function CustomerAuthScreen() {
     }
   }, [restored, session.signedIn, session.mode, signedInOnOpen]);
 
-  if (restored && session.signedIn)
+  const switchingToVendor = role === 'vendor' && session.mode !== 'provider';
+  if (restored && session.signedIn && !switchingToVendor)
     return <Redirect href={homeFor(session) as never} />;
 
   const roleTitle = role === "vendor" ? "Vendor" : "Customer";
@@ -277,6 +284,8 @@ export default function CustomerAuthScreen() {
           "The server reply was missing a session token. Please try again.",
         );
       await setAuthToken(sessionToken);
+      setAnalyticsUser(accountId ?? pending.userId);
+      logAuth(pending.otpType === "user_register_requests" ? "sign_up" : "login", pending.method);
 
       const emailRequired =
         flag(reply.email_required) ??
@@ -345,7 +354,7 @@ export default function CustomerAuthScreen() {
         }
       } else if (emailRequired || profileComplete === false || !displayName) {
         router.replace("/customer/profile-edit?required=1" as never);
-      } else {
+      } else if (!continueAfterLogin(firstParam(params.from), firstParam(params.next))) {
         router.replace(destination as never);
       }
     } catch (failure) {

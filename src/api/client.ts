@@ -21,15 +21,18 @@ const ACTIVE_API_PATHS = new Set([
   'login_new',
   'verify_otp_new',
   'resend_otp',
+  'api/serviospot/getAppOptions',
   'api/serviospot/getOnboardingOptions',
   'api/serviospot/saveVendorOnboarding',
   'api/serviospot/getVendorOfferings',
+  'serviospot/getAppOptions',
   'serviospot/getVendorDashboard',
   'serviospot/getOnboardingOptions',
   'serviospot/saveVendorOnboarding',
+  'serviospot/getVendorOnboarding',
   'serviospot/getVendorOfferings',
   ...[
-    'register', 'login', 'logout', 'me', 'updateMe', 'verifyEmail', 'verifyPhone', 'savePushToken',
+    'register', 'login', 'logout', 'switchRole', 'me', 'updateMe', 'verifyEmail', 'verifyPhone', 'savePushToken',
     'getNotifications', 'getUnreadCount', 'markNotificationRead', 'markAllNotificationsRead',
     'getNotificationSettings', 'updateNotificationSettings', 'getLegal', 'saveReport',
     'exportAccount', 'deleteAccount', 'getConversations', 'getMessages', 'sendMessage',
@@ -68,45 +71,66 @@ export async function restoreAuthToken() {
   return authToken;
 }
 
+let onAuthExpired: (() => void) | null = null;
+
+/** Store clears the saved login when the server rejects the token. */
+export function setAuthExpiredHandler(handler: (() => void) | null) {
+  onAuthExpired = handler;
+}
+
+export function isExpiredAuth(status: number, message: string) {
+  if (status === 401 || status === 419) return true;
+  return /token[\s\S]{0,24}(expir|invalid)|session[\s\S]{0,24}(expir|invalid)|unauthori[sz]ed|not authenticated/i.test(message);
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly errors: Record<string, string> = {},
   ) {
     super(message);
     this.name = 'ApiError';
   }
 }
 
-const LOG_LIMIT = 500000;
-let logCount = 0;
-const SECRET_FIELDS = /^(password|token|verify_token|access_token|refresh_token|authorization|company_login|otp|code)$/i;
-
-/** Hide credentials only. Profile fields, image URLs, and data URIs stay readable in the dev log. */
-function mask(key: string, value: unknown) {
-  if (typeof value !== 'string') return value;
-  if (SECRET_FIELDS.test(key)) return '***';
-  return value;
+function fieldErrorsOf(reply: unknown) {
+  if (!reply || typeof reply !== 'object') return {};
+  const record = reply as Record<string, unknown>;
+  const nested = record.data && typeof record.data === 'object' && !Array.isArray(record.data) ? record.data as Record<string, unknown> : undefined;
+  const sources = [record.errors, nested?.errors];
+  const errors: Record<string, string> = {};
+  for (const source of sources) {
+    if (!source || typeof source !== 'object' || Array.isArray(source)) continue;
+    for (const [key, value] of Object.entries(source)) {
+      const text = Array.isArray(value) ? value.find((item) => typeof item === 'string' && item.trim()) : value;
+      if (typeof text === 'string' && text.trim()) errors[key] = text.trim();
+    }
+  }
+  return errors;
 }
 
+const LOG_LIMIT = 500000;
+let logCount = 0;
+
 function preview(value: unknown) {
-  const text = typeof value === 'string'
-    ? value
-    : JSON.stringify(value, (key, nestedValue) => mask(key, nestedValue), 2);
+  const text = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
   if (text === undefined) return 'undefined';
   return text.length > LOG_LIMIT ? `${text.slice(0, LOG_LIMIT)}… (+${text.length - LOG_LIMIT} chars)` : text;
 }
 
 type ReplyLogger = (status: number | string, reply: unknown, failed?: boolean) => void;
 
-/** Development-only request and response trace. Sensitive values are masked before logging. */
+/** Development-only request and response trace. Shows the payload sent to the backend. */
 export function startApiLog(method: ApiMethod, url: string, body: unknown): ReplyLogger {
   if (!__DEV__) return () => {};
   const id = ++logCount;
   const started = Date.now();
   console.log(`[API #${id}] → ${method} ${url}\nSEND ${preview(body)}`);
   return (status, reply, failed = false) => {
-    console.log(`[API #${id}] ${failed ? '✗ FAIL' : '← OK'} ${status} ${url} (${Date.now() - started} ms)\nREPLY ${preview(reply)}`);
+    const hideReply = url.includes('getAppOptions');
+    const replyText = hideReply ? (failed ? preview(reply) : '(hidden)') : preview(reply);
+    console.log(`[API #${id}] ${failed ? '✗ FAIL' : '← OK'} ${status} ${url} (${Date.now() - started} ms)\nREPLY ${replyText}`);
   };
 }
 
@@ -192,7 +216,8 @@ export async function apiRequest<T>(
     const message = responseMessage(reply, `Request failed (${response.status}).`);
     const status = typeof record?.status_code === 'number' ? record.status_code : response.status;
     logReply(status, reply, true);
-    throw new ApiError(message, status);
+    if (options.auth !== false && authToken && isExpiredAuth(status, message)) onAuthExpired?.();
+    throw new ApiError(message, status, fieldErrorsOf(reply));
   }
 
   logReply(response.status, reply);

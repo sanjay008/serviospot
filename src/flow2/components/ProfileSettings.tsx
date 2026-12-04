@@ -7,19 +7,16 @@ import { Button } from '@/flow2/components/Button';
 import { Card } from '@/flow2/components/Card';
 import { Icon } from '@/flow2/components/Icon';
 import { palette } from '@/flow2/constants/theme';
+import { useAppOptions } from '@/flow2/data/appOptions';
 import type { Lang } from '@/flow2/data/types';
+import { optionText } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
 import { leading, useType } from '@/hooks/use-type';
 import { useApp as useSession } from '@/state/store';
 
-const LANGUAGES: { code: Lang; name: string }[] = [
-  { code: 'en', name: 'English' },
-  { code: 'nl', name: 'Dutch' },
-  { code: 'ar', name: 'Arabic' },
-];
-
-export function ProfileSettings({ onLogout, onDeleteAccount }: { onLogout: () => void; onDeleteAccount: () => void }) {
+export function ProfileSettings({ onLogout, onDeleteAccount, showSessionActions = true }: { onLogout: () => void; onDeleteAccount: () => void; showSessionActions?: boolean }) {
   const { lang, setLang, notificationsEnabled, setNotificationsEnabled, t } = useApp();
+  const languages = useAppOptions().languages;
   const { setNotify } = useSession();
   const type = useType();
   const insets = useSafeAreaInsets();
@@ -30,7 +27,7 @@ export function ProfileSettings({ onLogout, onDeleteAccount }: { onLogout: () =>
   // const [exportError, setExportError] = useState('');
   // const [exporting, setExporting] = useState(false);
   const deleting = confirmAction === 'delete';
-  const languageName = LANGUAGES.find((item) => item.code === lang)?.name ?? 'English';
+  const languageName = optionText(languages.find((item) => item.value === lang)?.label ?? { nl: 'English', en: 'English' }, lang);
   const dismissConfirm = () => setConfirmAction(null);
   const performConfirm = () => {
     const action = confirmAction;
@@ -73,15 +70,15 @@ export function ProfileSettings({ onLogout, onDeleteAccount }: { onLogout: () =>
         </View>
         {languageOpen ? (
           <View style={styles.options}>
-            {LANGUAGES.map((option) => (
+            {languages.map((option) => (
               <Pressable
-                key={option.code}
+                key={option.value}
                 accessibilityRole="button"
-                accessibilityState={{ selected: lang === option.code }}
-                onPress={() => { setLang(option.code); setLanguageOpen(false); }}
-                style={[styles.option, lang === option.code && styles.optionSelected]}>
-                <Text style={[styles.optionText, { fontSize: type.secondary }, lang === option.code && styles.optionTextSelected]}>{option.name}</Text>
-                {lang === option.code ? <Text style={styles.check}>✓</Text> : null}
+                accessibilityState={{ selected: lang === option.value }}
+                onPress={() => { setLang(option.value as Lang); setLanguageOpen(false); }}
+                style={[styles.option, lang === option.value && styles.optionSelected]}>
+                <Text style={[styles.optionText, { fontSize: type.secondary }, lang === option.value && styles.optionTextSelected]}>{optionText(option.label, lang)}</Text>
+                {lang === option.value ? <Text style={styles.check}>✓</Text> : null}
               </Pressable>
             ))}
           </View>
@@ -115,8 +112,8 @@ export function ProfileSettings({ onLogout, onDeleteAccount }: { onLogout: () =>
           <Text style={[styles.chevron, { fontSize: type.sectionTitle }]}>›</Text>
         </Pressable>
         {/* <Button label={t({ en: 'Export my data', nl: 'Mijn gegevens exporteren' })} variant="secondary" loading={exporting} onPress={() => void onExport()} /> */}
-        <Button label={t({ en: 'Log out', nl: 'Uitloggen' })} variant="secondary" onPress={() => setConfirmAction('logout')} />
-        <Button label={t({ en: 'Delete account', nl: 'Account verwijderen' })} variant="danger" onPress={() => setConfirmAction('delete')} />
+        {showSessionActions ? <Button label={t({ en: 'Log out', nl: 'Uitloggen' })} variant="secondary" onPress={() => setConfirmAction('logout')} /> : null}
+        {showSessionActions ? <Button label={t({ en: 'Delete account', nl: 'Account verwijderen' })} variant="danger" onPress={() => setConfirmAction('delete')} /> : null}
       </Card>
 
       <Modal visible={confirmAction !== null} transparent animationType="fade" statusBarTranslucent onRequestClose={dismissConfirm}>
@@ -130,7 +127,7 @@ export function ProfileSettings({ onLogout, onDeleteAccount }: { onLogout: () =>
             <Text style={[styles.dialogBody, { fontSize: type.secondary, lineHeight: leading(type.secondary, 7) }]}>
               {deleting
                 ? t({ en: 'Your demo profile details will be removed from this session. This action cannot be undone.', nl: 'Je demoprofiel wordt uit deze sessie verwijderd. Dit kan niet ongedaan worden gemaakt.' })
-                : t({ en: 'You will return to the start screen and can choose Customer or Vendor again.', nl: 'Je keert terug naar het startscherm en kunt opnieuw Customer of Vendor kiezen.' })}
+                : t({ en: 'You will return to the customer home and can log in again when you need to.', nl: 'Je keert terug naar het startscherm voor klanten en kunt later opnieuw inloggen.' })}
             </Text>
             <View style={styles.dialogActions}>
               <Button label={t({ en: 'Cancel', nl: 'Annuleren' })} variant="secondary" onPress={dismissConfirm} style={styles.dialogButton} />

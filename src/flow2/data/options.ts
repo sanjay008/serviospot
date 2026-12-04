@@ -128,7 +128,13 @@ export const emptyCounts = (): DishCounts => ({
 export const totalDishes = (counts: DishCounts): number =>
   COUNT_FIELDS.reduce((sum, field) => sum + Number(counts[field.key] || 0), 0);
 
-export const labelOf = <T extends { value: string; label: { nl: string; en: string } }>(list: T[], value: string, lang: Lang): string => {
+export function optionText(label: { nl: string; en: string; ar?: string }, lang: Lang) {
+  if (lang === 'nl') return label.nl || label.en;
+  if (lang === 'ar') return label.ar || phrase(label, lang);
+  return label.en || label.nl;
+}
+
+export const labelOf = <T extends { value: string; label: { nl: string; en: string; ar?: string } }>(list: T[], value: string, lang: Lang): string => {
   const label = list.find((item) => item.value === value)?.label;
-  return label ? phrase(label, lang) : value;
+  return label ? optionText(label, lang) : value;
 };

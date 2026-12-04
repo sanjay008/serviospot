@@ -4,10 +4,10 @@ import type { ApiRecord } from '@/api/types';
 import { euro } from '@/data/format';
 import { Icon, type IconName } from '@/flow2/components/Icon';
 import { palette, radius, spacing } from '@/flow2/constants/theme';
-import { COUNT_FIELDS, CUISINES, CUISINE_STYLES, DRINK_TYPES, FORMATS, FULFILMENTS, OCCASIONS, SETTINGS, TASKS, VENUE_TYPES, WARE, YES_NO, b, labelOf } from '@/flow2/data/options';
+import { currentAppOptions, useAppOptions } from '@/flow2/data/appOptions';
+import { b, labelOf, optionText } from '@/flow2/data/options';
 import type { Lang } from '@/flow2/data/types';
 import { useApp } from '@/flow2/state/app';
-import { phrase } from '@/localization/phrase';
 import { leading, useType } from '@/hooks/use-type';
 
 type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'accent';
@@ -65,10 +65,11 @@ export function requestTitle(record: ApiRecord, lang: Lang) {
   const details = detailsOf(record);
   const occasion = text(details, 'occasion') || text(record, 'occasion');
   const eventType = text(record, 'event_type') || text(details, 'event_type');
-  const code = OCCASIONS.some((item) => item.value === occasion) ? occasion : OCCASIONS.some((item) => item.value === eventType) ? eventType : '';
-  if (code) return labelOf(OCCASIONS, code, lang);
+  const occasions = currentAppOptions().occasions;
+  const code = occasions.some((item) => item.value === occasion) ? occasion : occasions.some((item) => item.value === eventType) ? eventType : '';
+  if (code) return labelOf(occasions, code, lang);
   const named = text(record, 'event_name', 'title') || eventType;
-  return named && named.toLowerCase() !== 'event' ? readable(named) : phrase(b('Evenement', 'Event'), lang);
+  return named && named.toLowerCase() !== 'event' ? readable(named) : optionText(b('Evenement', 'Event'), lang);
 }
 
 export function requestDate(value: string | undefined, lang: Lang) {
@@ -89,6 +90,7 @@ export function requestRecord(lead: ApiRecord | null | undefined): ApiRecord | n
 
 export function RequestBrief({ request }: { request: ApiRecord }) {
   const { t, lang } = useApp();
+  useAppOptions();
   const type = useType();
   const title = requestTitle(request, lang);
   const when = [prettyDate(field(request, 'event_date', 'date'), lang), timeRange(request, lang)].filter(Boolean).join(' · ');
@@ -103,7 +105,7 @@ export function RequestBrief({ request }: { request: ApiRecord }) {
           <EventDetailItem icon="calendar" label={t(b('Datum en tijd', 'Date and time'))} value={when} />
           <EventDetailItem icon="people" label={t(b('Gasten', 'Guest count'))} value={guestLabel(field(request, 'guest_count', 'guests'), lang)} />
           <EventDetailItem icon="pin" label={t(b('Plaats', 'City and postcode'))} value={location} />
-          <EventDetailItem icon="store" label={t(b('Locatie', 'Venue type'))} value={named(field(request, 'venue_type'), lang, VENUE_TYPES)} />
+          <EventDetailItem icon="store" label={t(b('Locatie', 'Venue type'))} value={named(field(request, 'venue_type'), lang, currentAppOptions().venueTypes)} />
           <EventDetailItem icon="calendar" label={t(b('Flexibiliteit', 'Date flexibility'))} value={flexibilityLabel(request.flexible_date ?? detailsOf(request).flexible_date, t)} />
         </View>
       </View>
@@ -145,6 +147,7 @@ export function EventDetailItem({ icon, label, value }: { icon: IconName; label:
 }
 
 function cateringSections(record: ApiRecord, lang: Lang, t: (value: { nl: string; en: string }) => string) {
+  const options = currentAppOptions();
   const details = detailsOf(record);
   const description = splitDescription(field(record, 'description'));
   const sections: { title: string; rows: { label: string; value: string }[]; note?: string }[] = [];
@@ -153,13 +156,13 @@ function cateringSections(record: ApiRecord, lang: Lang, t: (value: { nl: string
     .filter((item) => item && !/^\d+$/.test(item));
   addSection(sections, t(b('Opbouw', 'Event setup')), [
     row(t(b('Service', 'Service type')), join(services)),
-    row(t(b('Binnen of buiten', 'Indoor or outdoor')), named(field(record, 'indoor_outdoor'), lang, SETTINGS)),
-    row(t(b('Venue', 'Venue')), named(field(record, 'venue_type'), lang, VENUE_TYPES)),
-    row(t(b('Levering', 'Delivery or service')), [named(field(record, 'fulfilment'), lang, FULFILMENTS), field(record, 'handover_time')].filter(Boolean).join(' · ')),
+    row(t(b('Binnen of buiten', 'Indoor or outdoor')), named(field(record, 'indoor_outdoor'), lang, options.settings)),
+    row(t(b('Venue', 'Venue')), named(field(record, 'venue_type'), lang, options.venueTypes)),
+    row(t(b('Levering', 'Delivery or service')), [named(field(record, 'fulfilment'), lang, options.vendorFulfilments), field(record, 'handover_time')].filter(Boolean).join(' · ')),
   ]);
   addSection(sections, t(b('Menukeuze', 'Menu preferences')), [
-    row(t(b('Keuken', 'Cuisine')), join([...list(record.cuisines ?? details.cuisines).map((item) => named(item, lang, CUISINES)), named(field(record, 'cuisine_style'), lang, CUISINE_STYLES)])),
-    row(t(b('Serveren', 'Serving style')), named(field(record, 'serving_format'), lang, FORMATS)),
+    row(t(b('Keuken', 'Cuisine')), join([...list(record.cuisines ?? details.cuisines).map((item) => named(item, lang, options.cuisines)), named(field(record, 'cuisine_style'), lang, options.cuisineStyles)])),
+    row(t(b('Serveren', 'Serving style')), named(field(record, 'serving_format'), lang, options.formats)),
     row(t(b('Dieetvoorkeur', 'Dietary preference')), join(list(record.dietary ?? details.dietary).map((item) => dietName(item, lang)).filter((item) => !/^\d+$/.test(item)))),
     row(t(b('Drank', 'Drinks')), drinksLine(details, record, lang, t)),
   ]);
@@ -172,7 +175,7 @@ function cateringSections(record: ApiRecord, lang: Lang, t: (value: { nl: string
     row(t(b('Vermijden', 'Foods to avoid')), description.avoid),
   ]);
   addSection(sections, t(b('Locatievoorzieningen', 'Venue facilities')), [
-    row(t(b('Servies', 'Tableware')), named(field(record, 'tableware'), lang, WARE)),
+    row(t(b('Servies', 'Tableware')), named(field(record, 'tableware'), lang, options.ware)),
     row(t(b('Borden', 'Plates')), flag(details.plates ?? record.plates, t(b('Ja', 'Yes')))),
     row(t(b('Bestek', 'Cutlery')), flag(details.cutlery ?? record.cutlery, t(b('Ja', 'Yes')))),
     row(t(b('Glazen', 'Glasses')), flag(details.glasses ?? record.glasses, t(b('Ja', 'Yes')))),
@@ -280,16 +283,19 @@ function named(value: string, lang: Lang, options?: { value: string; label: { nl
 }
 
 function taskName(value: string, lang: Lang) {
-  const task = TASKS.find((item) => item.key === value);
-  return task ? phrase(task.label, lang) : readable(value);
+  const task = currentAppOptions().tasks.find((item) => item.key === value);
+  return task ? optionText(task.label, lang) : readable(value);
 }
 
 function dietName(value: string, lang: Lang) {
+  const options = currentAppOptions();
   if (value.startsWith('vegetarian:')) {
     const code = value.split(':')[1] ?? '';
-    return labelOf([{ value: 'no', label: b('Niet vegetarisch', 'Not vegetarian') }, { value: 'full', label: b('Volledig vegetarisch', 'Fully vegetarian') }, { value: 'mixed', label: b('Gemixt vegetarisch', 'Mixed vegetarian') }], code, lang);
+    const item = options.vegetarians.find((entry) => entry.value === code);
+    const summary = lang === 'nl' ? item?.meta?.summary_nl : lang === 'en' ? item?.meta?.summary_en : item?.meta?.summary_ar;
+    return summary || (item ? optionText(item.label, lang) : readable(value));
   }
-  if (YES_NO.some((item) => item.value === value)) return labelOf(YES_NO, value, lang);
+  if (options.yesNo.some((item) => item.value === value)) return labelOf(options.yesNo, value, lang);
   return readable(value);
 }
 
@@ -297,10 +303,10 @@ function dishRows(value: unknown, lang: Lang) {
   const counts = typeof value === 'string' ? parsedObject(value) : value;
   if (!counts || typeof counts !== 'object' || Array.isArray(counts)) return [];
   const record = counts as Record<string, unknown>;
-  return COUNT_FIELDS.flatMap((item) => {
+  return currentAppOptions().counts.flatMap((item) => {
     const count = Number(record[item.key]);
     if (!Number.isFinite(count) || count <= 0) return [];
-    return [{ label: phrase(item.label, lang), value: String(count) }];
+    return [{ label: optionText(item.label, lang), value: String(count) }];
   });
 }
 
@@ -309,7 +315,8 @@ function drinksLine(details: ApiRecord, record: ApiRecord, lang: Lang, t: (value
   if (drinks !== 'yes' && drinks !== true) return '';
   const kind = field(record, 'drink_type');
   const quantity = field(record, 'drink_quantity');
-  const label = DRINK_TYPES.some((item) => item.value === kind) ? labelOf(DRINK_TYPES, kind, lang) : '';
+  const drinkTypes = currentAppOptions().drinkTypes;
+  const label = drinkTypes.some((item) => item.value === kind) ? labelOf(drinkTypes, kind, lang) : '';
   return [t(b('Drank', 'Drinks')), label, quantity].filter(Boolean).join(' · ');
 }
 

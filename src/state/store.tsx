@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 
 import { apiActions } from '@/api/actions';
-import { restoreAuthToken, setAuthToken } from '@/api/client';
+import { API_ENABLED, apiRequest, getAuthToken, isExpiredAuth, restoreAuthToken, setAuthExpiredHandler, setAuthToken, ApiError } from '@/api/client';
 import { recordOf, toMessage } from '@/api/mappers';
 import type { ApiRecord } from '@/api/types';
 import { MAX_CONTINUES } from '@/constants/copy';
@@ -207,17 +207,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let alive = true;
+    const dropSavedLogin = () => {
+      sessionWrite += 1;
+      setSession(guestSession);
+      void setAuthToken(null);
+      void AsyncStorage.removeItem(SESSION_KEY);
+    };
+    setAuthExpiredHandler(() => {
+      if (alive) dropSavedLogin();
+    });
     void (async () => {
       try {
         await restoreAuthToken();
         const saved = await AsyncStorage.getItem(SESSION_KEY);
-        if (alive && saved) {
-          const restoredSession = { ...guestSession, ...(JSON.parse(saved) as Partial<Session>) };
-          if (restoredSession.signedIn) {
-            setSession(restoredSession);
-            logStoredVendorProfileStatus(restoredSession, 'restore');
+        if (!alive || !saved) return;
+        const restoredSession = { ...guestSession, ...(JSON.parse(saved) as Partial<Session>) };
+        if (!restoredSession.signedIn) return;
+        if (!getAuthToken()) {
+          dropSavedLogin();
+          return;
+        }
+        if (API_ENABLED) {
+          try {
+            await apiRequest('serviospot/me', {});
+          } catch (error) {
+            const status = error instanceof ApiError ? error.status : 0;
+            const message = error instanceof Error ? error.message : '';
+            if (isExpiredAuth(status, message)) {
+              dropSavedLogin();
+              return;
+            }
           }
         }
+        if (!alive) return;
+        setSession(restoredSession);
+        logStoredVendorProfileStatus(restoredSession, 'restore');
       } catch {
         // A broken saved session just means the user logs in again.
       } finally {
@@ -226,6 +250,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     })();
     return () => {
       alive = false;
+      setAuthExpiredHandler(null);
     };
   }, []);
 

@@ -16,7 +16,8 @@ import { SectionTitle } from '@/flow2/components/SectionTitle';
 import { palette } from '@/flow2/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
 import { money } from '@/flow2/data/format';
-import { b } from '@/flow2/data/options';
+import { useAppOptions } from '@/flow2/data/appOptions';
+import { b, labelOf } from '@/flow2/data/options';
 import type { Availability } from '@/flow2/data/types';
 import { useApp } from '@/flow2/state/app';
 import { API_ENABLED, useGetLeadQuery, useSaveAvailabilityMutation, useSaveProposalMutation, type ApiRecord } from '@/api';
@@ -26,6 +27,7 @@ import { useApp as useSession } from '@/state/store';
 export default function VendorProposalBuilderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, lang } = useApp();
+  const lists = useAppOptions();
   const { session } = useSession();
   const enabled = API_ENABLED && session.signedIn && session.mode === 'provider';
   const leadQuery = useGetLeadQuery(id, { skip: !enabled || !id });
@@ -122,10 +124,10 @@ export default function VendorProposalBuilderScreen() {
         <SectionTitle title={t(b('Beschikbaarheid', 'Availability'))} />
         <Field>
           <ChipSingle
-            options={['full', 'partial', 'conditional', 'none']}
+            options={lists.proposalAvailability.map((item) => item.value)}
             value={availability}
             onChange={(value) => setAvailability(value as Availability)}
-            labelOf={(value) => (value === 'full' ? t(b('Volledig', 'Full')) : value === 'partial' ? t(b('Gedeeltelijk', 'Partial')) : value === 'conditional' ? t(b('Onder voorbehoud', 'Conditional')) : t(b('Niet beschikbaar', 'Unavailable')))}
+            labelOf={(value) => labelOf(lists.proposalAvailability, value, lang)}
           />
         </Field>
       </Card>

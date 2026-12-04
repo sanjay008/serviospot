@@ -19,42 +19,32 @@ import type { ApiRecord } from '@/api/types';
 import { Button } from '@/flow2/components/Button';
 import { EmptyState } from '@/flow2/components/EmptyState';
 import { Header } from '@/flow2/components/Header';
-import { Icon, type IconName } from '@/flow2/components/Icon';
+import { Icon } from '@/flow2/components/Icon';
 import { Screen } from '@/flow2/components/Screen';
 import { palette, shadowSoft } from '@/flow2/constants/theme';
+import { currentAppOptions, useAppOptions } from '@/flow2/data/appOptions';
 import { dateLong, money } from '@/flow2/data/format';
+import { optionText } from '@/flow2/data/options';
 import type { Lang } from '@/flow2/data/types';
 import { useApp } from '@/flow2/state/app';
+import { useLoginGate } from '@/hooks/use-login-gate';
 import { useResponsive } from '@/hooks/use-responsive';
 import { useType } from '@/hooks/use-type';
 import { useApp as useSession } from '@/state/store';
-
-const CATEGORY_LABELS: Record<string, string> = {
-  food: 'Food',
-  drinks: 'Drinks',
-  dessert: 'Dessert',
-  desserts: 'Dessert',
-  staff: 'Staff',
-  gear: 'Equipment',
-  equipment: 'Equipment',
-  vegetarian: 'Vegetarian',
-  vegan: 'Vegan',
-  halal: 'Halal',
-  warm: 'Warm dishes',
-  other: 'Other',
-};
 
 const COVER_KEYS = ['photo', 'image', 'image_url', 'photo_url', 'cover_image', 'cover_photo', 'photos', 'images', 'gallery'];
 const LOGO_KEYS = ['logo', 'profile_photo'];
 const FOOD_FALLBACK = require('../../../../assets/images/welcome-scene.png');
 
-type Highlight = { icon: IconName; label: string; value: string; accent?: boolean };
+type Fact = { label: string; value: string };
 
 export default function ProviderDetailScreen() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const { lang, resetDraft, patchDraft, t } = useApp();
+  useAppOptions();
   const tx = (en: string) => t({ en, nl: en });
   const { session, restored } = useSession();
+  const { requireLogin, gate } = useLoginGate();
   const type = useType();
   const { gutter, width, isCompact, isTablet } = useResponsive();
   const frameWidth = Math.min(width, 960);
@@ -91,9 +81,11 @@ export default function ProviderDetailScreen() {
   };
 
   const requestProposal = () => {
-    resetDraft();
-    patchDraft({ providerId: id });
-    router.push({ pathname: '/customer/request', params: { providerId: id, fresh: String(Date.now()) } });
+    requireLogin(`/customer/request?providerId=${encodeURIComponent(id)}`, () => {
+      resetDraft();
+      patchDraft({ providerId: id });
+      router.push({ pathname: '/customer/request', params: { providerId: id, fresh: String(Date.now()) } });
+    });
   };
 
   if (!API_ENABLED) {
@@ -131,15 +123,13 @@ export default function ProviderDetailScreen() {
   const radius = positiveNumber(provider, 'radius_km');
   const startingPrice = priceOf(provider, lang);
   const verification = verificationOf(provider);
-  const guestLabel = minGuests && maxGuests ? `${minGuests}–${maxGuests}` : minGuests ? `${minGuests}+` : maxGuests ? `Up to ${maxGuests}` : undefined;
-  const plan = present(textOf(provider, 'plan'));
-  const planLabel = plan && plan.toLowerCase() !== 'free' ? prettyLabel(plan) : undefined;
-  const highlights: Highlight[] = [];
-  if (guestLabel) highlights.push({ icon: 'people', label: 'Guests', value: guestLabel });
-  if (startingPrice) highlights.push({ icon: 'card', label: 'Starting at', value: startingPrice, accent: true });
-  if (tags.length) highlights.push({ icon: 'food', label: 'Cuisine', value: tags.length === 1 ? prettyLabel(tags[0]) : `${prettyLabel(tags[0])} +${tags.length - 1}` });
-  if (radius) highlights.push({ icon: 'pin', label: 'Service area', value: `${radius} km` });
-  if (planLabel) highlights.push({ icon: 'spark', label: 'Plan', value: planLabel });
+  const guestLabel = minGuests && maxGuests ? `${minGuests}–${maxGuests} guests` : minGuests ? `From ${minGuests} guests` : maxGuests ? `Up to ${maxGuests} guests` : undefined;
+  const serviceFacts: Fact[] = [];
+  if (guestLabel) serviceFacts.push({ label: 'Guests', value: guestLabel });
+  if (startingPrice) serviceFacts.push({ label: 'Starting price', value: `${startingPrice} per guest` });
+  if (city) serviceFacts.push({ label: 'City', value: city });
+  if (radius) serviceFacts.push({ label: 'Service area', value: `${radius} km` });
+  const offerFacts = offerDepartments(tags, lang);
 
   return (
     <Screen
@@ -153,8 +143,9 @@ export default function ProviderDetailScreen() {
       }}
       style={styles.canvas}
       footer={<Button label={tx('Request a proposal')} onPress={requestProposal} />}>
+      {gate}
       {provider ? (
-        <View>
+        <View style={styles.page}>
           <View style={[styles.hero, { height: heroHeight }]}>
             <HeroMedia uris={covers} width={frameWidth} height={heroHeight} label={name ? `${name} catering` : 'Catering photo'} />
             <View pointerEvents="none" style={styles.heroScrim} />
@@ -177,18 +168,18 @@ export default function ProviderDetailScreen() {
 
           <View style={[styles.sheet, { marginHorizontal: gutter, marginTop: showLogo ? -46 : -28, paddingTop: showLogo ? (isCompact ? 58 : 66) : 18 }]}>
             {showLogo ? <LogoMark uri={logo} compact={isCompact} onError={() => setFailedLogoId(id)} /> : null}
-            {name ? <Text style={[styles.providerName, { fontSize: isTablet ? type.pageTitle : type.screenTitle }]}>{name}</Text> : null}
+            {name ? <Text style={[styles.providerName, { fontSize: type.sectionTitle }]}>{name}</Text> : null}
             <View style={styles.identityRow}>
               {city ? (
                 <View style={styles.metaLine}>
-                  <Icon name="pin" color={palette.accent} size={14} />
-                  <Text style={[styles.metaText, { fontSize: type.secondary }]}>{city}</Text>
+                  <Icon name="pin" color={palette.accent} size={12} />
+                  <Text style={[styles.metaText, { fontSize: type.small }]}>{city}</Text>
                 </View>
               ) : null}
               {rating !== undefined ? (
                 <View style={styles.ratingPill}>
-                  <Icon name="star" color={palette.accent} size={14} filled />
-                  <Text style={[styles.ratingText, { fontSize: type.secondary }]}>{formatRating(rating)}</Text>
+                  <Icon name="star" color={palette.accent} size={12} filled />
+                  <Text style={[styles.ratingText, { fontSize: type.small }]}>{formatRating(rating)}</Text>
                   <Text style={[styles.reviewCount, { fontSize: type.small }]}>{reviewCount === 1 ? '1 review' : `${reviewCount} reviews`}</Text>
                 </View>
               ) : reviewCount > 0 ? (
@@ -197,27 +188,17 @@ export default function ProviderDetailScreen() {
             </View>
             {verification ? (
               <View style={[styles.verifyBadge, { backgroundColor: verification.bg }]}>
-                <Icon name="verified" color={verification.color} size={14} />
+                <Icon name="verified" color={verification.color} size={12} />
                 <Text style={[styles.verifyText, { color: verification.color, fontSize: type.small }]}>{verification.label}</Text>
               </View>
             ) : null}
-            {description ? <Text style={[styles.description, { fontSize: type.body, lineHeight: type.body + 8 }]}>{description}</Text> : null}
-            {tags.length ? (
-              <View style={styles.tags}>
-                {tags.map((item) => (
-                  <Tag key={item} label={prettyLabel(item)} />
-                ))}
-              </View>
-            ) : null}
+            {description ? <Text style={[styles.description, { fontSize: type.small, lineHeight: type.small + 6 }]}>{description}</Text> : null}
           </View>
 
-          {highlights.length ? (
-            <View style={[styles.highlights, { paddingHorizontal: gutter }]}>
-              {highlights.map((item) => (
-                <HighlightCard key={item.label} item={item} wide={isTablet} />
-              ))}
-            </View>
-          ) : null}
+          <View style={[styles.sections, { paddingHorizontal: gutter }]}>
+            {serviceFacts.length ? <FactList title={tx('Service')} facts={serviceFacts} /> : null}
+            {offerFacts.length ? <FactList title={tx('What they offer')} facts={offerFacts} /> : null}
+          </View>
 
           {offeringsQuery.isError || offerings.length ? (
             <View style={{ paddingHorizontal: gutter, gap: 12 }}>
@@ -232,20 +213,18 @@ export default function ProviderDetailScreen() {
             </View>
           ) : null}
 
-          <View style={[styles.sectionRule, { marginHorizontal: gutter }]} />
-
-          <View style={{ paddingHorizontal: gutter, gap: 12 }}>
+          <View style={[styles.block, { paddingHorizontal: gutter }]}>
             <SectionHeading title={tx('Reviews')} count={reviewCount} />
             {rating !== undefined ? (
               <View style={styles.reviewSummary}>
-                <Text style={[styles.summaryScore, { fontSize: isTablet ? 40 : 34 }]}>{formatRating(rating)}</Text>
+                <Text style={[styles.summaryScore, { fontSize: type.sectionTitle }]}>{formatRating(rating)}</Text>
                 <View style={styles.summaryCopy}>
                   <View style={styles.starRow}>
                     {Array.from({ length: 5 }, (_, index) => (
                       <Icon key={index} name="star" color={index < Math.round(rating) ? palette.accent : palette.lineStrong} size={16} filled={index < Math.round(rating)} />
                     ))}
                   </View>
-                  <Text style={[styles.summaryMeta, { fontSize: type.secondary }]}>{reviewCount === 1 ? '1 review' : `${reviewCount} reviews`}</Text>
+                  <Text style={[styles.summaryMeta, { fontSize: type.small }]}>{reviewCount === 1 ? '1 review' : `${reviewCount} reviews`}</Text>
                 </View>
               </View>
             ) : null}
@@ -259,8 +238,8 @@ export default function ProviderDetailScreen() {
                   <Icon name="star" color={palette.accent} size={18} />
                 </View>
                 <View style={styles.emptyCopy}>
-                  <Text style={[styles.emptyReviewsTitle, { fontSize: type.cardTitle }]}>No reviews yet</Text>
-                  <Text style={[styles.emptyReviewsBody, { fontSize: type.secondary, lineHeight: type.secondary + 6 }]}>Customers have not left a review for this caterer.</Text>
+                  <Text style={[styles.emptyReviewsTitle, { fontSize: type.small }]}>No reviews yet</Text>
+                  <Text style={[styles.emptyReviewsBody, { fontSize: type.small, lineHeight: type.small + 5 }]}>Customers have not left a review for this caterer.</Text>
                 </View>
               </View>
             )}
@@ -303,15 +282,17 @@ function LogoMark({ uri, compact, onError }: { uri: string; compact: boolean; on
   );
 }
 
-function HighlightCard({ item, wide }: { item: Highlight; wide: boolean }) {
+function FactList({ title, facts }: { title: string; facts: Fact[] }) {
   const type = useType();
   return (
-    <View style={[styles.highlight, item.accent && styles.highlightAccent, { flexBasis: wide ? '18%' : '47%' }]}>
-      <View style={[styles.highlightIcon, item.accent && styles.highlightIconAccent]}>
-        <Icon name={item.icon} color={palette.accent} size={16} />
-      </View>
-      <Text style={[styles.highlightLabel, { fontSize: type.micro }]}>{item.label}</Text>
-      <Text style={[styles.highlightValue, item.accent && styles.highlightValueAccent, { fontSize: type.cardTitle }]} numberOfLines={2}>{item.value}</Text>
+    <View style={styles.factCard}>
+      <Text style={[styles.factHeading, { fontSize: type.small }]}>{title}</Text>
+      {facts.map((fact, index) => (
+        <View key={fact.label} style={[styles.factRow, index > 0 && styles.factDivider]}>
+          <Text style={[styles.factLabel, { fontSize: type.small }]}>{fact.label}</Text>
+          <Text style={[styles.factValue, { fontSize: type.small, lineHeight: type.small + 5 }]}>{fact.value}</Text>
+        </View>
+      ))}
     </View>
   );
 }
@@ -465,19 +446,47 @@ function SectionHeading({ title, count }: { title: string; count: number }) {
   const type = useType();
   return (
     <View style={styles.sectionHeading}>
-      <Text style={[styles.sectionTitle, { fontSize: type.sectionTitle }]}>{title}</Text>
+      <Text style={[styles.sectionTitle, { fontSize: type.cardTitle }]}>{title}</Text>
       <Text style={[styles.sectionCount, { fontSize: type.small }]}>{count}</Text>
     </View>
   );
 }
 
-function Tag({ label }: { label: string }) {
-  const type = useType();
-  return (
-    <View style={styles.tag}>
-      <Text style={[styles.tagText, { fontSize: type.small }]}>{label}</Text>
-    </View>
-  );
+const OFFER_DEPARTMENTS: { label: string; codes: string[] }[] = [
+  { label: 'Food', codes: ['food', 'warm', 'dessert', 'desserts', 'snacks'] },
+  { label: 'Drinks', codes: ['drinks'] },
+  { label: 'Decoration', codes: ['decoration'] },
+  { label: 'Tableware', codes: ['realware', 'ware', 'gear'] },
+  { label: 'Diet', codes: ['vegetarian', 'vegan', 'halal'] },
+  { label: 'Staff', codes: ['staff'] },
+  { label: 'Equipment', codes: ['equipment'] },
+];
+
+function offerDepartments(codes: string[], lang: Lang): Fact[] {
+  const used = new Set<string>();
+  const facts: Fact[] = [];
+  const take = (accepted: Set<string>) => codes.filter((code) => {
+    const key = code.trim().toLowerCase();
+    if (!accepted.has(key) || used.has(key)) return false;
+    used.add(key);
+    return true;
+  });
+  for (const department of OFFER_DEPARTMENTS) {
+    const items = take(new Set(department.codes));
+    if (items.length) facts.push({ label: department.label, value: items.map((item) => choiceLabel(item, lang)).join(', ') });
+  }
+  const other = codes.filter((code) => !used.has(code.trim().toLowerCase()));
+  if (other.length) facts.push({ label: 'Other', value: other.map((item) => choiceLabel(item, lang)).join(', ') });
+  return facts;
+}
+
+function choiceLabel(code: string, lang: Lang) {
+  const key = code.trim().toLowerCase();
+  const lists = currentAppOptions();
+  const match = [...lists.capabilities, ...lists.offeringCategories, ...lists.cuisines, ...lists.snacks]
+    .find((item) => item.value.trim().toLowerCase() === key);
+  if (match) return optionText(match.label, lang);
+  return prettyLabel(code);
 }
 
 function present(value?: string | null) {
@@ -490,7 +499,9 @@ function present(value?: string | null) {
 function prettyLabel(value?: string) {
   if (!value) return '';
   const key = value.trim().toLowerCase().replaceAll(' ', '_');
-  return CATEGORY_LABELS[key] ?? value.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+  const match = currentAppOptions().offeringCategories.find((item) => item.value === key || item.value === value.trim());
+  if (match) return optionText(match.label, 'en');
+  return value.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 function prettyUnit(value?: string) {
@@ -588,7 +599,10 @@ function priceOf(record: ApiRecord | null, lang: Lang) {
 }
 
 const styles = StyleSheet.create({
-  canvas: { paddingHorizontal: 0, paddingTop: 0, gap: 18, backgroundColor: palette.bg, flexGrow: 1 },
+  canvas: { paddingHorizontal: 0, paddingTop: 0, backgroundColor: palette.bg, flexGrow: 1 },
+  page: { gap: 16, paddingBottom: 8 },
+  sections: { gap: 14 },
+  block: { gap: 12 },
   hero: { backgroundColor: palette.well, overflow: 'hidden' },
   heroScrim: { position: 'absolute', top: 0, left: 0, right: 0, height: 92, backgroundColor: 'rgba(31, 26, 51, 0.28)' },
   heroActions: { position: 'absolute', top: 14, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between' },
@@ -612,16 +626,16 @@ const styles = StyleSheet.create({
     ...shadowSoft,
   },
   sheet: {
-    gap: 12,
+    gap: 8,
     paddingHorizontal: 16,
-    paddingBottom: 18,
-    borderRadius: 24,
+    paddingBottom: 16,
+    borderRadius: 20,
     backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.line,
     ...shadowSoft,
   },
-  providerName: { color: palette.ink, fontWeight: '800', letterSpacing: -0.3 },
+  providerName: { color: palette.ink, fontWeight: '700' },
   identityRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   metaLine: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   metaText: { color: palette.inkSecondary, fontWeight: '600' },
@@ -632,19 +646,14 @@ const styles = StyleSheet.create({
   verifyText: { fontWeight: '700' },
   description: { color: palette.inkSecondary },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tag: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: palette.accentSoft },
-  tagText: { color: palette.accentDark, fontWeight: '700' },
-  highlights: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  highlight: { flexGrow: 1, gap: 6, minHeight: 96, padding: 12, borderRadius: 18, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
-  highlightAccent: { backgroundColor: palette.accentSoft, borderColor: palette.accentMid },
-  highlightIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accentSoft },
-  highlightIconAccent: { backgroundColor: palette.white },
-  highlightLabel: { color: palette.muted, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase' },
-  highlightValue: { color: palette.ink, fontWeight: '800' },
-  highlightValueAccent: { color: palette.accentDark },
-  sectionRule: { height: StyleSheet.hairlineWidth, backgroundColor: palette.line },
+  factCard: { gap: 2, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4, borderRadius: 16, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
+  factHeading: { color: palette.muted, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase', marginBottom: 2 },
+  factRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, paddingVertical: 9 },
+  factDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line },
+  factLabel: { flex: 0.9, color: palette.muted, fontWeight: '600' },
+  factValue: { flex: 1.1, color: palette.ink, fontWeight: '600', textAlign: 'right' },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionTitle: { color: palette.ink, fontWeight: '800', letterSpacing: -0.2 },
+  sectionTitle: { color: palette.ink, fontWeight: '700' },
   sectionCount: { minWidth: 28, textAlign: 'center', paddingHorizontal: 8, paddingVertical: 4, overflow: 'hidden', borderRadius: 999, backgroundColor: palette.accentSoft, color: palette.accentDark, fontWeight: '800' },
   offeringCard: { overflow: 'hidden', borderRadius: 20, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface, ...shadowSoft },
   offeringCardWide: { flexDirection: 'row' },

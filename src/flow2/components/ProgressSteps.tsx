@@ -10,12 +10,14 @@ export function ProgressSteps({
   onPress,
   title,
   subtitle,
+  showCount = true,
 }: {
   steps: string[];
   current: number;
   onPress?: (index: number) => void;
   title?: string;
   subtitle?: string;
+  showCount?: boolean;
 }) {
   const type = useType();
   const [trackWidth, setTrackWidth] = useState(0);
@@ -89,9 +91,11 @@ export function ProgressSteps({
       </View>
 
       <View style={styles.header}>
-        <Text style={[styles.meta, { fontSize: type.caption, lineHeight: leading(type.caption, 4) }]}>
-          {`Step ${current + 1} of ${steps.length}`}
-        </Text>
+        {showCount ? (
+          <Text style={[styles.meta, { fontSize: type.caption, lineHeight: leading(type.caption, 4) }]}>
+            {`Step ${current + 1} of ${steps.length}`}
+          </Text>
+        ) : null}
         <Text style={[styles.title, { fontSize: type.prominentTitle, lineHeight: leading(type.prominentTitle, 5) }]}>
           {heading}
         </Text>
