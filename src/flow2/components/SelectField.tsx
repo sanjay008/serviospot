@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,7 +16,7 @@ export function SelectField({
   value,
   options,
   onChange,
-  placeholder = 'Select…',
+  placeholder,
   hint,
   error,
 }: {
@@ -27,6 +28,7 @@ export function SelectField({
   hint?: string;
   error?: string;
 }) {
+  const ui = useUiText();
   const type = useType();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
@@ -66,13 +68,13 @@ export function SelectField({
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
-          accessibilityLabel={label ?? 'Open dropdown'}
+          accessibilityLabel={label ?? ui('Open dropdown')}
           onPress={openMenu}
           style={({ pressed }) => [styles.trigger, pressed && styles.triggerPressed, error ? styles.bad : null, open && styles.triggerOpen]}>
           <Text
             style={[styles.value, { fontSize: type.secondary }, !selected && styles.placeholder]}
             numberOfLines={1}>
-            {selected?.label ?? placeholder}
+            {selected?.label ?? placeholder ?? ui('Select…')}
           </Text>
           <View style={[styles.chevronWrap, open && styles.chevronOpen]}>
             <Icon name="chevron" color={palette.accentDark} size={16} />

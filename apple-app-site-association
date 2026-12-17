@@ -5,6 +5,11 @@
         "appIDs": ["SMFPVL7Q8D.com.serviospot.app"],
         "components": [
           {
+            "/": "/api/*",
+            "exclude": true,
+            "comment": "Keep API pages such as terms and privacy in the browser"
+          },
+          {
             "/": "*",
             "comment": "Open customer links in the ServioSpot app"
           }

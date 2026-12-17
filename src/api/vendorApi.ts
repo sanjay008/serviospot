@@ -1,4 +1,6 @@
+import type { DishGroup } from '@/flow2/data/vendorDishes';
 import { api } from '@/api/baseApi';
+import { COMPANY_LOGIN } from '@/api/client';
 import type {
   ApiList,
   ApiRecord,
@@ -25,29 +27,45 @@ export type VendorOnboardingOptions = {
 };
 export type VendorOnboardingBody = ApiRecord & {
   step?: number;
-  email: string;
-  profile_name: string;
-  provider_type: 'private' | 'business';
-  street: string;
+  email?: string;
+  full_name?: string;
+  profile_name?: string;
+  provider_type?: 'private' | 'business';
+  business_name?: string;
+  kvk?: string;
+  street?: string;
   house_number?: string;
-  postcode: string;
-  city: string;
-  delivery: boolean;
-  pickup: boolean;
-  onsite: boolean;
-  radius_km: number;
-  cuisines: string[];
-  cuisine_styles: string[];
-  capabilities: string[];
+  postcode?: string;
+  city?: string;
+  delivery?: boolean;
+  pickup?: boolean;
+  onsite?: boolean;
+  radius_km?: number;
+  cuisines?: string[];
+  cuisine_regions?: string[];
+  drink_offerings?: string[];
+  service_offerings?: string[];
+  rental_items?: string[];
+  cuisine_styles?: string[];
+  capabilities?: string[];
   snacks?: string[];
   custom_cuisines?: string[];
+  section?: 'dishes_drinks';
+  lang?: string;
+  dish_groups?: DishGroup[];
   custom_offers?: string[];
   custom_snacks?: string[];
-  lead_days: number;
-  description: string;
-  from_price: string;
-  trial_consent: boolean;
-  terms: boolean;
+  min_delivery?: number | null;
+  max_delivery?: number | null;
+  min_pickup?: number | null;
+  max_pickup?: number | null;
+  min_onsite?: number | null;
+  max_onsite?: number | null;
+  lead_days?: number;
+  description?: string;
+  from_price?: string;
+  trial_consent?: boolean;
+  terms?: boolean;
 };
 export type VendorOffering = {
   id: string | number;
@@ -65,14 +83,14 @@ export type VendorContactRelease = ApiRecord & { id?: string | number; request_i
 export const vendorApi = api.injectEndpoints({
   endpoints: (build) => ({
     getOnboardingOptions: build.mutation<VendorOnboardingOptions, { company_login: string }>({
-      query: (body) => ({ path: 'api/serviospot/getOnboardingOptions', body }),
+      query: (body) => ({ path: 'api/serviospot/getOnboardingOptions', body, authMode: 'bearer' }),
     }),
     saveVendorOnboarding: build.mutation<ApiRecord, VendorOnboardingBody>({
-      query: (body) => ({ path: 'api/serviospot/saveVendorOnboarding', body }),
+      query: (body) => ({ path: 'api/serviospot/saveVendorOnboarding', body: { ...body, company_login: COMPANY_LOGIN }, authMode: 'body' }),
       invalidatesTags: ['VendorProfile', 'Dashboard', 'VendorOnboarding'],
     }),
     getVendorOnboarding: build.query<ApiRecord, void>({
-      query: () => ({ path: 'serviospot/getVendorOnboarding' }),
+      query: () => ({ path: 'api/serviospot/getVendorOnboarding', body: { company_login: COMPANY_LOGIN }, authMode: 'body' }),
       providesTags: ['VendorOnboarding'],
     }),
     getSubscription: build.query<ApiRecord, void>({

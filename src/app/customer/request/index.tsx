@@ -175,6 +175,10 @@ export default function RequestWizardScreen() {
 
   const next = async () => {
     setError('');
+    if (step === 0 && !filled(draft.postcode)) {
+      setError(t(b('Vul de postcode van het evenement in.', 'Enter the event postcode.')));
+      return;
+    }
     if (!API_ENABLED || !session.signedIn || session.mode !== 'customer') {
       setError(t(b('Log in as a customer and connect to the API before continuing.', 'Log in as a customer and connect to the API before continuing.')));
       return;
@@ -281,6 +285,7 @@ export default function RequestWizardScreen() {
             placeholder={t(b('Nog geen datum', 'No date selected'))}
           />
           <Input label={t(b('Evenementstad', 'Event city'))} value={draft.city} onChangeText={(value) => patchDraft({ city: value })} autoCapitalize="words" />
+          <Input label={t(b('Postcode', 'Postcode'))} value={draft.postcode} onChangeText={(value) => patchDraft({ postcode: value })} placeholder={t(b('bijv. 1012 AB', 'e.g. 1012 AB'))} autoCapitalize="characters" required />
           <Choice label={t(b('Evenementlocatie', 'Event location'))} options={lists.venueTypes} value={draft.venueType} onChange={(value) => patchDraft({ venueType: value as RequestDraft['venueType'] })} />
           {draft.venueType === 'venue' ? <Input label={t(b('Naam venue', 'Venue name'))} value={draft.venueName} onChangeText={(value) => patchDraft({ venueName: value })} autoCapitalize="words" /> : null}
           <Choice label={t(b('Binnen / buiten', 'Indoor / outdoor'))} options={lists.settings} value={draft.setting} onChange={(value) => patchDraft({ setting: value as RequestDraft['setting'] })} />

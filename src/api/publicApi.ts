@@ -1,3 +1,4 @@
+import { DEFAULT_LANGUAGE } from '@/localization/i18n';
 import { api } from '@/api/baseApi';
 import { COMPANY_LOGIN } from '@/api/client';
 import type { ApiList, ApiRecord, Id, ProviderFilters } from '@/api/types';
@@ -14,9 +15,9 @@ export const publicApi = api.injectEndpoints({
   endpoints: (build) => ({
     getAppOptions: build.query<ApiRecord, string | void>({
       query: (lang) => ({
-        path: 'serviospot/getAppOptions',
-        body: { company_login: COMPANY_LOGIN, lang: lang || 'en' },
-        auth: false,
+        path: 'api/serviospot/getAppOptions',
+        body: { company_login: COMPANY_LOGIN, lang: lang || DEFAULT_LANGUAGE },
+        authMode: 'body',
       }),
     }),
     getCategories: build.query<ApiList, void>({

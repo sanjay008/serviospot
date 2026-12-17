@@ -1,3 +1,5 @@
+import { fieldErrorsOf } from './fieldErrors';
+import { logCuisines } from './logCuisines';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
@@ -29,6 +31,7 @@ const ACTIVE_API_PATHS = new Set([
   'serviospot/getVendorDashboard',
   'serviospot/getOnboardingOptions',
   'serviospot/saveVendorOnboarding',
+  'api/serviospot/getVendorOnboarding',
   'serviospot/getVendorOnboarding',
   'serviospot/getVendorOfferings',
   ...[
@@ -94,27 +97,11 @@ export class ApiError extends Error {
   }
 }
 
-function fieldErrorsOf(reply: unknown) {
-  if (!reply || typeof reply !== 'object') return {};
-  const record = reply as Record<string, unknown>;
-  const nested = record.data && typeof record.data === 'object' && !Array.isArray(record.data) ? record.data as Record<string, unknown> : undefined;
-  const sources = [record.errors, nested?.errors];
-  const errors: Record<string, string> = {};
-  for (const source of sources) {
-    if (!source || typeof source !== 'object' || Array.isArray(source)) continue;
-    for (const [key, value] of Object.entries(source)) {
-      const text = Array.isArray(value) ? value.find((item) => typeof item === 'string' && item.trim()) : value;
-      if (typeof text === 'string' && text.trim()) errors[key] = text.trim();
-    }
-  }
-  return errors;
-}
-
 const LOG_LIMIT = 500000;
 let logCount = 0;
 
 function preview(value: unknown) {
-  const text = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+  const text = typeof value === 'string' ? value : JSON.stringify(value, (key, item) => /^(verify_token|token)$/i.test(key) ? '[redacted]' : item, 2);
   if (text === undefined) return 'undefined';
   return text.length > LOG_LIMIT ? `${text.slice(0, LOG_LIMIT)}… (+${text.length - LOG_LIMIT} chars)` : text;
 }
@@ -127,7 +114,14 @@ export function startApiLog(method: ApiMethod, url: string, body: unknown): Repl
   const id = ++logCount;
   const started = Date.now();
   console.log(`[API #${id}] → ${method} ${url}\nSEND ${preview(body)}`);
+  const savingCuisines = url.includes('saveVendorOnboarding') && body && typeof body === 'object'
+    && 'step' in body && Number(body.step) === 2 && !('section' in body);
+  if (savingCuisines) logCuisines(`API #${id} saveVendorOnboarding STEP 2 SEND`, body);
   return (status, reply, failed = false) => {
+    if (savingCuisines || url.includes('getVendorOnboarding')) {
+      const endpoint = savingCuisines ? 'saveVendorOnboarding' : 'getVendorOnboarding';
+      logCuisines(`API #${id} ${endpoint} REPLY ${status}`, reply);
+    }
     const hideReply = url.includes('getAppOptions');
     const replyText = hideReply ? (failed ? preview(reply) : '(hidden)') : preview(reply);
     console.log(`[API #${id}] ${failed ? '✗ FAIL' : '← OK'} ${status} ${url} (${Date.now() - started} ms)\nREPLY ${replyText}`);
@@ -149,6 +143,7 @@ export async function apiRequest<T>(
   body: Record<string, unknown> = {},
   options: {
     method?: ApiMethod;
+    authMode?: ApiAuthMode;
     params?: Record<string, string | number | boolean | null | undefined>;
     headers?: Record<string, string>;
     signal?: AbortSignal;
@@ -158,7 +153,8 @@ export async function apiRequest<T>(
 ): Promise<T> {
   if (!API_ENABLED) throw new ApiError('API calls are disabled. Set EXPO_PUBLIC_API_ENABLED=true when the backend is ready.', 0);
   if (!API_URL) throw new ApiError('API URL is missing. Set EXPO_PUBLIC_API_URL before enabling API calls.', 0);
-  if (!['body', 'bearer', 'none'].includes(API_AUTH_MODE)) throw new ApiError('Invalid EXPO_PUBLIC_API_AUTH_MODE. Use body, bearer, or none.', 0);
+  const authMode = options.authMode ?? API_AUTH_MODE;
+  if (!['body', 'bearer', 'none'].includes(authMode)) throw new ApiError('Invalid EXPO_PUBLIC_API_AUTH_MODE. Use body, bearer, or none.', 0);
 
   const method = options.method ?? 'POST';
   let normalizedPath = path.replace(/^\/+/, '');
@@ -179,9 +175,9 @@ export async function apiRequest<T>(
 
   if (method !== 'GET' && method !== 'DELETE') headers['Content-Type'] = headers['Content-Type'] ?? 'application/json';
   if (options.auth !== false) {
-    if (API_AUTH_MODE === 'body' && authToken) payload.token = authToken;
-    else if (API_AUTH_MODE === 'body' && !authToken && COMPANY_LOGIN) payload.company_login = COMPANY_LOGIN;
-    if (API_AUTH_MODE === 'bearer' && authToken) headers.Authorization = `Bearer ${authToken}`;
+    if (authMode === 'body' && authToken) payload.token = authToken;
+    else if (authMode === 'body' && !authToken && COMPANY_LOGIN) payload.company_login = COMPANY_LOGIN;
+    if (authMode === 'bearer' && authToken) headers.Authorization = `Bearer ${authToken}`;
   }
 
   const logReply = startApiLog(method, url, method === 'GET' || method === 'DELETE' ? undefined : payload);

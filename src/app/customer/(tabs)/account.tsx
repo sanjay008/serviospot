@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -8,83 +9,69 @@ import { RoleSwitch } from '@/components/RoleSwitch';
 import { Button } from '@/flow2/components/Button';
 import { Header } from '@/flow2/components/Header';
 import { Icon } from '@/flow2/components/Icon';
-import { Notice } from '@/flow2/components/Notice';
 import { ProfileSettings } from '@/flow2/components/ProfileSettings';
 import { Screen } from '@/flow2/components/Screen';
 import { palette } from '@/flow2/constants/theme';
 import { useApp } from '@/flow2/state/app';
-import { useLoginGate } from '@/hooks/use-login-gate';
 import { useType } from '@/hooks/use-type';
 import { useApp as useSession } from '@/state/store';
 
 export default function CustomerAccountTab() {
+  const ui = useUiText();
   const { t, customerAccount } = useApp();
   const { signOut, deleteAccount, session, restored } = useSession();
-  const { requireLogin, gate } = useLoginGate();
   const type = useType();
   const meQuery = useGetMeQuery(session.accountId, { skip: !API_ENABLED || !restored || !session.signedIn || session.accountId === undefined });
-  const me = meQuery.data ?? null;
-  const meName = textOf(me, 'full_name', 'name');
-  const meEmail = textOf(me, 'email');
-  const mePhone = textOf(me, 'phone', 'phone_number');
-  const name = meName || customerAccount?.name || 'Guest';
-  const email = meEmail || customerAccount?.email || '';
-  const phone = mePhone || customerAccount?.phone || '';
-  const isGuest = !customerAccount && !session.signedIn;
+  const me = session.signedIn ? meQuery.data ?? null : null;
+  const name = textOf(me, 'full_name', 'name') || customerAccount?.name || ui('Guest');
+  const email = textOf(me, 'email') || customerAccount?.email || '';
+  const phone = textOf(me, 'phone', 'phone_number') || customerAccount?.phone || '';
+  const isGuest = !session.signedIn;
 
   return (
-    <Screen
-      header={(
-        <Header
-          title={t({ en: 'My profile', nl: 'Mijn profiel' })}
-          subtitle={t({ en: 'Your account and preferences', nl: 'Je account en voorkeuren' })}
-          right={(
-            <Pressable accessibilityRole="button" accessibilityLabel={t({ en: 'Edit profile', nl: 'Profiel bewerken' })} onPress={() => requireLogin('/customer/profile-edit')} style={styles.editIcon}>
-              <Icon name="edit" color={palette.accentDark} size={19} />
-            </Pressable>
-          )}
-        />
-      )}>
+    <Screen style={styles.canvas} header={<Header title={t({ en: 'My profile', nl: 'Mijn profiel' })} subtitle={t({ en: 'Account and preferences', nl: 'Account en voorkeuren' })} />}>
       <RoleSwitch />
-      <View style={styles.hero}>
-        <View style={styles.avatarShell}>
-          {customerAccount?.photo ? (
-            <Image source={{ uri: customerAccount.photo }} style={styles.avatarPhoto} contentFit="cover" />
-          ) : (
-            <Text style={[styles.avatarText, { fontSize: type.hero }]}>{isGuest ? 'G' : name.charAt(0).toUpperCase()}</Text>
-          )}
-        </View>
-        <View style={styles.heroCopy}>
-          <Text style={[styles.eyebrow, { fontSize: type.micro }]}>{isGuest ? t({ en: 'GUEST ACCOUNT', nl: 'GASTACCOUNT' }) : t({ en: 'CUSTOMER ACCOUNT', nl: 'KLANTACCOUNT' })}</Text>
-          <Text style={[styles.name, { fontSize: type.screenTitle }]}>{name}</Text>
-          <Text style={[styles.subtitle, { fontSize: type.small }]}>{isGuest ? t({ en: 'Browsing as a guest', nl: 'Je bekijkt de app als gast' }) : email}</Text>
-        </View>
-        <View style={styles.badge}><Text style={[styles.badgeText, { fontSize: type.micro }]}>{isGuest ? t({ en: 'Guest', nl: 'Gast' }) : t({ en: 'Customer', nl: 'Klant' })}</Text></View>
-      </View>
-
-      <View style={styles.sectionHeading}>
-        <Text style={[styles.sectionTitle, { fontSize: type.sectionTitle }]}>{t({ en: 'Personal details', nl: 'Persoonlijke gegevens' })}</Text>
-        <Text style={[styles.sectionHint, { fontSize: type.micro }]}>{t({ en: 'Visible only to you', nl: 'Alleen zichtbaar voor jou' })}</Text>
-      </View>
-      <View style={styles.detailsCard}>
-        <DetailRow label={t({ en: 'Full name', nl: 'Volledige naam' })} value={name} />
-        <View style={styles.divider} />
-        <DetailRow label={t({ en: 'Email address', nl: 'E-mailadres' })} value={email || t({ en: 'Not added', nl: 'Niet ingevuld' })} />
-        <View style={styles.divider} />
-        <DetailRow label={t({ en: 'Phone number', nl: 'Telefoonnummer' })} value={phone || t({ en: 'Not added', nl: 'Niet ingevuld' })} />
-      </View>
 
       {isGuest ? (
-        <Notice tone="info" title={t({ en: 'You are browsing as a guest', nl: 'Je bekijkt de app als gast' })} body={t({ en: 'You can open caterer details without logging in. Log in to send a request or use chat. Phone numbers and email addresses stay hidden. You can also become a provider from this screen.', nl: 'Je kunt cateraardetails openen zonder in te loggen. Log in om een aanvraag te sturen of chat te gebruiken. Telefoonnummers en e-mailadressen blijven verborgen. Je kunt hier ook aanbieder worden.' })} />
-      ) : null}
+        <View style={styles.guestWelcome}>
+          <View style={styles.guestIcon}><Icon name="person" color={palette.accentDark} size={21} /></View>
+          <View style={styles.guestCopy}>
+            <Text style={[styles.guestTitle, { fontSize: type.secondary }]}>{t({ en: 'Welcome to ServioSpot', nl: 'Welkom bij ServioSpot' })}</Text>
+            <Text style={[styles.guestSubtitle, { fontSize: type.small }]}>{t({ en: 'Sign in to manage your profile and requests.', nl: 'Log in om je profiel en aanvragen te beheren.' })}</Text>
+          </View>
+        </View>
+      ) : (
+        <View style={styles.profile}>
+          <View style={styles.avatar}>
+            {customerAccount?.photo ? <Image source={{ uri: customerAccount.photo }} style={styles.avatarImage} contentFit="cover" /> : <Text style={[styles.avatarInitial, { fontSize: type.sectionTitle }]}>{name.charAt(0).toUpperCase()}</Text>}
+          </View>
+          <View style={styles.profileCopy}>
+            <View style={styles.nameLine}>
+              <Text style={[styles.name, { fontSize: type.secondary }]} numberOfLines={1}>{name}</Text>
+              <View style={styles.badge}><Text style={[styles.badgeText, { fontSize: type.micro }]}>{t({ en: 'Customer', nl: 'Klant' })}</Text></View>
+            </View>
+            {email ? <Text style={[styles.email, { fontSize: type.small }]} numberOfLines={1}>{email}</Text> : null}
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={t({ en: 'Edit profile', nl: 'Profiel bewerken' })} onPress={() => router.push('/customer/profile-edit' as never)} style={styles.editIcon}>
+            <Icon name="edit" color={palette.accentDark} size={18} />
+          </Pressable>
+        </View>
+      )}
 
-      {gate}
-      {isGuest ? (
-        <Button
-          label={t({ en: 'Log in', nl: 'Inloggen' })}
-          variant="secondary"
-          onPress={() => requireLogin('/customer/account')}
-        />
+      {isGuest ? <Button label={t({ en: 'Log in / Sign up', nl: 'Inloggen / Registreren' })} onPress={() => router.push('/customer/auth?role=customer' as never)} /> : null}
+
+      {!isGuest ? (
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { fontSize: type.caption }]}>{t({ en: 'Personal information', nl: 'Persoonlijke informatie' })}</Text>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/customer/profile-edit' as never)} style={styles.personalRow}>
+            <View style={styles.rowIcon}><Icon name="person" color={palette.accentDark} size={18} /></View>
+            <View style={styles.personalCopy}>
+              <Text style={[styles.personalLabel, { fontSize: type.secondary }]}>{t({ en: 'Personal details', nl: 'Persoonlijke gegevens' })}</Text>
+              {phone ? <Text style={[styles.personalValue, { fontSize: type.small }]} numberOfLines={1}>{phone}</Text> : null}
+            </View>
+            <Icon name="chevron" color={palette.mutedSoft} size={16} />
+          </Pressable>
+        </View>
       ) : null}
 
       <ProfileSettings
@@ -96,34 +83,29 @@ export default function CustomerAccountTab() {
   );
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
-  const type = useType();
-  return (
-    <View style={styles.detailRow}>
-      <Text style={[styles.detailLabel, { fontSize: type.micro }]}>{label}</Text>
-      <Text style={[styles.detailValue, { fontSize: type.secondary }]} numberOfLines={1}>{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  editIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: '#E6DEFF' },
-  hero: { minHeight: 126, padding: 16, borderRadius: 20, backgroundColor: palette.accentDark, flexDirection: 'row', alignItems: 'center', gap: 13 },
-  avatarShell: { width: 68, height: 68, borderRadius: 23, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  avatarPhoto: { width: 68, height: 68 },
-  avatarText: { color: palette.accentDark, fontWeight: '800' },
-  heroCopy: { flex: 1, gap: 4, minWidth: 0 },
-  eyebrow: { color: '#DCD5FF', fontWeight: '800', letterSpacing: 1 },
-  name: { color: '#FFFFFF', fontWeight: '800' },
-  subtitle: { color: '#EAE6FF' },
-  badge: { position: 'absolute', right: 14, top: 12, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 12, backgroundColor: '#FFFFFF24' },
-  badgeText: { color: '#FFFFFF', fontWeight: '800' },
-  sectionHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 3 },
-  sectionTitle: { color: palette.ink, fontWeight: '800' },
-  sectionHint: { color: palette.muted },
-  detailsCard: { borderRadius: 16, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line, paddingHorizontal: 15 },
-  detailRow: { minHeight: 57, justifyContent: 'center', gap: 3 },
-  detailLabel: { color: palette.muted, fontWeight: '600' },
-  detailValue: { color: palette.ink, fontWeight: '700' },
-  divider: { height: 1, backgroundColor: palette.line },
+  canvas: { backgroundColor: '#FAFAFC' },
+  guestWelcome: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 5 },
+  guestIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  guestCopy: { flex: 1, gap: 3 },
+  guestTitle: { color: palette.ink, fontWeight: '700' },
+  guestSubtitle: { color: palette.muted },
+  profile: { minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
+  avatar: { width: 58, height: 58, borderRadius: 29, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  avatarImage: { width: 58, height: 58 },
+  avatarInitial: { color: palette.accentDark, fontWeight: '800' },
+  profileCopy: { flex: 1, minWidth: 0, gap: 5 },
+  nameLine: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
+  name: { color: palette.ink, fontWeight: '800', flexShrink: 1 },
+  email: { color: palette.muted },
+  badge: { backgroundColor: palette.accentSoft, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 4 },
+  badgeText: { color: palette.accentDark, fontWeight: '700' },
+  editIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
+  section: { gap: 4 },
+  sectionTitle: { color: palette.muted, fontWeight: '700', paddingHorizontal: 2 },
+  personalRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: palette.line },
+  rowIcon: { width: 34, height: 34, borderRadius: 12, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  personalCopy: { flex: 1, gap: 2 },
+  personalLabel: { color: palette.ink, fontWeight: '700' },
+  personalValue: { color: palette.muted },
 });

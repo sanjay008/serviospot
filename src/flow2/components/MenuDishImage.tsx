@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { useState } from 'react';
 import { Image } from 'expo-image';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -7,6 +8,7 @@ import { palette } from '@/flow2/constants/theme';
 import { menuImageFor } from '@/flow2/data/menu-images';
 
 export function MenuDishImage({ name, description, imageUri, style, fallbackToCatalog = true }: { name: string; description: string; imageUri?: string; style?: StyleProp<ViewStyle>; fallbackToCatalog?: boolean }) {
+  const ui = useUiText();
   const [failed, setFailed] = useState(false);
   const source = imageUri || (fallbackToCatalog ? menuImageFor(name, name, description) : undefined);
 
@@ -20,7 +22,7 @@ export function MenuDishImage({ name, description, imageUri, style, fallbackToCa
           style={styles.image}
           contentFit="cover"
           transition={160}
-          accessibilityLabel={`${name} dish`}
+          accessibilityLabel={ui('Dish: {name}', { name })}
           onError={() => setFailed(true)}
         />
       )}

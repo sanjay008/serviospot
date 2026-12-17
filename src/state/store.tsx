@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 
 import { apiActions } from '@/api/actions';
+import { api as baseApi } from '@/api/baseApi';
 import { API_ENABLED, apiRequest, getAuthToken, isExpiredAuth, restoreAuthToken, setAuthExpiredHandler, setAuthToken, ApiError } from '@/api/client';
 import { recordOf, toMessage } from '@/api/mappers';
 import type { ApiRecord } from '@/api/types';
@@ -30,6 +31,7 @@ import type {
   Session,
   AppNotification,
 } from '@/data/types';
+import { store as reduxStore } from '@/store';
 
 type Result = { ok: true } | { ok: false; reason: string };
 
@@ -380,6 +382,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         void apiActions.logout();
         sessionWrite += 1;
         setSession(guestSession);
+        reduxStore.dispatch(baseApi.util.resetApiState());
         void setAuthToken(null);
         void AsyncStorage.multiRemove([SESSION_KEY, 'flow2Profile']);
         for (const setter of [setRequests, setProposals, setLeads, setConversations, setNotifications, setTemplates, setOutcomes] as Dispatch<SetStateAction<unknown[]>>[]) setter([]);
@@ -394,6 +397,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (!result.ok) return result;
         sessionWrite += 1;
         setSession(guestSession);
+        reduxStore.dispatch(baseApi.util.resetApiState());
         void setAuthToken(null);
         void AsyncStorage.multiRemove([SESSION_KEY, 'flow2Profile']);
         for (const setter of [setRequests, setProposals, setLeads, setConversations, setNotifications, setTemplates, setOutcomes] as Dispatch<SetStateAction<unknown[]>>[]) setter([]);

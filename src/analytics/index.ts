@@ -2,6 +2,9 @@ import { useEffect } from 'react';
 import { TurboModuleRegistry } from 'react-native';
 import { usePathname } from 'expo-router';
 
+import { sendEvent, setEventLanguage } from '@/analytics/events';
+import { useApp } from '@/flow2/state/app';
+
 type AnalyticsModule = typeof import('@react-native-firebase/analytics');
 
 let modulePromise: Promise<AnalyticsModule | null> | null = null;
@@ -28,12 +31,14 @@ async function withAnalytics(run: (analytics: AnalyticsModule, instance: ReturnT
 
 export function logScreen(pathname: string) {
   const screenName = pathname.replace(/^\//, '') || 'home';
+  sendEvent('screen_view', { screen_name: screenName });
   void withAnalytics((analytics, instance) => {
     void analytics.logScreenView(instance, { screen_name: screenName, screen_class: screenName });
   });
 }
 
 export function logAuth(kind: 'login' | 'sign_up', method: string) {
+  sendEvent(kind, { method });
   void withAnalytics((analytics, instance) => {
     if (kind === 'sign_up') void analytics.logSignUp(instance, { method });
     else void analytics.logLogin(instance, { method });
@@ -48,6 +53,7 @@ export function setAnalyticsUser(id: string | number | null | undefined) {
 }
 
 export function logRequestSubmitted() {
+  sendEvent('submit_request');
   void withAnalytics((analytics, instance) => {
     analytics.logEvent(instance, 'submit_request', {});
   });
@@ -55,6 +61,8 @@ export function logRequestSubmitted() {
 
 export function AnalyticsScreenTracker() {
   const pathname = usePathname();
+  const { lang } = useApp();
+  setEventLanguage(lang);
   useEffect(() => {
     logScreen(pathname);
   }, [pathname]);

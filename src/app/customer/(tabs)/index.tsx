@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -11,7 +12,6 @@ import { euro } from '@/data/format';
 import type { Lang } from '@/flow2/data/types';
 import { Button } from '@/flow2/components/Button';
 import { EmptyState } from '@/flow2/components/EmptyState';
-import { Header } from '@/flow2/components/Header';
 import { Icon } from '@/flow2/components/Icon';
 import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
@@ -22,6 +22,7 @@ import { useType } from '@/hooks/use-type';
 import { useApp as useSession } from '@/state/store';
 
 export default function CustomerHomeScreen() {
+  const ui = useUiText();
   const { t, lang } = useApp();
   const { session, restored } = useSession();
   const signedIn = API_ENABLED && restored && session.signedIn && session.mode === 'customer';
@@ -29,6 +30,7 @@ export default function CustomerHomeScreen() {
   const [query, setQuery] = useState('');
   const [cuisine, setCuisine] = useState('all');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const hasActiveFilters = Boolean(query.trim()) || cuisine !== 'all';
   const categoriesQuery = useGetCategoriesQuery(undefined, { skip: !API_ENABLED });
   const filters = { ...(query.trim() ? { q: query.trim() } : {}), ...(cuisine !== 'all' ? { category: cuisine } : {}) };
   const searchQuery = useSearchProvidersQuery(filters, { skip: !API_ENABLED || Object.keys(filters).length === 0 });
@@ -73,7 +75,7 @@ export default function CustomerHomeScreen() {
   };
 
   return (
-    <Screen scroll={false} canvas={palette.bg} loading={isLoading} style={styles.screen} header={<Header title={t(b('Alle cateraars', 'All caterers'))} subtitle={t(b('Beschikbare cateraars', 'Available caterers'))} />}>
+    <Screen scroll={false} bottomInset={0} canvas={palette.bg} loading={isLoading} style={styles.screen}>
       <View style={styles.searchRow}>
         <View style={styles.searchBox}>
           <Icon name="search" color={palette.muted} size={19} />
@@ -82,7 +84,7 @@ export default function CustomerHomeScreen() {
             onChangeText={setQuery}
             placeholder={t(b('Zoek cateraar, keuken of stad', 'Search caterer, cuisine or city'))}
             placeholderTextColor={palette.muted}
-            style={[styles.searchInput, { fontSize: type.secondary }]}
+            style={[styles.searchInput, { fontSize: type.secondary, lineHeight: type.secondary + 5 }]}
             returnKeyType="search"
             autoCorrect={false}
           />
@@ -101,14 +103,14 @@ export default function CustomerHomeScreen() {
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterChips}>
             <CuisineChip label={t(b('Alles', 'All'))} selected={cuisine === 'all'} onPress={() => setCuisine('all')} />
-            {categoryRows.map((item, index) => { const value = String(item.category_id ?? item.id ?? item.slug ?? item.name ?? index); const label = String(item.name ?? item.title ?? item.category_name ?? value); return <CuisineChip key={value} label={label} selected={cuisine === value} onPress={() => setCuisine(value)} />; })}
+            {categoryRows.map((item, index) => { const value = String(item.category_id ?? item.id ?? item.slug ?? item.name ?? index); const label = String(item[`label_${lang}`] ?? item[`name_${lang}`] ?? item.name ?? item.title ?? item.category_name ?? value); return <CuisineChip key={value} label={label} selected={cuisine === value} onPress={() => setCuisine(value)} />; })}
           </ScrollView>
         </View>
       ) : null}
 
       {favoriteError ? <Notice tone="error" body={favoriteError} /> : null}
 
-      {!API_ENABLED ? <EmptyState title="API unavailable" body="Enable the backend API to load caterers." /> : resultsQuery.isError ? (
+      {!API_ENABLED ? <EmptyState title={ui('API unavailable')} body={ui('Enable the backend API to load caterers.')} /> : resultsQuery.isError ? (
         <View style={styles.loadError}><EmptyState title={t(b('Cateraars laden niet', 'Could not load caterers'))} body={t(b('De server kon de cateraars niet laden. Probeer opnieuw.', 'The server could not load caterers. Please try again.'))} /><Button label={t(b('Opnieuw proberen', 'Try again'))} variant="secondary" onPress={() => { void resultsQuery.refetch(); }} /></View>
       ) : (
         <FlatList
@@ -120,11 +122,16 @@ export default function CustomerHomeScreen() {
           refreshControl={<RefreshControl refreshing={isFetching && !isLoading} onRefresh={() => { void resultsQuery.refetch(); void categoriesQuery.refetch(); if (signedIn) void favoritesQuery.refetch(); }} tintColor={palette.accent} colors={[palette.accent]} />}
           ListHeaderComponent={
             <View style={styles.resultsHeading}>
-              <Text style={[styles.resultsTitle, { fontSize: type.sectionTitle }]}>{t(b('Beschikbare cateraars', 'Available caterers'))}</Text>
+              <Text style={[styles.resultsTitle, { fontSize: type.sectionTitle, lineHeight: type.sectionTitle + 5 }]}>{t(b('Beschikbare cateraars', 'Available caterers'))}</Text>
               <Text style={[styles.count, { fontSize: type.small }]}>{filtered.length}</Text>
             </View>
           }
-          ListEmptyComponent={<EmptyState title={t(b('Geen cateraars gevonden', 'No caterers found'))} body={t(b('Pas je zoekopdracht of filters aan.', 'Try changing your search or filters.'))} action={t(b('Wis filters', 'Clear filters'))} onAction={() => { setQuery(''); setCuisine('all'); }} />}
+          ListEmptyComponent={<EmptyState
+            title={t(b('Geen cateraars gevonden', 'No caterers found'))}
+            body={t(b('Pas je zoekopdracht of filters aan.', 'Try changing your search or filters.'))}
+            action={hasActiveFilters ? t(b('Wis filters', 'Clear filters')) : undefined}
+            onAction={hasActiveFilters ? () => { setQuery(''); setCuisine('all'); } : undefined}
+          />}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           renderItem={({ item }) => {
             const favoriteId = favoriteByProvider.get(item.id);
@@ -147,7 +154,7 @@ function CuisineChip({ label, selected, onPress }: { label: string; selected: bo
   const type = useType();
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[styles.chip, selected && styles.chipSelected]}>
-      <Text style={[styles.chipText, { fontSize: type.small }, selected && styles.chipTextSelected]}>{label}</Text>
+      <Text style={[styles.chipText, { fontSize: type.small, lineHeight: type.small + 4 }, selected && styles.chipTextSelected]}>{label}</Text>
     </Pressable>
   );
 }
@@ -159,7 +166,7 @@ function mapProvider(row: ApiRecord, lang: Lang): CatererCardModel {
   const count = Number(row.review_count);
   return {
     id: String(row.provider_id ?? row.id ?? ''),
-    name: present(textOf(row, 'name', 'business_name')) || (lang === 'nl' ? 'Cateraar' : lang === 'ar' ? 'متعهد طعام' : 'Caterer'),
+    name: providerName(row) || (lang === 'nl' ? 'Cateraar' : lang === 'ar' ? 'متعهد طعام' : 'Caterer'),
     city: present(textOf(row, 'city')),
     image: logo || photo,
     imageKind: logo ? 'logo' : photo ? 'photo' : undefined,
@@ -188,6 +195,12 @@ function present(value?: string | null) {
   const clean = value.trim();
   if (!clean || clean.toLowerCase() === 'null') return undefined;
   return clean;
+}
+
+function providerName(row: ApiRecord) {
+  const candidate = present(textOf(row, 'business_name', 'display_name', 'name'));
+  if (!candidate || candidate.includes('@') || /^[+\d\s().-]{7,}$/.test(candidate)) return undefined;
+  return candidate;
 }
 
 function media(value?: string) {
@@ -225,31 +238,31 @@ function positive(value: unknown) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, paddingTop: spacing.md, gap: spacing.md },
+  screen: { flex: 1, paddingTop: spacing.sm, gap: spacing.sm },
   list: { flex: 1 },
-  listContent: { paddingBottom: spacing.xl },
-  separator: { height: 10 },
-  searchRow: { flexDirection: 'row', gap: 10 },
+  listContent: { paddingBottom: spacing.sm },
+  separator: { height: 8 },
+  searchRow: { flexDirection: 'row', gap: 10, paddingBottom: 2 },
   loadError: { gap: 12 },
   searchBox: {
-    height: 44,
+    height: 48,
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 14,
-    borderRadius: 14,
+    borderRadius: 16,
     backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.line,
   },
   searchInput: { flex: 1, minWidth: 0, padding: 0, color: palette.ink, fontWeight: '500' },
   filterButton: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 14,
+    borderRadius: 16,
     backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.line,
@@ -279,7 +292,7 @@ const styles = StyleSheet.create({
   chipSelected: { backgroundColor: palette.accent, borderColor: palette.accent },
   chipText: { color: palette.inkSecondary, fontWeight: '700' },
   chipTextSelected: { color: palette.white },
-  resultsHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md },
-  resultsTitle: { color: palette.ink, fontWeight: '600', flex: 1, paddingRight: 10 },
-  count: { color: palette.muted, fontWeight: '600' },
+  resultsHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
+  resultsTitle: { color: palette.ink, fontWeight: '700', flex: 1, paddingRight: 10 },
+  count: { color: palette.accentDark, fontWeight: '700', backgroundColor: palette.accentSoft, overflow: 'hidden', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
 });

@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
@@ -14,6 +15,7 @@ import { useMeSync } from '@/state/apiSync';
 import { useApp } from '@/state/store';
 
 export default function AccountEditScreen() {
+  const ui = useUiText();
   const { session, hydrate } = useApp();
   useMeSync();
   const [updateMe, updateState] = useUpdateMeMutation();
@@ -36,30 +38,30 @@ export default function AccountEditScreen() {
   const save = async () => {
     const cleanEmail = email.trim().toLowerCase();
     if (!name.trim()) {
-      setError('Please enter your name.');
+      setError(ui('Please enter your name.'));
       return;
     }
     if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setError('Enter a valid email address.');
+      setError(ui('Enter a valid email address.'));
       return;
     }
     setError('');
     setSaved(false);
 
     if (session.accountId === undefined || String(session.accountId).trim() === '') {
-      setError('Your account ID is not loaded yet. Sign in again, then retry saving.');
+      setError(ui('Your account ID is not loaded yet. Sign in again, then retry saving.'));
       return;
     }
 
     if (!API_ENABLED) {
-      setError('Connect to the API to save profile changes.');
+      setError(ui('Connect to the API to save profile changes.'));
       return;
     }
 
     try {
       await updateMe({
         id: session.accountId,
-        full_name: name.trim(),
+        name: name.trim(),
         email: cleanEmail || undefined,
         phone: phone.trim() || undefined,
         photo: photo || undefined,
@@ -71,35 +73,35 @@ export default function AccountEditScreen() {
       const message =
         failure && typeof failure === 'object' && 'message' in failure && typeof (failure as { message: unknown }).message === 'string'
           ? (failure as { message: string }).message
-          : 'Could not save your profile. Please try again.';
+          : ui('Could not save your profile. Please try again.');
       setError(message);
     }
   };
 
   return (
-    <Screen header={<Header title="Edit account" subtitle="Your photo, name, email and phone" back />}>
+    <Screen header={<Header title={ui('Edit account')} subtitle={ui('Your photo, name, email and phone')} back />}>
       <PhotoPicker label="" shape="logo" centered value={photo} onChange={setPhoto} />
-      <Input label="Name" value={name} onChangeText={setName} placeholder="Name" autoCapitalize="words" />
+      <Input label={ui('Name')} value={name} onChangeText={setName} placeholder={ui('Name')} autoCapitalize="words" />
       <Input
-        label="Email"
+        label={ui('Email')}
         value={email}
         onChangeText={setEmail}
-        placeholder="Email"
+        placeholder={ui('Email')}
         keyboardType="email-address"
         autoCapitalize="none"
-        hint={session.emailVerified ? 'Verified' : 'Not verified yet'}
+        hint={session.emailVerified ? ui('Verified') : ui('Not verified yet')}
       />
       <Input
-        label="Phone"
+        label={ui('Phone')}
         value={phone}
         onChangeText={setPhone}
         placeholder="+31 6 1234 5678"
         keyboardType="phone-pad"
-        hint={session.phoneVerified ? 'Verified' : 'Not verified yet'}
+        hint={session.phoneVerified ? ui('Verified') : ui('Not verified yet')}
       />
       {error ? <Notice tone="error" body={error} /> : null}
-      {saved ? <Notice tone="success" body="Profile saved." /> : null}
-      <Button label="Save changes" loading={updateState.isLoading} onPress={() => void save()} style={styles.save} />
+      {saved ? <Notice tone="success" body={ui('Profile saved.')} /> : null}
+      <Button label={ui('Save changes')} loading={updateState.isLoading} onPress={() => void save()} style={styles.save} />
     </Screen>
   );
 }

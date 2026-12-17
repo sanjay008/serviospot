@@ -1,3 +1,5 @@
+import { currentLocale } from '@/localization/i18n';
+import { useUiText } from '@/localization/useUiText';
 import { DateTimePicker, type DateTimePickerEvent } from '@expo/ui/community/datetime-picker';
 import { useMemo, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -6,8 +8,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/flow2/components/Icon';
 import { control, palette, radius, spacing } from '@/flow2/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function startOfToday() {
   const today = new Date();
@@ -32,14 +32,14 @@ function formatDate(date: Date) {
 }
 
 function formatDisplay(date: Date) {
-  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+  return new Intl.DateTimeFormat(currentLocale(), { dateStyle: 'medium' }).format(date);
 }
 
 export function DateField({
   label,
   value,
   onChange,
-  placeholder = 'No date selected',
+  placeholder,
   hint,
   error,
   minimumDate,
@@ -52,6 +52,7 @@ export function DateField({
   error?: string;
   minimumDate?: Date;
 }) {
+  const ui = useUiText();
   const type = useType();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
@@ -95,15 +96,15 @@ export function DateField({
 
       <View style={[styles.field, selected ? styles.fieldFilled : styles.fieldEmpty, error ? styles.bad : null]}>
         <View style={styles.valueBlock}>
-          <Text style={[styles.caption, { fontSize: type.micro }]}>{selected ? 'Selected date' : 'Pick a date'}</Text>
+          <Text style={[styles.caption, { fontSize: type.micro }]}>{selected ? ui('Selected date') : ui('Pick a date')}</Text>
           <Text style={[styles.value, { fontSize: type.input }, !selected && styles.placeholder]} numberOfLines={1}>
-            {selected ? formatDisplay(selected) : placeholder}
+            {selected ? formatDisplay(selected) : placeholder ?? ui('No date selected')}
           </Text>
         </View>
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={label ? `Open calendar for ${label}` : 'Open calendar'}
+          accessibilityLabel={label ? ui('Open calendar for {label}', { label }) : ui('Open calendar')}
           onPress={openPicker}
           hitSlop={6}
           style={({ pressed }) => [styles.iconBtn, pressed && styles.iconBtnPressed]}>
@@ -138,11 +139,11 @@ export function DateField({
               <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
                 <View style={styles.sheetHeader}>
                   <Pressable onPress={closePicker} hitSlop={8}>
-                    <Text style={[styles.sheetAction, { fontSize: type.body }]}>Cancel</Text>
+                    <Text style={[styles.sheetAction, { fontSize: type.body }]}>{ui('Cancel')}</Text>
                   </Pressable>
-                  <Text style={[styles.sheetTitle, { fontSize: type.body }]}>{label ?? 'Select date'}</Text>
+                  <Text style={[styles.sheetTitle, { fontSize: type.body }]}>{label ?? ui('Select date')}</Text>
                   <Pressable onPress={closePicker} hitSlop={8}>
-                    <Text style={[styles.sheetActionDone, { fontSize: type.body }]}>Done</Text>
+                    <Text style={[styles.sheetActionDone, { fontSize: type.body }]}>{ui('Done')}</Text>
                   </Pressable>
                 </View>
                 <DateTimePicker
@@ -219,7 +220,7 @@ const styles = StyleSheet.create({
     opacity: 0,
   },
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: palette.overlay,
   },
   sheet: {

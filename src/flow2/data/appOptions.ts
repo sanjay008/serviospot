@@ -1,3 +1,4 @@
+import { dishSetup, type DishType } from './vendorDishes';
 import { createContext, createElement, useContext, useMemo, type ReactNode } from 'react';
 
 import { API_ENABLED, useGetAppOptionsQuery } from '@/api';
@@ -22,6 +23,7 @@ import type { DishCounts, Lang, TaskKey } from '@/flow2/data/types';
 import { useApp } from '@/flow2/state/app';
 
 export type AppChoice = { value: string; label: { nl: string; en: string; ar?: string }; meta?: Record<string, string> };
+export type CuisineRegion = AppChoice & { cuisines: AppChoice[] };
 export type CountChoice = { key: keyof DishCounts; label: AppChoice['label']; animal: boolean };
 export type TaskChoice = { key: TaskKey; label: AppChoice['label'] };
 
@@ -49,6 +51,13 @@ export type AppOptionLists = {
   snacks: AppChoice[];
   reviewFields: AppChoice[];
   languages: AppChoice[];
+  step2Sources?: Record<string, string>;
+  dishTypes: DishType[];
+  onboardingSections: AppChoice[];
+  cuisineRegions: CuisineRegion[];
+  drinkOfferings: AppChoice[];
+  serviceOfferings: AppChoice[];
+  rentalItems: AppChoice[];
 };
 
 const ANIMAL = new Set(['chicken', 'pork', 'beef', 'fish', 'shrimp']);
@@ -124,6 +133,17 @@ const fallbackLists = (): AppOptionLists => ({
     choice('service', 'Service', 'Service'),
   ],
   languages: [choice('en', 'English', 'English'), choice('nl', 'Dutch', 'Dutch'), choice('ar', 'Arabic', 'Arabic')],
+  dishTypes: [],
+  onboardingSections: [
+    choice('foods_drinks', 'Eten & drinken', 'Foods & Drinks'),
+    choice('drinks', 'Dranken', 'Drinks'),
+    choice('service', 'Service', 'Service'),
+    choice('rentals', 'Verhuur', 'Rentals'),
+  ],
+  cuisineRegions: [{ value: 'all', label: b('Keukens', 'Cuisines'), cuisines: fromStatic(CUISINES) }],
+  drinkOfferings: fromStatic(DRINK_TYPES),
+  serviceOfferings: fromStatic(CAPABILITIES.filter((item) => ['staff', 'decoration', 'serve', 'bar'].includes(item.value))),
+  rentalItems: fromStatic(CAPABILITIES.filter((item) => ['equipment', 'realWare', 'plasticWare', 'warm'].includes(item.value))),
 });
 
 let liveLists = fallbackLists();
@@ -137,10 +157,15 @@ type RawItem = {
   is_active?: unknown;
   sort_order?: unknown;
   meta?: unknown;
+  cuisines?: unknown;
 };
 
 function text(value: unknown) {
   return typeof value === 'string' ? value.trim() : '';
+}
+
+function englishCodeLabel(value: string) {
+  return value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 function groupItems(data: unknown, group: string): RawItem[] {
@@ -151,32 +176,86 @@ function groupItems(data: unknown, group: string): RawItem[] {
   return Array.isArray(list) ? list.filter((item): item is RawItem => !!item && typeof item === 'object') : [];
 }
 
-function choices(data: unknown, group: string, fallback: AppChoice[]): AppChoice[] {
-  const rows = groupItems(data, group)
+function choiceRows(rows: RawItem[]): AppChoice[] {
+  return rows
     .filter((item) => item.is_active !== false && item.is_active !== 0 && item.is_active !== '0')
     .map((item) => {
       const meta = item.meta && typeof item.meta === 'object' && !Array.isArray(item.meta) ? item.meta as Record<string, unknown> : {};
       return {
-        code: text(item.code),
+        value: text(item.code),
         nl: text(item.label_nl),
-        en: text(item.label_en) || text(item.label),
+        en: text(item.label_en) || englishCodeLabel(text(item.code)),
+        fallback: text(item.label),
         ar: text(item.label_ar),
         sort: Number(item.sort_order) || 0,
         meta: Object.fromEntries(Object.entries(meta).filter((entry): entry is [string, string] => typeof entry[1] === 'string')),
       };
     })
-    .filter((item) => item.code)
-    .sort((a, b) => a.sort - b.sort);
-  if (!rows.length) return fallback;
-  return rows.map((item) => ({
-    value: item.code,
-    label: { nl: item.nl || item.en || item.code, en: item.en || item.nl || item.code, ...(item.ar ? { ar: item.ar } : {}) },
-    ...(Object.keys(item.meta).length ? { meta: item.meta } : {}),
+    .filter((item) => item.value)
+    .sort((a, b) => a.sort - b.sort)
+    .map((item) => ({
+      value: item.value,
+      label: { nl: item.nl || item.fallback || item.en || item.value, en: item.en || englishCodeLabel(item.value), ...(item.ar ? { ar: item.ar } : {}) },
+      ...(Object.keys(item.meta).length ? { meta: item.meta } : {}),
+    }));
+}
+
+function choices(data: unknown, group: string, fallback: AppChoice[]): AppChoice[] {
+  if (data && typeof data === 'object') {
+    const root = (data as { data?: unknown }).data;
+    const source = root && typeof root === 'object' ? root as Record<string, unknown> : data as Record<string, unknown>;
+    const options = source.options && typeof source.options === 'object' ? source.options as Record<string, unknown> : undefined;
+    if (options && Array.isArray(options[group])) return choiceRows(groupItems(data, group));
+  }
+  const rows = choiceRows(groupItems(data, group));
+  return rows.length ? rows : fallback;
+}
+
+function topLevelRows(data: unknown, group: string): RawItem[] {
+  if (!data || typeof data !== 'object') return [];
+  const root = (data as { data?: unknown }).data;
+  const source = root && typeof root === 'object' ? root as Record<string, unknown> : data as Record<string, unknown>;
+  const list = source[group];
+  return Array.isArray(list) ? list.filter((item): item is RawItem => !!item && typeof item === 'object') : [];
+}
+
+function cuisineHierarchy(data: unknown, fallback: AppOptionLists, sources: Record<string, string>): CuisineRegion[] {
+  sources.cuisineRegions = "getAppOptions.data.cuisine_hierarchy";
+  const raw = topLevelRows(data, 'cuisine_hierarchy');
+  const root = data && typeof data === 'object' && (data as { data?: unknown }).data && typeof (data as { data?: unknown }).data === 'object'
+    ? (data as { data: Record<string, unknown> }).data
+    : data as Record<string, unknown> | null;
+  if (root && Array.isArray(root.cuisine_hierarchy) && raw.length === 0) return [];
+  if (raw.length) {
+    const result = raw
+      .filter((region) => region.is_active !== false && region.is_active !== 0 && region.is_active !== '0')
+      .map((region) => {
+        const base = choiceRows([region])[0];
+        const childRows = Array.isArray(region.cuisines) ? region.cuisines.filter((item): item is RawItem => !!item && typeof item === 'object') : [];
+        return base ? { ...base, cuisines: choiceRows(childRows) } : null;
+      })
+      .filter((region): region is CuisineRegion => !!region);
+    if (result.length) return result;
+  }
+
+  const regions = choices(data, 'cuisine_regions', []);
+  const cuisines = choices(data, 'vendor_cuisines', []);
+  sources.cuisineRegions = regions.length ? "getAppOptions.data.options.cuisine_regions + vendor_cuisines" : "local fallback";
+  if (regions.length) return regions.map((region) => ({
+    ...region,
+    cuisines: cuisines.filter((cuisine) => cuisine.meta?.region === region.value),
   }));
+  return fallback.cuisineRegions;
 }
 
 export function mergeAppOptions(data: unknown): AppOptionLists {
   const fallback = fallbackLists();
+  const step2Sources: Record<string, string> = {};
+  const step2Choices = (group: string, defaults: AppChoice[]) => {
+    const items = choices(data, group, defaults);
+    step2Sources[group] = items === defaults ? 'local fallback' : `getAppOptions.data.options.${group}`;
+    return items;
+  };
   const counts = choices(data, 'dish_counts', []).flatMap((item) => {
     if (!DISH_KEYS.has(item.value)) return [];
     const animal = item.meta?.animal === '1' || item.meta?.animal === 'true' || ANIMAL.has(item.value);
@@ -210,6 +289,13 @@ export function mergeAppOptions(data: unknown): AppOptionLists {
     snacks: choices(data, 'snacks', fallback.snacks),
     reviewFields: choices(data, 'review_fields', fallback.reviewFields),
     languages: languages.length ? languages : fallback.languages,
+    step2Sources,
+    dishTypes: dishSetup(topLevelRows(data, 'dish_types')),
+    onboardingSections: step2Choices('onboarding_sections', fallback.onboardingSections),
+    cuisineRegions: cuisineHierarchy(data, fallback, step2Sources),
+    drinkOfferings: step2Choices('drink_offerings', fallback.drinkOfferings),
+    serviceOfferings: step2Choices('service_offerings', fallback.serviceOfferings),
+    rentalItems: step2Choices('rental_items', fallback.rentalItems),
   };
 }
 

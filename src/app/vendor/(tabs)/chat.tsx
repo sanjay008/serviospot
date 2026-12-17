@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, Text } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
@@ -13,10 +14,11 @@ import { useApp as useSession } from '@/state/store';
 import { rowsOf, textOf } from '@/api/mappers';
 
 export default function VendorChatTab() {
+  const ui = useUiText();
   const navigation = useNavigation();
   const { session, restored } = useSession();
   const { conversation } = useLocalSearchParams<{ conversation?: string }>();
-  const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider';
+  const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
   const query = useGetConversationsQuery(undefined, { skip: !enabled });
   const conversations = rowsOf(query.data).map((row) => {
     const id = textOf(row, 'conversation_id', 'id') || '';
@@ -24,7 +26,7 @@ export default function VendorChatTab() {
     const updatedAt = Date.parse(textOf(row, 'updated_at', 'last_message_at') || '');
     return {
       id,
-      name: textOf(row, 'customer_name', 'name', 'customer_reference') || 'Customer',
+      name: textOf(row, 'customer_name', 'name', 'customer_reference') || ui('Customer'),
       city: textOf(row, 'city') || '',
       guests: textOf(row, 'guest_count', 'guests') || '',
       lastActivityAt: updatedAt,
@@ -53,14 +55,14 @@ export default function VendorChatTab() {
       <Screen
         scroll={false}
         style={styles.chatScreen}
-        header={<ChatTopBar name={active?.name || 'Chat'} subtitle={active ? `${active.guests} guests · ${active.city}` : ''} onBack={() => setActiveId(null)} />}>
-        <RealtimeChat conversationId={activeId} role="vendor" recipient={active?.name || 'this customer'} />
+        header={<ChatTopBar name={active?.name || ui('Chat')} subtitle={active ? `${active.guests} ${ui('guests')} · ${active.city}` : ''} onBack={() => setActiveId(null)} />}>
+        <RealtimeChat conversationId={activeId} role="vendor" recipient={active?.name || ui('this customer')} />
       </Screen>
     );
   }
 
-  if (!enabled) return <Screen header={<Header title="Conversations" />}><Text style={styles.status}>Sign in as a vendor and enable the API to load conversations.</Text></Screen>;
-  if (query.isError) return <Screen header={<Header title="Conversations" />} onRefresh={() => { void query.refetch(); }}><Text style={styles.status}>Could not load conversations from the server.</Text><Button label="Try again" variant="secondary" onPress={() => { void query.refetch(); }} /></Screen>;
+  if (!enabled) return <Screen header={<Header title={ui('Conversations')} />}><Text style={styles.status}>{ui('Sign in as a vendor and enable the API to load conversations.')}</Text></Screen>;
+  if (query.isError) return <Screen header={<Header title={ui('Conversations')} />} onRefresh={() => { void query.refetch(); }}><Text style={styles.status}>{ui('Could not load conversations from the server.')}</Text><Button label={ui('Try again')} variant="secondary" onPress={() => { void query.refetch(); }} /></Screen>;
   return <ConversationList
     items={conversations}
     loading={query.isLoading}

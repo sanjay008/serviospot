@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { useApp } from '@/state/store';
+import { useApp as useFlowApp } from '@/flow2/state/app';
 
 /**
  * Guests can browse caterer details freely. Requests, chat, and favorites call `requireLogin`,
@@ -10,6 +11,7 @@ import { useApp } from '@/state/store';
  */
 export function useLoginGate() {
   const { session } = useApp();
+  const { t } = useFlowApp();
   const here = usePathname();
   const [next, setNext] = useState<string | null>(null);
 
@@ -22,10 +24,10 @@ export function useLoginGate() {
     <ConfirmModal
       visible={next !== null}
       icon="lock"
-      title="Login required"
-      body="Log in or create an account to send a request, save a favorite, or use chat. Caterer details stay open without login. Phone numbers and email addresses are not shown."
-      confirmLabel="Log in"
-      cancelLabel="Not now"
+      title={t({ en: 'Login required', nl: 'Inloggen vereist' })}
+      body={t({ en: 'Log in or create an account to send a request, save a favorite, or use chat. Caterer details stay open without login. Phone numbers and email addresses are not shown.', nl: 'Log in of maak een account aan om een aanvraag te versturen, een favoriet op te slaan of chat te gebruiken. Je kunt cateraardetails zonder in te loggen bekijken. Telefoonnummers en e-mailadressen worden niet getoond.' })}
+      confirmLabel={t({ en: 'Log in', nl: 'Inloggen' })}
+      cancelLabel={t({ en: 'Not now', nl: 'Niet nu' })}
       onConfirm={() => {
         const target = next ?? here;
         setNext(null);

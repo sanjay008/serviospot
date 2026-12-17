@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
@@ -13,13 +14,17 @@ import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
 import { palette } from '@/flow2/constants/theme';
 import { useApp } from '@/flow2/state/app';
+import { useApp as useSession } from '@/state/store';
 import { leading, useType } from '@/hooks/use-type';
 
 export default function VendorProfileEditScreen() {
+  const ui = useUiText();
   const { onboarding, patchOnboarding, t } = useApp();
+  const { session, restored } = useSession();
   const tx = (en: string) => t({ en, nl: en });
   const type = useType();
-  const profileQuery = useGetVendorProfileQuery(undefined, { skip: !API_ENABLED });
+  const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
+  const profileQuery = useGetVendorProfileQuery(undefined, { skip: !enabled });
   const [updateVendorProfile, updateState] = useUpdateVendorProfileMutation();
   const [profileName, setProfileName] = useState(onboarding.profileName);
   const [company, setCompany] = useState(onboarding.company);
@@ -53,13 +58,17 @@ export default function VendorProfileEditScreen() {
   }, [profileQuery.data]);
 
   const save = async () => {
+    if (API_ENABLED && !enabled) {
+      setError(ui('Complete provider onboarding before editing your business profile.'));
+      return;
+    }
     if (!profileName.trim()) {
-      setError('Enter a public profile name.');
+      setError(ui('Enter a public profile name.'));
       return;
     }
     setError('');
 
-    if (API_ENABLED) {
+    if (enabled) {
       try {
         const cents = Math.round(Number(fromPrice.replace(',', '.')) * 100);
         await updateVendorProfile({
@@ -76,7 +85,7 @@ export default function VendorProfileEditScreen() {
         const message =
           failure && typeof failure === 'object' && 'message' in failure && typeof (failure as { message: unknown }).message === 'string'
             ? (failure as { message: string }).message
-            : 'Could not save your profile. Please try again.';
+            : ui('Could not save your profile. Please try again.');
         setError(message);
         return;
       }
@@ -95,25 +104,31 @@ export default function VendorProfileEditScreen() {
 
   return (
     <Screen
-      loading={API_ENABLED && profileQuery.isLoading}
+      loading={enabled && profileQuery.isLoading}
       refreshing={profileQuery.isFetching && !profileQuery.isLoading}
-      onRefresh={API_ENABLED ? () => { void profileQuery.refetch(); } : undefined}
+      onRefresh={enabled ? () => { void profileQuery.refetch(); } : undefined}
       header={<Header title={tx('Edit profile')} subtitle={tx('Update your public vendor details')} back />}>
       <Card style={styles.photoCard}>
         <PhotoPicker centered shape="logo" label={tx('Profile photo')} value={photo} onChange={setPhoto} />
         <Text style={[styles.photoHint, { fontSize: type.small, lineHeight: leading(type.small, 6) }]}>
-          Choose a clear photo of your business or catering team.
+          {ui('Choose a clear photo of your business or catering team.')}
         </Text>
       </Card>
 
       <Card style={styles.form}>
-        <Text style={[styles.sectionTitle, { fontSize: type.sectionTitle }]}>Business details</Text>
+        <Text style={[styles.sectionTitle, { fontSize: type.sectionTitle }]}>{ui('Business details')}</Text>
         <Input label={tx('Public profile name')} value={profileName} onChangeText={setProfileName} placeholder={tx('Name customers will see')} autoCapitalize="words" />
         <Input label={tx('Business name')} value={company} onChangeText={setCompany} placeholder={tx('Your business name')} autoCapitalize="words" />
         <Input label={tx('City')} value={city} onChangeText={setCity} placeholder={tx('Your city')} autoCapitalize="words" />
         <Input label={tx('Profile description')} value={description} onChangeText={setDescription} placeholder={tx('Tell customers about your catering')} multiline />
-        <Input label={tx('Starting price per guest (€)')} value={fromPrice} onChangeText={setFromPrice} placeholder="e.g. 25" keyboardType="decimal-pad" />
+        <Input label={tx('Starting price per guest (€)')} value={fromPrice} onChangeText={setFromPrice} placeholder={tx('e.g. 25')} keyboardType="decimal-pad" />
         {error ? <Notice tone="error" body={error} /> : null}
+      </Card>
+
+      <Card style={styles.form}>
+        <Text style={[styles.sectionTitle, { fontSize: type.sectionTitle }]}>{tx('Cuisine & delivery')}</Text>
+        <Text style={[styles.photoHint, { fontSize: type.small }]}>{tx('Edit your cuisine choices, offerings, delivery, pickup, and on-site service.')}</Text>
+        <Button label={tx('Edit cuisine & delivery options')} variant="secondary" onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services' } })} />
       </Card>
 
       <Button label={tx('Save changes')} loading={updateState.isLoading} onPress={() => void save()} style={styles.save} />

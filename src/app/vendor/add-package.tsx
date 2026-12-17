@@ -1,3 +1,5 @@
+import { currentLanguage } from '@/localization/i18n';
+import { useUiText } from '@/localization/useUiText';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -18,12 +20,14 @@ import { palette } from '@/flow2/constants/theme';
 import { useType } from '@/hooks/use-type';
 
 export default function AddPackageScreen() {
+  const ui = useUiText();
+  const lang = currentLanguage();
   const { session } = useSession();
-  const enabled = API_ENABLED && session.signedIn && session.mode === 'provider';
+  const enabled = API_ENABLED && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
   const categoriesQuery = useGetCategoriesQuery(undefined, { skip: !enabled });
   const categories = rowsOf(categoriesQuery.data).map((row) => ({
     code: String(row.code ?? row.category_id ?? row.id ?? ''),
-    label: textOf(row, 'label_en', 'name', 'title', 'label') || String(row.code ?? row.category_id ?? row.id ?? ''),
+    label: textOf(row, `label_${lang}`, `name_${lang}`, 'name', 'title', 'label', 'label_en') || String(row.code ?? row.category_id ?? row.id ?? ''),
   })).filter((item) => item.code && item.label);
   const [saveOffering, saveState] = useSaveOfferingMutation();
   const [name, setName] = useState('');
@@ -46,24 +50,24 @@ export default function AddPackageScreen() {
 
   const save = async () => {
     if (!name.trim()) {
-      setError('Enter a package name.');
+      setError(ui('Enter a package name.'));
       return;
     }
     if (!category) {
-      setError('Enter a category.');
+      setError(ui('Enter a category.'));
       return;
     }
     if (dishes.length === 0) {
-      setError('Add at least one dish, separated by commas.');
+      setError(ui('Add at least one dish, separated by commas.'));
       return;
     }
     const amount = Number(price.trim().replace(',', '.'));
     if (!Number.isFinite(amount) || amount <= 0) {
-      setError('Enter a starting price greater than €0.');
+      setError(ui('Enter a starting price greater than €0.'));
       return;
     }
-    if (!API_ENABLED || !session.signedIn || session.mode !== 'provider') {
-      setError('Sign in as a vendor and enable the API before saving an offering.');
+    if (!API_ENABLED || !session.signedIn || session.mode !== 'provider' || !session.hasProviderProfile) {
+      setError(ui('Sign in as a vendor and enable the API before saving an offering.'));
       return;
     }
     try {
@@ -77,7 +81,7 @@ export default function AddPackageScreen() {
       }).unwrap();
       router.back();
     } catch (cause) {
-      setError(cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' ? cause.message : 'Could not save this offering.');
+      setError(cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' ? cause.message : ui('Could not save this offering.'));
     }
   };
 
@@ -86,25 +90,25 @@ export default function AddPackageScreen() {
       loading={categoriesQuery.isLoading}
       refreshing={categoriesQuery.isFetching && !categoriesQuery.isLoading}
       onRefresh={() => { void categoriesQuery.refetch(); }}
-      header={<Header title="Add package" subtitle="Name, people, category and dishes" back />}
-      footer={<Button label="Save offering" loading={saveState.isLoading} onPress={save} style={styles.save} />}>
+      header={<Header title={ui('Add package')} subtitle={ui('Name, people, category and dishes')} back />}
+      footer={<Button label={ui('Save offering')} loading={saveState.isLoading} onPress={save} style={styles.save} />}>
       <Card style={styles.form}>
-        <Input label="Package name" value={name} onChangeText={setName} placeholder="e.g. My package one" autoCapitalize="words" />
-        <Stepper label="Number of people" value={people} onChange={setPeople} min={1} max={9999} />
-        <Field label="Category">
-          {categoriesQuery.isLoading ? <Text style={styles.helper}>Loading categories…</Text> : null}
-          {categoriesQuery.isError ? <Notice tone="error" body="Could not load categories from the server." /> : null}
-          {categoriesQuery.isSuccess && categories.length === 0 ? <Text style={styles.helper}>The server returned no categories.</Text> : null}
+        <Input label={ui('Package name')} value={name} onChangeText={setName} placeholder={ui('e.g. My package one')} autoCapitalize="words" />
+        <Stepper label={ui('Number of people')} value={people} onChange={setPeople} min={1} max={9999} />
+        <Field label={ui('Category')}>
+          {categoriesQuery.isLoading ? <Text style={styles.helper}>{ui('Loading categories…')}</Text> : null}
+          {categoriesQuery.isError ? <Notice tone="error" body={ui('Could not load categories from the server.')} /> : null}
+          {categoriesQuery.isSuccess && categories.length === 0 ? <Text style={styles.helper}>{ui('The server returned no categories.')}</Text> : null}
           {categories.length > 0 ? (
             <>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Choose package category"
+                accessibilityLabel={ui('Choose package category')}
                 accessibilityState={{ expanded: categoriesOpen }}
                 onPress={() => setCategoriesOpen((open) => !open)}
                 style={({ pressed }) => [styles.dropdown, categoriesOpen && styles.dropdownOpen, pressed && styles.buttonPressed]}>
                 <Text style={[styles.dropdownText, { fontSize: type.caption }, !selectedCategory && styles.placeholder]} numberOfLines={1}>
-                  {selectedCategory?.label || 'Select a category'}
+                  {selectedCategory?.label || ui('Select a category')}
                 </Text>
                 <Icon name="chevron" color={palette.muted} size={16} />
               </Pressable>
@@ -126,13 +130,13 @@ export default function AddPackageScreen() {
             </>
           ) : null}
         </Field>
-        <Input label="Starting price (€)" value={price} onChangeText={setPrice} placeholder="25.00" keyboardType="decimal-pad" />
-        <Field label="Dishes" hint="Type one dish and tap the check button to add it.">
+        <Input label={ui('Starting price (€)')} value={price} onChangeText={setPrice} placeholder="25.00" keyboardType="decimal-pad" />
+        <Field label={ui('Dishes')} hint={ui('Type one dish and tap the check button to add it.')}>
           <View style={styles.dishInputRow}>
             <TextInput
               value={dishInput}
               onChangeText={setDishInput}
-              placeholder="e.g. Chicken curry"
+              placeholder={ui('e.g. Chicken curry')}
               placeholderTextColor={palette.muted}
               autoCapitalize="words"
               returnKeyType="done"
@@ -141,7 +145,7 @@ export default function AddPackageScreen() {
             />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Add dish"
+              accessibilityLabel={ui('Add dish')}
               accessibilityState={{ disabled: !dishInput.trim() }}
               disabled={!dishInput.trim()}
               onPress={addDish}
@@ -155,7 +159,7 @@ export default function AddPackageScreen() {
                 <Text style={[styles.dishName, { fontSize: type.small }]}>{dish}</Text>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Remove ${dish}`}
+                  accessibilityLabel={ui('Remove {dish}', { dish })}
                   onPress={() => setDishes((items) => items.filter((_, itemIndex) => itemIndex !== index))}
                   hitSlop={8}
                   style={styles.removeDishButton}>

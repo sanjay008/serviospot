@@ -23,7 +23,7 @@ export function ListRow({ title, subtitle, onPress, icon, trailing }: { title: s
   );
 }
 
-export function ToggleRow({ title, subtitle, value, onChange }: { title: string; subtitle?: string; value: boolean; onChange: (value: boolean) => void }) {
+export function ToggleRow({ title, subtitle, value, onChange, disabled = false }: { title: string; subtitle?: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
   const type = useType();
   return (
     <View style={styles.row}>
@@ -31,7 +31,7 @@ export function ToggleRow({ title, subtitle, value, onChange }: { title: string;
         <Text style={[styles.title, { fontSize: type.cardTitle, lineHeight: leading(type.cardTitle, 4) }]}>{title}</Text>
         {subtitle ? <Text style={[styles.subtitle, { fontSize: type.caption, lineHeight: leading(type.caption, 5) }]}>{subtitle}</Text> : null}
       </View>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: palette.accent, false: palette.line }} />
+      <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: palette.accent, false: palette.line }} />
     </View>
   );
 }

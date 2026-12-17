@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 
@@ -5,6 +6,7 @@ import { control, palette, radius, spacing } from '@/flow2/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
 
 export function Input({
+  containerRef,
   label,
   value,
   onChangeText,
@@ -13,11 +15,14 @@ export function Input({
   keyboardType,
   error,
   hint,
+  required = false,
+  optionalLabel,
   secure,
   autoCapitalize,
   editable = true,
   rightAction,
 }: {
+  containerRef?: React.Ref<View>;
   label?: string;
   value: string;
   onChangeText: (value: string) => void;
@@ -26,19 +31,26 @@ export function Input({
   keyboardType?: KeyboardTypeOptions;
   error?: string;
   hint?: string;
+  required?: boolean;
+  optionalLabel?: string;
   secure?: boolean;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   editable?: boolean;
   rightAction?: { label: string; onPress: () => void; disabled?: boolean };
 }) {
   const [focused, setFocused] = useState(false);
+  const ui = useUiText();
   const type = useType();
   return (
-    <View style={styles.wrap}>
+    <View ref={containerRef} collapsable={!containerRef} style={styles.wrap}>
       {label || rightAction ? (
         <View style={styles.labelRow}>
           {label ? (
-            <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>{label}</Text>
+            <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>
+              {label}
+              {required ? <Text style={styles.required}> *</Text> : null}
+              {optionalLabel ? <Text style={styles.optional}> · {optionalLabel}</Text> : null}
+            </Text>
           ) : (
             <View />
           )}
@@ -76,7 +88,7 @@ export function Input({
         textAlignVertical={multiline ? 'top' : 'center'}
       />
       {error ? (
-        <Text style={[styles.error, { fontSize: type.helper, lineHeight: leading(type.helper, 4) }]}>{error}</Text>
+        <Text style={[styles.error, { fontSize: type.helper, lineHeight: leading(type.helper, 4) }]}>{ui(error)}</Text>
       ) : hint ? (
         <Text style={[styles.hint, { fontSize: type.helper, lineHeight: leading(type.helper, 4) }]}>{hint}</Text>
       ) : null}
@@ -93,6 +105,8 @@ const styles = StyleSheet.create({
     minHeight: 18,
   },
   label: { fontWeight: '600', color: palette.inkSecondary },
+  required: { color: palette.danger, fontWeight: '800' },
+  optional: { color: palette.muted, fontWeight: '500' },
   input: {
     minHeight: control.height,
     borderRadius: radius.md,

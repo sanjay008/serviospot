@@ -76,7 +76,7 @@ export function CatererCard({
               <Text style={[styles.metaText, { fontSize: type.caption, lineHeight: leading(type.caption, 3) }]} numberOfLines={1}>{caterer.city}</Text>
             </View>
           ) : null}
-          <Text style={[styles.metaText, { fontSize: type.caption, lineHeight: leading(type.caption, 3) }]}>
+          <Text style={[styles.metaText, { fontSize: type.caption, lineHeight: leading(type.caption, 3) }]} numberOfLines={1}>
             {caterer.reviewCount > 0 ? t(b(`${caterer.reviewCount} beoordelingen`, `${caterer.reviewCount} reviews`)) : t(b('Nog geen reviews', 'No reviews yet'))}
           </Text>
           {caterer.guests ? (
@@ -89,8 +89,8 @@ export function CatererCard({
       </View>
       <View style={styles.footer}>
         <View style={styles.priceBlock}>
-          <Text style={[styles.priceLabel, { fontSize: type.small }]}>{t(b('Vanaf', 'Starting from'))}</Text>
-          <Text style={[styles.price, { fontSize: type.sectionTitle }]} numberOfLines={1}>{caterer.price ?? t(b('Prijs niet vermeld', 'Price not listed'))}</Text>
+          <Text style={[styles.priceLabel, { fontSize: type.small, lineHeight: leading(type.small, 3) }]}>{t(b('Vanaf', 'Starting from'))}</Text>
+          <Text style={[styles.price, { fontSize: type.cardTitle, lineHeight: leading(type.cardTitle, 3) }]} numberOfLines={1}>{caterer.price ?? t(b('Prijs niet vermeld', 'Price not listed'))}</Text>
         </View>
         <View style={styles.view}>
           <Text style={[styles.viewText, { fontSize: type.caption }]}>{t(b('Bekijk cateraar', 'View caterer'))}</Text>
@@ -103,26 +103,31 @@ export function CatererCard({
 
 const styles = StyleSheet.create({
   card: {
-    gap: spacing.sm,
+    gap: 10,
     padding: 12,
-    borderRadius: 14,
+    borderRadius: 20,
     backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.line,
+    shadowColor: '#241A44',
+    shadowOpacity: 0.045,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 1,
   },
   pressed: { borderColor: palette.accentMid },
-  top: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   image: {
-    width: 116,
-    height: 116,
-    borderRadius: radius.md,
+    width: 78,
+    height: 78,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
     backgroundColor: palette.bg,
   },
   imageFill: { width: '100%', height: '100%' },
-  copy: { flex: 1, minWidth: 0, gap: 4, paddingTop: 2 },
+  copy: { flex: 1, minWidth: 0, gap: 5 },
   nameRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs },
   nameWrap: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
   name: { flexShrink: 1, color: palette.ink, fontWeight: '600' },
@@ -134,13 +139,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    paddingTop: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.line,
+    paddingTop: 8,
+    borderTopWidth: 0,
   },
   priceBlock: { flex: 1, minWidth: 0, gap: 1 },
   priceLabel: { color: palette.muted, fontWeight: '500' },
   price: { color: palette.ink, fontWeight: '700' },
-  view: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  viewText: { color: palette.accentDark, fontWeight: '600' },
+  view: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: palette.accentSoft, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 999 },
+  viewText: { color: palette.accentDark, fontWeight: '700' },
 });

@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
@@ -15,18 +16,19 @@ import { useApp as useFlow } from '@/flow2/state/app';
 import { useType } from '@/hooks/use-type';
 
 export default function VendorPackagesTab() {
+  const ui = useUiText();
   const { session, restored } = useSession();
   const { t } = useFlow();
   const tx = (en: string) => t({ en, nl: en });
   const type = useType();
-  const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider';
+  const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
   const query = useGetVendorOfferingsQuery(undefined, { skip: !enabled });
   const [setOfferingActive, activeState] = useSetOfferingActiveMutation();
   const [error, setError] = useState('');
   const [pendingId, setPendingId] = useState('');
   const offerings = rowsOf(query.data).map((row) => ({
     id: String(row.id ?? row.offering_id ?? ''),
-    title: textOf(row, 'title', 'name') || 'Untitled offering',
+    title: textOf(row, 'title', 'name') || ui('Untitled offering'),
     category: textOf(row, 'category', 'category_name'),
     description: textOf(row, 'description'),
     price: row.price_cents == null ? null : Number(row.price_cents),
@@ -36,12 +38,13 @@ export default function VendorPackagesTab() {
   const visibleCount = offerings.filter((item) => item.isActive).length;
 
   const toggleActive = async (id: string, next: boolean) => {
+    if (!enabled) return;
     setError('');
     setPendingId(id);
     try {
       await setOfferingActive({ offering_id: id, is_active: next }).unwrap();
     } catch (cause) {
-      setError(cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' ? cause.message : 'Could not update offering visibility.');
+      setError(cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' ? cause.message : ui('Could not update offering visibility.'));
     } finally {
       setPendingId('');
     }
@@ -56,7 +59,7 @@ export default function VendorPackagesTab() {
       header={<Header title={tx('Your packages')} subtitle={tx('Manage the packages customers can request')} right={(
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Add package"
+          accessibilityLabel={ui('Add package')}
           onPress={() => router.push('/vendor/add-package')}
           style={({ pressed }) => [styles.addButton, pressed && styles.addButtonPressed]}>
           <Icon name="plus" color="#FFFFFF" size={21} />
@@ -64,13 +67,13 @@ export default function VendorPackagesTab() {
       )} />}>
       {query.isError ? <Notice tone="error" title={tx('Offerings unavailable')} body={tx('The server did not return your offerings.')} /> : null}
       {error ? <Notice tone="error" body={error} /> : null}
-      {query.isLoading ? <Text style={styles.loadingText}>Loading your packages…</Text> : null}
+      {query.isLoading ? <Text style={styles.loadingText}>{ui('Loading your packages…')}</Text> : null}
       {query.isSuccess && offerings.length > 0 ? (
         <View style={styles.summary}>
           <View style={styles.summaryIcon}><Icon name="box" color={palette.accentDark} size={19} /></View>
           <View style={styles.summaryCopy}>
-            <Text style={[styles.summaryTitle, { fontSize: type.body }]}>Customer visibility</Text>
-            <Text style={[styles.summaryText, { fontSize: type.small }]}>{visibleCount} of {offerings.length} packages are currently shown</Text>
+            <Text style={[styles.summaryTitle, { fontSize: type.body }]}>{ui('Customer visibility')}</Text>
+            <Text style={[styles.summaryText, { fontSize: type.small }]}>{visibleCount} {ui('of')} {offerings.length} {ui('packages are currently shown')}</Text>
           </View>
           <View style={styles.countBadge}><Text style={[styles.countText, { fontSize: type.caption }]}>{visibleCount}/{offerings.length}</Text></View>
         </View>
@@ -78,11 +81,11 @@ export default function VendorPackagesTab() {
       {query.isSuccess && offerings.length === 0 ? (
         <View style={styles.emptyState}>
           <View style={styles.emptyIcon}><Icon name="box" color={palette.accentDark} size={25} /></View>
-          <Text style={[styles.emptyTitle, { fontSize: type.cardTitle }]}>No packages yet</Text>
-          <Text style={[styles.emptyText, { fontSize: type.secondary }]}>Add your first package to show customers what you can serve.</Text>
+          <Text style={[styles.emptyTitle, { fontSize: type.cardTitle }]}>{ui('No packages yet')}</Text>
+          <Text style={[styles.emptyText, { fontSize: type.secondary }]}>{ui('Add your first package to show customers what you can serve.')}</Text>
           <Pressable accessibilityRole="button" onPress={() => router.push('/vendor/add-package')} style={styles.emptyAction}>
             <Icon name="plus" color="#FFFFFF" size={18} />
-            <Text style={[styles.emptyActionText, { fontSize: type.small }]}>Add a package</Text>
+            <Text style={[styles.emptyActionText, { fontSize: type.small }]}>{ui('Add a package')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -96,11 +99,11 @@ export default function VendorPackagesTab() {
                   <View style={[styles.visibilityDot, item.isActive ? styles.visibilityDotOn : styles.visibilityDotOff]} />
                 </View>
                 <View style={styles.visibilityCopy}>
-                  <Text style={[styles.visibilityTitle, { fontSize: type.small }]}>{item.isActive ? 'Visible to customers' : 'Hidden from customers'}</Text>
-                  <Text style={[styles.visibilityHint, { fontSize: type.caption }]}>{item.isActive ? 'Customers can view and request this package.' : 'This package is not shown on your profile.'}</Text>
+                  <Text style={[styles.visibilityTitle, { fontSize: type.small }]}>{item.isActive ? ui('Visible to customers') : ui('Hidden from customers')}</Text>
+                  <Text style={[styles.visibilityHint, { fontSize: type.caption }]}>{item.isActive ? ui('Customers can view and request this package.') : ui('This package is not shown on your profile.')}</Text>
                 </View>
                 <Switch
-                  accessibilityLabel={`${item.isActive ? 'Hide' : 'Show'} ${item.title} ${item.isActive ? 'from' : 'to'} customers`}
+                  accessibilityLabel={ui(item.isActive ? 'Hide {title} from customers' : 'Show {title} to customers', { title: item.title })}
                   value={item.isActive}
                   disabled={activeState.isLoading && pendingId === item.id}
                   onValueChange={(value) => { void toggleActive(item.id, value); }}

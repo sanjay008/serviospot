@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -18,6 +19,7 @@ export function Stepper({
   min?: number;
   max?: number;
 }) {
+  const ui = useUiText();
   const clamp = (next: number) => Math.max(min, Math.min(max, next));
   const type = useType();
   const [text, setText] = useState('');
@@ -44,7 +46,7 @@ export function Stepper({
       <View style={styles.controls}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Decrease"
+          accessibilityLabel={ui('Decrease')}
           onPress={() => {
             setEditing(false);
             onChange(clamp(value - 1));
@@ -54,7 +56,7 @@ export function Stepper({
           <Icon name="minus" color={palette.accentDark} size={16} />
         </Pressable>
         <TextInput
-          accessibilityLabel={label ? `${label} value` : 'Value'}
+          accessibilityLabel={label ? `${label} · ${ui('Value')}` : ui('Value')}
           value={displayValue}
           onChangeText={(next) => {
             setEditing(true);
@@ -72,7 +74,7 @@ export function Stepper({
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Increase"
+          accessibilityLabel={ui('Increase')}
           onPress={() => {
             setEditing(false);
             onChange(clamp(value + 1));

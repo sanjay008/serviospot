@@ -1,3 +1,5 @@
+import { currentLocale } from '@/localization/i18n';
+import { useUiText } from '@/localization/useUiText';
 import { useMemo, useState } from 'react';
 import { Image } from 'expo-image';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -21,7 +23,7 @@ const AVATAR_COLORS = ['#FCE6DA', '#E5E9FC', '#E1F2E9', '#F9E6EF', '#E5F1F6'];
 
 function formatMessageTime(timestamp: number) {
   if (!Number.isFinite(timestamp)) return '';
-  return new Date(timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return new Date(timestamp).toLocaleTimeString(currentLocale(), { hour: 'numeric', minute: '2-digit' });
 }
 
 function getConversationTime(item: ConversationItem) {
@@ -44,6 +46,7 @@ export function ConversationList<T extends ConversationItem>({
   onRefresh?: () => void;
   emptyMessage?: string;
 }) {
+  const ui = useUiText();
   const [search, setSearch] = useState('');
   const type = useType();
   const visibleItems = useMemo(() => {
@@ -53,12 +56,12 @@ export function ConversationList<T extends ConversationItem>({
   }, [items, search]);
 
   return (
-    <Screen header={<Header title="Conversations" />} style={styles.content} refreshing={refreshing} onRefresh={onRefresh}>
+    <Screen header={<Header title={ui('Conversations')} />} style={styles.content} refreshing={refreshing} onRefresh={onRefresh}>
       <View style={styles.searchBox}>
         <Icon name="search" color={palette.muted} size={17} />
         <TextInput
-          accessibilityLabel="Search conversations"
-          placeholder="Search..."
+          accessibilityLabel={ui('Search conversations')}
+          placeholder={ui('Search...')}
           placeholderTextColor={palette.muted}
           value={search}
           onChangeText={setSearch}
@@ -68,24 +71,24 @@ export function ConversationList<T extends ConversationItem>({
           style={[styles.searchInput, { fontSize: type.secondary }]}
         />
         {search.length > 0 ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setSearch('')} hitSlop={8} style={styles.clearButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel={ui('Clear search')} onPress={() => setSearch('')} hitSlop={8} style={styles.clearButton}>
             <Icon name="close" color={palette.muted} size={16} />
           </Pressable>
         ) : null}
       </View>
       {loading ? (
         <View style={styles.loadingState}>
-          <ActivityIndicator size="small" color={palette.accent} accessibilityLabel="Loading conversations" />
+          <ActivityIndicator size="small" color={palette.accent} accessibilityLabel={ui('Loading conversations')} />
         </View>
       ) : visibleItems.length === 0 ? (
         <View style={styles.emptyState}>
-          <Text style={[styles.emptyText, { fontSize: type.secondary }]}>{search ? 'No conversations match your search.' : emptyMessage ?? 'No conversations available yet.'}</Text>
+          <Text style={[styles.emptyText, { fontSize: type.secondary }]}>{search ? ui('No conversations match your search.') : emptyMessage ?? ui('No conversations available yet.')}</Text>
         </View>
       ) : visibleItems.map((item, index) => (
         <Pressable
           key={item.id}
           accessibilityRole="button"
-          accessibilityLabel={`Open conversation with ${item.name}`}
+          accessibilityLabel={ui('Open conversation with {name}', { name: item.name })}
           onPress={() => onOpen(item)}
           style={styles.row}>
           <View style={[styles.avatar, { backgroundColor: AVATAR_COLORS[index % AVATAR_COLORS.length] }]}>
@@ -96,7 +99,7 @@ export function ConversationList<T extends ConversationItem>({
               <Text style={[styles.name, { fontSize: type.caption, lineHeight: type.caption + 4 }]} numberOfLines={1}>{item.name}</Text>
               {getConversationTime(item) ? <Text style={[styles.time, { fontSize: type.micro, lineHeight: type.micro + 4 }]}>{getConversationTime(item)}</Text> : null}
             </View>
-            <Text style={[styles.preview, { fontSize: type.micro, lineHeight: type.micro + 4 }]} numberOfLines={1}>{item.lastMessage?.imageUri ? 'Photo' : item.lastMessage?.text || 'No messages yet'}</Text>
+            <Text style={[styles.preview, { fontSize: type.micro, lineHeight: type.micro + 4 }]} numberOfLines={1}>{item.lastMessage?.imageUri ? ui('Photo') : item.lastMessage?.text || ui('No messages yet')}</Text>
           </View>
         </Pressable>
       ))}

@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -28,6 +29,7 @@ export function Screen({
   canvas?: string;
   style?: StyleProp<ViewStyle>;
 }) {
+  const ui = useUiText();
   const insets = useSafeAreaInsets();
   const { gutter, maxWidth, width } = useResponsive();
   const bottom = footer ? 20 : insets.bottom + 24;
@@ -35,7 +37,7 @@ export function Screen({
   const topSpace = width < 360 ? 12 : width >= 768 ? 20 : 16;
   const body = loading ? (
     <View style={[styles.flex, styles.body, styles.loader, { paddingHorizontal: gutter }]}>
-      <ActivityIndicator size="large" color={palette.accent} accessibilityLabel="Loading" />
+      <ActivityIndicator size="large" color={palette.accent} accessibilityLabel={ui('Loading')} />
     </View>
   ) : scroll ? (
     <ScrollView

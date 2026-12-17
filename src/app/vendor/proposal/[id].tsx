@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -25,11 +26,12 @@ import { recordOf, textOf } from '@/api/mappers';
 import { useApp as useSession } from '@/state/store';
 
 export default function VendorProposalBuilderScreen() {
+  const ui = useUiText();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, lang } = useApp();
   const lists = useAppOptions();
   const { session } = useSession();
-  const enabled = API_ENABLED && session.signedIn && session.mode === 'provider';
+  const enabled = API_ENABLED && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
   const leadQuery = useGetLeadQuery(id, { skip: !enabled || !id });
   const [saveAvailability] = useSaveAvailabilityMutation();
   const [saveProposal, saveProposalState] = useSaveProposalMutation();
@@ -49,7 +51,7 @@ export default function VendorProposalBuilderScreen() {
   const guestCount = Number(request?.guest_count ?? request?.guests ?? 0) || 0;
 
   if (!enabled) {
-    return <Screen header={<Header title={t(b('Voorstel', 'Proposal'))} back />}><EmptyState icon="inbox" title="Vendor API unavailable" body="Sign in as a vendor and enable the API to compose a server proposal." /></Screen>;
+    return <Screen header={<Header title={t(b('Voorstel', 'Proposal'))} back />}><EmptyState icon="inbox" title={ui('Vendor API unavailable')} body={ui('Sign in as a vendor and enable the API to compose a server proposal.')} /></Screen>;
   }
   if (leadQuery.isLoading) return <Screen header={<Header title={t(b('Voorstel', 'Proposal'))} back />} loading />;
   if (!lead || !request || leadQuery.isError) {
@@ -65,7 +67,7 @@ export default function VendorProposalBuilderScreen() {
 
   const send = async () => {
     setError('');
-    if (API_ENABLED && session.signedIn && session.mode === 'provider') {
+    if (enabled) {
       const status = availability === 'full' ? 'available' : availability === 'partial' ? 'partial' : availability === 'conditional' ? 'maybe' : 'unavailable';
       try {
         await saveAvailability({ lead_id: leadId, status }).unwrap();
@@ -86,7 +88,7 @@ export default function VendorProposalBuilderScreen() {
           }).unwrap();
         }
       } catch {
-        setError('Could not save your proposal. Please review the details and try again.');
+        setError(ui('Could not save your proposal. Please review the details and try again.'));
         return;
       }
     }
@@ -118,7 +120,7 @@ export default function VendorProposalBuilderScreen() {
       liftFooter={false}
       refreshing={leadQuery.isFetching && !leadQuery.isLoading}
       onRefresh={() => { void leadQuery.refetch(); }}
-      header={<Header title={t(b('Voorstel maken', 'Compose proposal'))} subtitle={textOf(request, 'event_type', 'occasion') || 'Customer request'} back />}
+      header={<Header title={t(b('Voorstel maken', 'Compose proposal'))} subtitle={textOf(request, 'event_type', 'occasion') || ui('Customer request')} back />}
       footer={<Button label={t(b('Voorstel versturen', 'Send proposal'))} loading={saveProposalState.isLoading} onPress={send} />}>
       <Card>
         <SectionTitle title={t(b('Beschikbaarheid', 'Availability'))} />

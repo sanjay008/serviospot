@@ -1,12 +1,18 @@
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { useGetVendorOnboardingQuery, useSaveVendorOnboardingMutation } from '@/api';
+import { API_ENABLED, useGetAppOptionsQuery, useGetPlansQuery, useGetVendorOnboardingQuery, useSaveVendorOnboardingMutation } from '@/api';
+import { logCuisines } from '@/api/logCuisines';
+import { rowsOf } from '@/api/mappers';
+import { VendorDishes } from '@/flow2/components/VendorDishes';
+import { confirmedMenu, enabledItems, hasFood, isEnabled, menuRequest, readDishGroups, resumePage, wizardPages, type DishGroup, type WizardPage } from '@/flow2/data/vendorDishes';
 import { Button } from '@/flow2/components/Button';
+import { AddressAutocomplete } from '@/flow2/components/AddressAutocomplete';
 import { Card } from '@/flow2/components/Card';
-import { ChipGroup } from '@/flow2/components/Chip';
-import { Field } from '@/flow2/components/Field';
+import { offeringOptions, validateCustomCuisine } from '@/flow2/data/customCuisines';
+import { ChipGroup, ChipSingle } from '@/flow2/components/Chip';
 import { Header } from '@/flow2/components/Header';
 import { Icon } from '@/flow2/components/Icon';
 import { Input } from '@/flow2/components/Input';
@@ -21,25 +27,38 @@ import { labelOf } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
 import { leading, useType } from '@/hooks/use-type';
 import { useApp as useSessionApp } from '@/state/store';
+import { formatPhoneForCountry } from '@/data/format';
 
 const FIELD_ORDER = [
-  'full_name', 'email', 'phone', 'profile_name', 'business_name', 'kvk', 'street', 'house_number', 'postcode', 'city',
-  'cuisines', 'cuisine_styles', 'capabilities', 'snacks',
-  'delivery', 'pickup', 'onsite', 'radius_km', 'lead_days',
+  'full_name', 'email', 'phone', 'profile_name', 'business_name', 'kvk', 'street', 'house_number', 'postcode', 'city', 'offerings',
+  'cuisine_regions', 'cuisines', 'custom_cuisines', 'drink_offerings', 'service_offerings', 'rental_items',
+  'dish_groups', 'delivery', 'pickup', 'onsite', 'radius_km', 'lead_days',
   'min_delivery', 'max_delivery', 'min_pickup', 'max_pickup', 'min_onsite', 'max_onsite',
   'description', 'from_price', 'trial_consent', 'terms',
 ];
 
 function errorsOf(value: unknown) {
   if (!value || typeof value !== 'object') return {};
-  const record = value as Record<string, unknown>;
-  const nested = record.data && typeof record.data === 'object' && !Array.isArray(record.data) ? record.data as Record<string, unknown> : undefined;
-  const source = record.errors ?? nested?.errors;
-  if (!source || typeof source !== 'object' || Array.isArray(source)) return {};
   const errors: Record<string, string> = {};
-  for (const [key, item] of Object.entries(source)) {
-    const text = Array.isArray(item) ? item.find((entry) => typeof entry === 'string' && entry.trim()) : item;
-    if (typeof text === 'string' && text.trim()) errors[key] = text.trim();
+  const pending: unknown[] = [value];
+  const visited = new Set<object>();
+  while (pending.length) {
+    const current = pending.pop();
+    if (!current || typeof current !== 'object' || Array.isArray(current) || visited.has(current)) continue;
+    visited.add(current);
+    const record = current as Record<string, unknown>;
+    for (const key of ['errors', 'validation_errors', 'field_errors']) {
+      const source = record[key];
+      if (!source || typeof source !== 'object' || Array.isArray(source)) continue;
+      for (const [field, item] of Object.entries(source)) {
+        const text = Array.isArray(item) ? item.find((entry) => typeof entry === 'string' && entry.trim()) : item;
+        if (typeof text === 'string' && text.trim()) {
+          const normalizedKey = ['email_address', 'email_required', 'emailaddress'].includes(field.toLocaleLowerCase()) ? 'email' : field;
+          errors[normalizedKey] = text.trim();
+        }
+      }
+    }
+    pending.push(record.data, record.response);
   }
   return errors;
 }
@@ -55,7 +74,8 @@ function numberList(value: unknown) {
 }
 
 function savedRecord(reply: Record<string, unknown>) {
-  const nested = reply.onboarding && typeof reply.onboarding === 'object' && !Array.isArray(reply.onboarding) ? reply.onboarding as Record<string, unknown> : undefined;
+  const source = reply.onboarding ?? reply.vendor_onboarding;
+  const nested = source && typeof source === 'object' && !Array.isArray(source) ? source as Record<string, unknown> : undefined;
   return nested ?? reply;
 }
 
@@ -64,15 +84,23 @@ function textField(record: Record<string, unknown>, key: string) {
   return typeof value === 'string' ? value : undefined;
 }
 
+function isPlaceholderEmail(value: string | undefined) {
+  return Boolean(value && /@dummy\.com$/i.test(value.trim()));
+}
+
 function draftFromSaved(reply: Record<string, unknown>) {
   const saved = savedRecord(reply);
   const cuisines = stringList(saved.cuisines);
+  const customCuisines = stringList(saved.custom_cuisines);
   const cuisineStyles = stringList(saved.cuisine_styles);
   const capabilities = stringList(saved.capabilities);
   const snacks = stringList(saved.snacks);
+  const savedEmail = textField(saved, 'email');
   return {
     ...(textField(saved, 'full_name') !== undefined ? { name: textField(saved, 'full_name') } : {}),
-    ...(textField(saved, 'email') !== undefined ? { email: textField(saved, 'email') } : {}),
+    ...(!isPlaceholderEmail(savedEmail) && savedEmail !== undefined ? { email: savedEmail } : {}),
+    emailRequired: true,
+    ...(savedEmail && !isPlaceholderEmail(savedEmail) ? { emailVerified: true } : {}),
     ...(textField(saved, 'profile_name') !== undefined ? { profileName: textField(saved, 'profile_name') } : {}),
     ...(textField(saved, 'business_name') !== undefined ? { company: textField(saved, 'business_name') } : {}),
     ...(textField(saved, 'kvk') !== undefined ? { kvk: textField(saved, 'kvk') } : {}),
@@ -81,19 +109,15 @@ function draftFromSaved(reply: Record<string, unknown>) {
     ...(textField(saved, 'postcode') !== undefined ? { postal: textField(saved, 'postcode') } : {}),
     ...(textField(saved, 'city') !== undefined ? { city: textField(saved, 'city') } : {}),
     ...(cuisines ? { cuisines } : {}),
+    ...(customCuisines ? { customCuisines } : {}),
+    ...(stringList(saved.cuisine_regions) ? { cuisineRegions: stringList(saved.cuisine_regions) } : {}),
+    ...(stringList(saved.drink_offerings) ? { drinkOfferings: stringList(saved.drink_offerings) } : {}),
+    ...(stringList(saved.service_offerings) ? { serviceOfferings: stringList(saved.service_offerings) } : {}),
+    ...(stringList(saved.rental_items) ? { rentalItems: stringList(saved.rental_items) } : {}),
     ...(cuisineStyles ? { cuisineStyles } : {}),
     ...(capabilities ? { capabilities } : {}),
     ...(snacks ? { snacks } : {}),
   };
-}
-
-function customValues(selected: string[], known: AppChoice[]) {
-  const codes = new Set(known.map((item) => item.value));
-  return selected.filter((item) => !codes.has(item));
-}
-
-function withCustom(known: AppChoice[], selected: string[]): AppChoice[] {
-  return [...known, ...customValues(selected, known).map((value) => ({ value, label: { nl: value, en: value } }))];
 }
 
 function apiMessage(error: unknown, fallback: string) {
@@ -108,29 +132,101 @@ function apiMessage(error: unknown, fallback: string) {
 export default function VendorOnboardingScreen() {
   const { onboarding, patchOnboarding, submitOnboarding, lang, t } = useApp();
   const tx = (en: string) => t({ en, nl: en });
+  const tl = (en: string, nl: string) => t({ en, nl });
   const { hydrate, session } = useSessionApp();
   const type = useType();
-  const [step, setStep] = useState(0);
+  const [requestedPage, setStep] = useState<WizardPage>(0);
+  const [fullName, setFullName] = useState('');
+  const [menuComplete, setMenuComplete] = useState(false);
+  const [dishGroups, setDishGroups] = useState<DishGroup[]>([]);
+  const [addressFocused, setAddressFocused] = useState(false);
+  const [activeOnboardingSection, setActiveOnboardingSection] = useState('foods_drinks');
+  const [cuisineModalOpen, setCuisineModalOpen] = useState(false);
+  const [customCuisineName, setCustomCuisineName] = useState('');
+  const [customCuisineError, setCustomCuisineError] = useState('');
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [scrollTarget, setScrollTarget] = useState<{ key: string; at: number } | null>(null);
+  const scrollRequest = useRef(0);
   const scrollRef = useRef<ScrollView>(null);
   const anchors = useRef<Record<string, View | null>>({});
   const lists = useAppOptions();
+  const setupQuery = useGetAppOptionsQuery(lang, { skip: !API_ENABLED, refetchOnMountOrArgChange: true });
+  const dishTypes = lists.dishTypes;
+  const food = hasFood(onboarding.cuisines, onboarding.customCuisines);
+  // An explicit empty setup turns the page off. A failed fetch needs a retry.
+  const setupUnavailable = !setupQuery.currentData && (setupQuery.isError || setupQuery.isFetching);
+  const withDishes = food && (dishTypes.length > 0 || (requestedPage === 'dishes' && setupUnavailable));
+  const step = requestedPage === 'dishes' && !withDishes ? 2 : requestedPage;
+  const pages = wizardPages(withDishes);
+  const position = pages.indexOf(step);
   const [saveVendorOnboarding, { isLoading: saving }] = useSaveVendorOnboardingMutation();
-  const savedOnboarding = useGetVendorOnboardingQuery(undefined, { skip: !session.signedIn || session.mode !== 'provider' });
+  const plansQuery = useGetPlansQuery(undefined, { skip: !API_ENABLED });
+  const planRows = rowsOf(plansQuery.data);
+  const onboardingPlans = (['free', 'gold', 'platinum'] as const).map((code) => {
+    const row = planRows.find((item) => String(item.code ?? item.plan ?? item.id ?? '').trim().toLowerCase() === code);
+    const centsValue = Number(row?.price_cents ?? row?.monthly_cents);
+    const features = Array.isArray(row?.features)
+      ? row.features.map(String).filter(Boolean)
+      : typeof row?.features === 'string'
+        ? row.features.split(/\n|,|;/).map((item) => item.trim()).filter(Boolean)
+        : [];
+    return {
+      code,
+      name: typeof row?.name === 'string' && row.name.trim() ? row.name.trim() : code[0].toUpperCase() + code.slice(1),
+      price: code === 'free' && (!Number.isFinite(centsValue) || centsValue <= 0)
+        ? tx('Free')
+        : Number.isFinite(centsValue) && centsValue > 0
+          ? `€${(centsValue / 100).toFixed(2)} / ${tx('month')}`
+          : '',
+      summary: typeof row?.summary === 'string' ? row.summary : typeof row?.description === 'string' ? row.description : '',
+      features,
+    };
+  });
+  const savedOnboarding = useGetVendorOnboardingQuery(undefined, { skip: !session.signedIn || session.mode !== 'provider', refetchOnMountOrArgChange: true });
+  useEffect(() => {
+    if (__DEV__ && step === 1 && activeOnboardingSection === 'foods_drinks') {
+      logCuisines('Onboarding STEP 2 selection', {
+        cuisines: onboarding.cuisines,
+        custom_cuisines: onboarding.customCuisines,
+      });
+    }
+  }, [step, activeOnboardingSection, onboarding.cuisines, onboarding.customCuisines]);
+
+  useEffect(() => {
+    if (!__DEV__ || step !== 1) return;
+    const print = (key: string, items: AppChoice[], source = lists.step2Sources?.[key]) => {
+      const options = items.map(({ value }) => ({ code: value, label: labelOf(items, value, lang) }));
+      console.log(`[STEP2 OPTIONS] ${key} (${items.length}) from ${source ?? 'local fallback'}\n${JSON.stringify(options, null, 2)}`);
+    };
+    print('onboarding_sections', lists.onboardingSections);
+    print('cuisineRegions', lists.cuisineRegions);
+    for (const region of lists.cuisineRegions) {
+      print(`${region.value}.cuisines`, region.cuisines, lists.step2Sources?.cuisineRegions);
+    }
+    print('drink_offerings', lists.drinkOfferings);
+    print('service_offerings', lists.serviceOfferings);
+    print('rental_items', lists.rentalItems);
+    console.log('[STEP2 OPTIONS] custom_cuisines (getVendorOnboarding + local edits)', JSON.stringify(onboarding.customCuisines));
+  }, [step, lists, lang, onboarding.customCuisines]);
+
   const seededName = useRef(false);
   const restoredWizard = useRef(false);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: 0, animated: false }));
+    return () => cancelAnimationFrame(frame);
+  }, [step]);
 
   useEffect(() => {
     if (!session.signedIn || session.mode !== 'provider') return;
     const writtenName = /[A-Za-z]/.test(session.name) ? session.name.trim() : '';
     patchOnboarding({
-      email: session.email,
-      emailRequired: !session.email,
-      phone: session.phone,
+      email: '',
+      emailRequired: true,
+      phone: session.phone.startsWith('+31') ? formatPhoneForCountry(session.phone, '31') : session.phone,
       accountCreated: true,
-      emailVerified: Boolean(session.email),
+      emailVerified: false,
       phoneVerified: Boolean(session.phone),
       ...(seededName.current ? {} : { name: writtenName, profileName: writtenName }),
     });
@@ -138,18 +234,22 @@ export default function VendorOnboardingScreen() {
   }, [session.signedIn, session.mode, session.name, session.email, session.phone, patchOnboarding]);
 
   useEffect(() => {
-    if (restoredWizard.current || !savedOnboarding.data) return;
+    if (restoredWizard.current || savedOnboarding.isFetching || savedOnboarding.isError || !savedOnboarding.data) return;
     const saved = savedRecord(savedOnboarding.data);
     if (!saved) return;
     restoredWizard.current = true;
-    patchOnboarding(draftFromSaved(saved));
-    const done = new Set(numberList(saved.completed_steps));
-    const next = [1, 2, 3, 4, 5].find((item) => !done.has(item)) ?? 5;
-    setStep(Math.max(0, Math.min(4, next - 1)));
-  }, [savedOnboarding.data, patchOnboarding]);
+    const draft = draftFromSaved(saved);
+    patchOnboarding(draft);
+    setDishGroups(readDishGroups(saved.dish_groups));
+    setMenuComplete(isEnabled(saved.dishes_completed));
+    const savedFood = hasFood(draft.cuisines ?? [], draft.customCuisines ?? []);
+    const done = numberList(saved.completed_steps);
+    setStep(resumePage(done, savedFood && saved.dishes_completed != null, saved.dishes_completed));
+  }, [savedOnboarding.data, savedOnboarding.isFetching, savedOnboarding.isError, patchOnboarding]);
 
   const optionLabel = (items: AppChoice[], code: string) => labelOf(items, code, lang);
-  const steps = [tx('Personal'), tx('Cuisine'), tx('Delivery'), tx('Profile'), tx('Review')];
+  const titles = [tx('Personal'), tx('Cuisine'), tx('Delivery'), tx('Profile'), tx('Review')];
+  const steps = pages.map((page) => page === 'dishes' ? tl('Menu', 'Menu') : titles[page]);
   const subtitles = [
     tx('Your name, business, and private address.'),
     tx('Cuisines and what you can offer.'),
@@ -158,41 +258,50 @@ export default function VendorOnboardingScreen() {
     tx('Check everything, then confirm.'),
   ];
 
-  const body = (apiStep: number) => ({
-    step: apiStep,
-    email: onboarding.email.trim().toLowerCase(),
-    full_name: onboarding.name.trim(),
-    profile_name: onboarding.profileName.trim(),
-    provider_type: 'business' as const,
-    business_name: onboarding.company.trim(),
-    ...(onboarding.kvk.trim() ? { kvk: onboarding.kvk.trim() } : {}),
-    street: onboarding.street.trim(),
-    ...(onboarding.house.trim() ? { house_number: onboarding.house.trim() } : {}),
-    postcode: onboarding.postal.trim().toUpperCase(),
-    city: onboarding.city.trim(),
-    delivery: onboarding.delivery,
-    pickup: onboarding.pickup,
-    onsite: onboarding.onsite,
-    radius_km: onboarding.radius,
-    cuisines: onboarding.cuisines,
-    cuisine_styles: onboarding.cuisineStyles,
-    capabilities: onboarding.capabilities,
-    snacks: onboarding.snacks ?? [],
-    custom_cuisines: customValues(onboarding.cuisines, lists.cuisines),
-    custom_offers: customValues(onboarding.capabilities, lists.offeringCategories),
-    custom_snacks: customValues(onboarding.snacks ?? [], lists.snacks),
-    min_delivery: onboarding.minDelivery,
-    max_delivery: onboarding.maxDelivery,
-    min_pickup: onboarding.minPickup,
-    max_pickup: onboarding.maxPickup,
-    min_onsite: onboarding.minOnsite,
-    max_onsite: onboarding.maxOnsite,
-    lead_days: onboarding.leadDays,
-    description: onboarding.description.trim(),
-    from_price: onboarding.fromPrice.trim(),
-    trial_consent: onboarding.trialConsent,
-    terms: onboarding.terms,
-  });
+  const body = (apiStep: number) => {
+    if (apiStep === 1) return {
+      step: 1,
+      email: onboarding.email.trim().toLowerCase(),
+      full_name: fullName.trim(),
+      profile_name: onboarding.profileName.trim(),
+      provider_type: 'business' as const,
+      business_name: onboarding.company.trim(),
+      ...(onboarding.kvk.trim() ? { kvk: onboarding.kvk.trim() } : {}),
+      street: onboarding.street.trim(),
+      ...(onboarding.house.trim() ? { house_number: onboarding.house.trim() } : {}),
+      postcode: onboarding.postal.trim().toUpperCase(),
+      city: onboarding.city.trim(),
+    };
+    if (apiStep === 2) return {
+      step: 2,
+      cuisine_regions: selectedCuisineRegions,
+      cuisines: onboarding.cuisines,
+      custom_cuisines: onboarding.customCuisines,
+      drink_offerings: onboarding.drinkOfferings,
+      service_offerings: onboarding.serviceOfferings,
+      rental_items: onboarding.rentalItems,
+    };
+    if (apiStep === 3) return {
+      step: 3,
+      delivery: onboarding.delivery,
+      pickup: onboarding.pickup,
+      onsite: onboarding.onsite,
+      radius_km: onboarding.radius,
+      min_delivery: onboarding.minDelivery,
+      max_delivery: onboarding.maxDelivery,
+      min_pickup: onboarding.minPickup,
+      max_pickup: onboarding.maxPickup,
+      min_onsite: onboarding.minOnsite,
+      max_onsite: onboarding.maxOnsite,
+      lead_days: onboarding.leadDays,
+    };
+    if (apiStep === 4) return {
+      step: 4,
+      description: onboarding.description.trim(),
+      from_price: onboarding.fromPrice.trim(),
+    };
+    return { step: 5, terms: onboarding.terms, trial_consent: onboarding.trialConsent };
+  };
 
   const stepNumber = (value: unknown) => {
     if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -200,12 +309,28 @@ export default function VendorOnboardingScreen() {
     return null;
   };
 
+  const scrollToField = (key: string) => {
+    scrollRequest.current += 1;
+    setScrollTarget({ key, at: scrollRequest.current });
+  };
+
   const showIssues = (message: string, errors: Record<string, string>) => {
-    setFieldErrors(errors);
-    const fieldMessages = Object.values(errors);
+    const mappedErrors = { ...errors };
+    if (step === 0 && !mappedErrors.email && /email|e-mail/i.test(message)) mappedErrors.email = message;
+    setFieldErrors(mappedErrors);
+    if (step === 1) {
+      if (Object.keys(errors).some((key) => key.startsWith('drink_offerings'))) setActiveOnboardingSection('drinks');
+      else if (Object.keys(errors).some((key) => key.startsWith('service_offerings'))) setActiveOnboardingSection('service');
+      else if (Object.keys(errors).some((key) => key.startsWith('rental_items'))) setActiveOnboardingSection('rentals');
+      else if (Object.keys(errors).some((key) => key.startsWith('cuisines') || key.startsWith('cuisine_regions') || key.startsWith('custom_cuisines'))) setActiveOnboardingSection('foods_drinks');
+    }
+    const fieldMessages = Object.values(mappedErrors);
     setError(message && !fieldMessages.includes(message) ? message : '');
-    const first = FIELD_ORDER.find((key) => errors[key]);
-    if (first) setScrollTarget({ key: first, at: Date.now() });
+    const first = FIELD_ORDER.find((key) => Object.keys(mappedErrors).some((errorKey) => errorKey === key || errorKey.startsWith(`${key}.`)));
+    if (first) {
+      Keyboard.dismiss();
+      scrollToField(first);
+    }
   };
 
   useEffect(() => {
@@ -219,7 +344,7 @@ export default function VendorOnboardingScreen() {
         (_x, y) => scroll.scrollTo({ y: Math.max(0, y - 16), animated: true }),
         () => {},
       );
-    }, 60);
+    }, 180);
     return () => clearTimeout(timer);
   }, [scrollTarget]);
 
@@ -229,17 +354,64 @@ export default function VendorOnboardingScreen() {
       setFieldErrors({});
       setError('');
       patchOnboarding(draftFromSaved(reply));
-      setStep(Math.min(steps.length - 1, apiStep));
+      if (apiStep === 2) {
+        const saved = savedRecord(reply);
+        const stillFood = hasFood(stringList(saved.cuisines) ?? onboarding.cuisines, stringList(saved.custom_cuisines) ?? onboarding.customCuisines);
+        if (!stillFood || Array.isArray(saved.dish_groups)) {
+          setDishGroups(stillFood ? readDishGroups(saved.dish_groups) : []);
+        }
+        setMenuComplete(stillFood && isEnabled(saved.dishes_completed));
+        setStep(stillFood && (dishTypes.length || setupUnavailable) ? 'dishes' : 2);
+      } else {
+        setStep(Math.min(4, apiStep));
+      }
       return true;
     }
     const nextStep = stepNumber(reply.next_step);
-    if (nextStep != null && nextStep >= 1 && nextStep <= steps.length) setStep(nextStep - 1);
+    if (nextStep != null && nextStep >= 1 && nextStep <= 5) setStep(nextStep - 1);
     showIssues(typeof reply.message === 'string' ? reply.message.trim() : '', errorsOf(reply));
     return false;
   };
 
+  const persistMenu = async (groups: DishGroup[]) => {
+    setError('');
+    setFieldErrors({});
+    try {
+      const reply = await saveVendorOnboarding(menuRequest(groups, lang)).unwrap();
+      const confirmed = confirmedMenu(savedRecord(reply));
+      if (!confirmed) {
+        showIssues(tx('The server did not confirm your dishes. Please try again.'), errorsOf(reply));
+        return false;
+      }
+      setDishGroups(confirmed);
+      setMenuComplete(true);
+      return true;
+    } catch (failure) {
+      showIssues(apiMessage(failure, tx('Could not save. Try again.')), errorsOf(failure));
+      return false;
+    }
+  };
+
   const next = async () => {
     setError('');
+    if (step === 0) {
+      const cleanEmail = onboarding.email.trim();
+      const emailError = !cleanEmail
+        ? t({ en: 'Email is required.', nl: 'E-mailadres is verplicht.' })
+        : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)
+          ? t({ en: 'Enter a valid email address.', nl: 'Vul een geldig e-mailadres in.' })
+          : undefined;
+      if (emailError) {
+        setFieldErrors((current) => ({ ...current, email: emailError }));
+        Keyboard.dismiss();
+        scrollToField('email');
+        return;
+      }
+    }
+    if (step === 'dishes') {
+      if (menuComplete || await persistMenu(dishGroups)) setStep(2);
+      return;
+    }
     const apiStep = step + 1;
     try {
       const reply = await saveVendorOnboarding(body(apiStep)).unwrap();
@@ -252,16 +424,80 @@ export default function VendorOnboardingScreen() {
   const back = () => {
     setError('');
     setFieldErrors({});
-    setStep((current) => Math.max(0, current - 1));
+    setStep(pages[Math.max(0, position - 1)]);
   };
 
   const clearField = (key: string) => {
     setFieldErrors((current) => {
-      if (!current[key]) return current;
+      if (!Object.keys(current).some((errorKey) => errorKey === key || errorKey.startsWith(`${key}.`))) return current;
       const next = { ...current };
-      delete next[key];
+      for (const errorKey of Object.keys(next)) {
+        if (errorKey === key || errorKey.startsWith(`${key}.`)) delete next[errorKey];
+      }
       return next;
     });
+  };
+
+  const offerings = offeringOptions(
+    lists.onboardingSections.map(({ value }) => ({ code: value, label: optionLabel(lists.onboardingSections, value) })),
+    onboarding.customCuisines,
+  );
+  const selectedCuisineRegions = onboarding.cuisineRegions.length
+    ? onboarding.cuisineRegions
+    : lists.cuisineRegions.filter((region) => region.cuisines.some((item) => onboarding.cuisines.includes(item.value))).map((region) => region.value);
+
+  const fieldError = (key: string) => Object.entries(fieldErrors)
+    .filter(([errorKey]) => errorKey === key || errorKey.startsWith(`${key}.`))
+    .map(([, message]) => message)
+    .filter((message, index, all) => all.indexOf(message) === index)
+    .join('\n');
+
+  const toggleCuisineRegion = (regionCode: string) => {
+    const region = lists.cuisineRegions.find((item) => item.value === regionCode);
+    if (!region) return;
+    const current = selectedCuisineRegions;
+    const removing = current.includes(regionCode);
+    clearField('cuisine_regions');
+    clearField('cuisines');
+    clearField('offerings');
+    patchOnboarding({
+      cuisineRegions: removing ? current.filter((item) => item !== regionCode) : [...current, regionCode],
+      ...(removing ? { cuisines: onboarding.cuisines.filter((item) => !region.cuisines.some((cuisine) => cuisine.value === item)) } : {}),
+    });
+  };
+
+  const toggleCuisine = (cuisineCode: string) => {
+    clearField('cuisines');
+    clearField('offerings');
+    patchOnboarding({ cuisines: onboarding.cuisines.includes(cuisineCode)
+      ? onboarding.cuisines.filter((item) => item !== cuisineCode)
+      : [...onboarding.cuisines, cuisineCode] });
+  };
+
+  const addCustomCuisine = () => {
+    const name = customCuisineName.trim();
+    const issue = validateCustomCuisine(name, [...offerings.values()], lists.cuisineRegions);
+    if (issue) {
+      setCustomCuisineError(tx(issue));
+      return;
+    }
+    patchOnboarding({ customCuisines: [...onboarding.customCuisines, name] });
+    clearField('custom_cuisines');
+    clearField('offerings');
+    setActiveOnboardingSection(`custom:${name.toLowerCase()}`);
+    setCustomCuisineName('');
+    setCustomCuisineError('');
+    setCuisineModalOpen(false);
+  };
+
+  const toggleOffer = (field: 'drinkOfferings' | 'serviceOfferings' | 'rentalItems', errorKey: string, value: string) => {
+    clearField(errorKey);
+    clearField('offerings');
+    const current = field === 'drinkOfferings' ? onboarding.drinkOfferings : field === 'serviceOfferings' ? onboarding.serviceOfferings : onboarding.rentalItems;
+    const next = current.includes(value) ? current.filter((item) => item !== value) : [...current, value];
+    if (field === 'drinkOfferings') patchOnboarding({ drinkOfferings: next });
+    else if (field === 'serviceOfferings') patchOnboarding({ serviceOfferings: next });
+    else patchOnboarding({ rentalItems: next });
   };
 
   const submit = async () => {
@@ -273,8 +509,9 @@ export default function VendorOnboardingScreen() {
         showIssues(typeof saved.message === 'string' ? saved.message.trim() : '', errorsOf(saved));
         return;
       }
-      if (typeof saved.email === 'string') patchOnboarding({ email: saved.email, emailRequired: false });
-      hydrate({ session: { ...(typeof saved.email === 'string' ? { email: saved.email } : {}), hasProviderProfile: true, vendorProfileComplete: 1 } });
+      const savedEmail = typeof saved.email === 'string' && !isPlaceholderEmail(saved.email) ? saved.email : undefined;
+      if (savedEmail) patchOnboarding({ email: savedEmail, emailRequired: false });
+      hydrate({ session: { ...(savedEmail ? { email: savedEmail } : {}), hasProviderProfile: true, vendorProfileComplete: 1 } });
       submitOnboarding();
       router.replace('/vendor' as never);
     } catch (failure) {
@@ -282,30 +519,37 @@ export default function VendorOnboardingScreen() {
     }
   };
 
-  const toggleList = (key: 'cuisines' | 'cuisineStyles' | 'capabilities' | 'snacks', value: string) => {
-    const current = onboarding[key] ?? [];
-    patchOnboarding({ [key]: current.includes(value) ? current.filter((item) => item !== value) : [...current, value] });
-  };
-
-  const addChoice = (key: 'cuisines' | 'capabilities' | 'snacks', label: string, known: AppChoice[]) => {
-    const name = label.trim();
-    if (!name) return;
-    const match = known.find((item) => item.value.toLowerCase() === name.toLowerCase() || optionLabel([item], item.value).toLowerCase() === name.toLowerCase());
-    const value = match?.value ?? name;
-    const current = onboarding[key] ?? [];
-    if (!current.includes(value)) patchOnboarding({ [key]: [...current, value] });
+  const openTerms = async () => {
+    const termsUrl = 'https://app.erpportaal.nl/api/serviospot/terms';
+    console.info('[Terms link] Pressed; opening browser:', termsUrl);
+    try {
+      let browserPackage: string | undefined;
+      if (Platform.OS === 'android') {
+        const browsers = await WebBrowser.getCustomTabsSupportingBrowsersAsync();
+        browserPackage = browsers.preferredBrowserPackage ?? browsers.defaultBrowserPackage ?? browsers.browserPackages[0];
+        console.info('[Terms link] Android browser packages:', browsers.browserPackages, 'selected:', browserPackage ?? 'system default');
+      }
+      const result = await WebBrowser.openBrowserAsync(termsUrl, browserPackage ? { browserPackage } : undefined);
+      console.info('[Terms link] Browser result:', result.type);
+      setError('');
+    } catch (cause) {
+      const detail = cause instanceof Error ? cause.message : String(cause);
+      console.error('[Terms link] Failed to open browser:', detail);
+      setError(`${tx('Could not open the terms link.')}${detail ? ` ${detail}` : ''}`);
+    }
   };
 
   return (
     <Screen
       scrollRef={scrollRef}
       liftFooter={false}
-      header={<Header title={tx('Provider onboarding')} subtitle={tx(`Step ${step + 1} of 5`)} prominent />}
+      keyboardScrollExtra={addressFocused ? 280 : 0}
+      header={<Header title={tx('Provider onboarding')} subtitle={tl(`Step ${position + 1} of ${pages.length}`, `Stap ${position + 1} van ${pages.length}`)} prominent />}
       footer={
         <View style={styles.footerRow}>
-          {step > 0 ? <Button label={tx('Back')} variant="secondary" onPress={back} style={styles.footerBtn} /> : null}
-          {step < steps.length - 1 ? (
-            <Button label={tx('Next')} loading={saving} onPress={() => void next()} style={styles.footerBtn} />
+          {position > 0 ? <Button disabled={saving} label={tx('Back')} variant="secondary" onPress={back} style={styles.footerBtn} /> : null}
+          {step !== 4 ? (
+            <Button label={tx('Next')} disabled={step === 'dishes' && !dishTypes.length} loading={saving || savedOnboarding.isLoading || (step === 1 && food && setupQuery.isFetching)} onPress={() => void next()} style={styles.footerBtn} />
           ) : (
             <Button label={tx('Confirm & submit')} onPress={() => void submit()} loading={saving} style={styles.footerBtn} />
           )}
@@ -313,10 +557,22 @@ export default function VendorOnboardingScreen() {
       }>
       <ProgressSteps
         steps={steps}
-        current={step}
-        onPress={(index) => { if (index < step) { setError(''); setStep(index); } }}
-        title={steps[step]}
-        subtitle={subtitles[step]}
+        current={position}
+        onPress={(index) => { if (!saving && index < position) { setError(''); setFieldErrors({}); setStep(pages[index]); } }}
+        title={step === 'dishes' ? tx('Dishes & Drinks') : steps[position]}
+        subtitle={step === 'dishes' ? tx('Choose a category and set up the items you offer.') : subtitles[step]}
+        action={step === 1 ? (
+          <Pressable
+            accessibilityRole="button"
+            disabled={saving}
+            accessibilityLabel={tx('Add a cuisine')}
+            onPress={() => {
+              setCustomCuisineError(''); setCuisineModalOpen(true);
+            }}
+            style={styles.cuisineAddButton}>
+            <Icon name="plus" size={19} color={palette.white} />
+          </Pressable>
+        ) : null}
         showCount={false}
       />
       {error ? <Notice tone="error" body={error} /> : null}
@@ -326,10 +582,10 @@ export default function VendorOnboardingScreen() {
           <Card>
             <SectionTitle title={tx('Personal details')} subtitle={tx('This is who we contact. Customers do not see your private address.')} />
             <FieldAnchor name="full_name" anchors={anchors}>
-              <Input label={tx('Full name')} value={onboarding.name} error={fieldErrors.full_name} onChangeText={(value) => { clearField('full_name'); patchOnboarding({ name: value }); }} placeholder={tx('Your name')} autoCapitalize="words" />
+              <Input label={tx('Full name')} required value={fullName} error={fieldErrors.full_name} onChangeText={(value) => { clearField('full_name'); setFullName(value); }} placeholder={tx('Your name')} autoCapitalize="words" />
             </FieldAnchor>
             <FieldAnchor name="email" anchors={anchors}>
-              <Input label={tx('Email')} value={onboarding.email} error={fieldErrors.email} onChangeText={(value) => { clearField('email'); patchOnboarding({ email: value, emailVerified: false }); }} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" />
+              <Input label={tx('Email')} required={onboarding.emailRequired} optionalLabel={!onboarding.emailRequired ? t({ en: 'Optional', nl: 'Optioneel' }) : undefined} value={onboarding.email} error={fieldErrors.email} onChangeText={(value) => { clearField('email'); patchOnboarding({ email: value, emailVerified: false }); }} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" />
             </FieldAnchor>
             <FieldAnchor name="phone" anchors={anchors}>
               <Row label={tx('Phone')} value={onboarding.phone || '—'} error={fieldErrors.phone} />
@@ -338,28 +594,43 @@ export default function VendorOnboardingScreen() {
           <Card>
             <SectionTitle title={tx('Business')} subtitle={tx('The name customers see on your profile.')} />
             <FieldAnchor name="profile_name" anchors={anchors}>
-              <Input label={tx('Public profile name')} value={onboarding.profileName} error={fieldErrors.profile_name} onChangeText={(value) => { clearField('profile_name'); patchOnboarding({ profileName: value }); }} autoCapitalize="words" />
+              <Input label={tx('Public profile name')} required value={onboarding.profileName} error={fieldErrors.profile_name} onChangeText={(value) => { clearField('profile_name'); patchOnboarding({ profileName: value }); }} autoCapitalize="words" />
             </FieldAnchor>
             <FieldAnchor name="business_name" anchors={anchors}>
-              <Input label={tx('Business name')} value={onboarding.company} error={fieldErrors.business_name} onChangeText={(value) => { clearField('business_name'); patchOnboarding({ company: value }); }} autoCapitalize="words" />
+              <Input label={tx('Business name')} optionalLabel={t({ en: 'Optional', nl: 'Optioneel' })} value={onboarding.company} error={fieldErrors.business_name} onChangeText={(value) => { clearField('business_name'); patchOnboarding({ company: value }); }} autoCapitalize="words" />
             </FieldAnchor>
             <FieldAnchor name="kvk" anchors={anchors}>
-              <Input label={tx('KvK number — optional')} value={onboarding.kvk} error={fieldErrors.kvk} onChangeText={(value) => { clearField('kvk'); patchOnboarding({ kvk: value }); }} autoCapitalize="none" />
+              <Input label={tx('KvK number')} optionalLabel={t({ en: 'Optional', nl: 'Optioneel' })} value={onboarding.kvk} error={fieldErrors.kvk} onChangeText={(value) => { clearField('kvk'); patchOnboarding({ kvk: value }); }} autoCapitalize="none" />
             </FieldAnchor>
           </Card>
           <Card>
             <SectionTitle title={tx('Private address')} subtitle={tx('Used for your service area. Not shown publicly.')} />
-            <FieldAnchor name="street" anchors={anchors}>
-              <Input label={tx('Street')} value={onboarding.street} error={fieldErrors.street} onChangeText={(value) => { clearField('street'); patchOnboarding({ street: value }); }} autoCapitalize="words" />
+            <FieldAnchor name="street" anchors={anchors} style={styles.addressField}>
+              <AddressAutocomplete
+                label={tx('Street')}
+                optionalLabel={t({ en: 'Optional', nl: 'Optioneel' })}
+                onFocusChange={setAddressFocused}
+                value={onboarding.street}
+                language={lang}
+                error={fieldErrors.street}
+                onChangeText={(value) => { clearField('street'); patchOnboarding({ street: value }); }}
+                onSelect={(address) => {
+                  clearField('street');
+                  clearField('house_number');
+                  clearField('postcode');
+                  clearField('city');
+                  patchOnboarding({ street: address.street, house: address.houseNumber, postal: address.postcode, city: address.city });
+                }}
+              />
             </FieldAnchor>
             <FieldAnchor name="house_number" anchors={anchors}>
-              <Input label={tx('House number')} value={onboarding.house} error={fieldErrors.house_number} onChangeText={(value) => { clearField('house_number'); patchOnboarding({ house: value }); }} autoCapitalize="none" />
+              <Input label={tx('House number')} optionalLabel={t({ en: 'Optional', nl: 'Optioneel' })} value={onboarding.house} error={fieldErrors.house_number} onChangeText={(value) => { clearField('house_number'); patchOnboarding({ house: value }); }} autoCapitalize="none" />
             </FieldAnchor>
             <FieldAnchor name="postcode" anchors={anchors}>
-              <Input label={tx('Postcode')} value={onboarding.postal} error={fieldErrors.postcode} onChangeText={(value) => { clearField('postcode'); patchOnboarding({ postal: value }); }} autoCapitalize="characters" />
+              <Input label={tx('Postcode')} required value={onboarding.postal} error={fieldErrors.postcode} onChangeText={(value) => { clearField('postcode'); patchOnboarding({ postal: value }); }} autoCapitalize="characters" />
             </FieldAnchor>
             <FieldAnchor name="city" anchors={anchors}>
-              <Input label={tx('City')} value={onboarding.city} error={fieldErrors.city} onChangeText={(value) => { clearField('city'); patchOnboarding({ city: value }); }} autoCapitalize="words" />
+              <Input label={tx('City')} required value={onboarding.city} error={fieldErrors.city} onChangeText={(value) => { clearField('city'); patchOnboarding({ city: value }); }} autoCapitalize="words" />
             </FieldAnchor>
           </Card>
         </View>
@@ -367,72 +638,110 @@ export default function VendorOnboardingScreen() {
 
       {step === 1 ? (
         <View style={styles.page}>
-          <AddChoices
-            title={tx('Cuisines')}
-            subtitle={tx('Choose every cuisine you cook, or add your own.')}
-            field="cuisines"
-            options={withCustom(lists.cuisines, onboarding.cuisines)}
-            selected={onboarding.cuisines}
-            labelOf={(value) => optionLabel(withCustom(lists.cuisines, onboarding.cuisines), value)}
-            error={fieldErrors.cuisines}
-            placeholder={tx('Your cuisine')}
-            anchors={anchors}
-            onToggle={(value) => { clearField('cuisines'); toggleList('cuisines', value); }}
-            onAdd={(label) => { clearField('cuisines'); addChoice('cuisines', label, lists.cuisines); }}
-          />
-          {onboarding.cuisines.includes('surinamese') ? (
+          <FieldAnchor name="offerings" anchors={anchors}>
             <Card>
-              <SectionTitle title={tx('Surinamese styles')} subtitle={tx('Shown because you selected Surinamese.')} />
-              <FieldAnchor name="cuisine_styles" anchors={anchors}>
-                <Field>
-                  <ChipGroup options={lists.cuisineStyles.map((item) => item.value)} selected={onboarding.cuisineStyles} onToggle={(value) => { clearField('cuisine_styles'); toggleList('cuisineStyles', value); }} labelOf={(value) => optionLabel(lists.cuisineStyles, value)} />
-                </Field>
-                <FieldNote message={fieldErrors.cuisine_styles} />
+              <SectionTitle title={tl('Select what you offer', 'Kies wat je aanbiedt')} required subtitle={tl('Choose an option to see its details.', 'Kies een optie om de details te bekijken.')} />
+              <ChipSingle
+                options={Array.from(offerings.keys())}
+                value={activeOnboardingSection}
+                onChange={(value) => { clearField('offerings'); setActiveOnboardingSection(value); }}
+                labelOf={(value) => offerings.get(value) ?? value}
+              />
+              <FieldAnchor name="custom_cuisines" anchors={anchors}>
+                <FieldNote message={fieldError('custom_cuisines')} />
+              </FieldAnchor>
+              <FieldNote message={fieldErrors.offerings} />
+            </Card>
+          </FieldAnchor>
+
+          {activeOnboardingSection === 'foods_drinks' ? (
+            <>
+              <Card>
+                <SectionTitle title={tl('Cuisine regions', 'Keukenregio’s')} subtitle={tl('Choose every region you cook from.', 'Kies alle regio’s waarvan je keukens aanbiedt.')} />
+                <FieldAnchor name="cuisine_regions" anchors={anchors}>
+                  <ChipGroup
+                    options={lists.cuisineRegions.map((item) => item.value)}
+                    selected={selectedCuisineRegions}
+                    onToggle={toggleCuisineRegion}
+                    labelOf={(value) => optionLabel(lists.cuisineRegions, value)}
+                  />
+                  <FieldNote message={fieldError('cuisine_regions') || fieldErrors.cuisines} />
+                </FieldAnchor>
+              </Card>
+              <FieldAnchor name="cuisines" anchors={anchors}>
+                <View style={styles.optionCards}>
+                  {lists.cuisineRegions.filter((region) => selectedCuisineRegions.includes(region.value)).map((region) => (
+                    <Card key={region.value}>
+                      <SectionTitle title={optionLabel(lists.cuisineRegions, region.value)} subtitle={tl('Choose the cuisines you offer.', 'Kies de keukens die je aanbiedt.')} />
+                      <ChipGroup
+                        options={region.cuisines.map((item) => item.value)}
+                        selected={onboarding.cuisines.filter((code) => region.cuisines.some((item) => item.value === code))}
+                        onToggle={toggleCuisine}
+                        labelOf={(value) => optionLabel(region.cuisines, value)}
+                      />
+                    </Card>
+                  ))}
+                  <FieldNote message={fieldErrors.cuisines} />
+                </View>
+              </FieldAnchor>
+            </>
+          ) : null}
+
+          {activeOnboardingSection === 'drinks' ? (
+            <Card>
+              <SectionTitle title={optionLabel(lists.onboardingSections, 'drinks')} subtitle={tl('Choose the drinks you offer.', 'Kies de dranken die je aanbiedt.')} />
+              <FieldAnchor name="drink_offerings" anchors={anchors}>
+                <ChipGroup options={lists.drinkOfferings.map((item) => item.value)} selected={onboarding.drinkOfferings} onToggle={(value) => toggleOffer('drinkOfferings', 'drink_offerings', value)} labelOf={(value) => optionLabel(lists.drinkOfferings, value)} />
+                <FieldNote message={fieldError('drink_offerings')} />
               </FieldAnchor>
             </Card>
           ) : null}
-          <AddChoices
-            title={tx('What can you offer?')}
-            subtitle={tx('Food, drinks, staff, and anything else you provide.')}
-            field="capabilities"
-            options={withCustom(lists.offeringCategories, onboarding.capabilities)}
-            selected={onboarding.capabilities}
-            labelOf={(value) => optionLabel(withCustom(lists.offeringCategories, onboarding.capabilities), value)}
-            error={fieldErrors.capabilities}
-            placeholder={tx('Your offer')}
-            anchors={anchors}
-            onToggle={(value) => { clearField('capabilities'); toggleList('capabilities', value); }}
-            onAdd={(label) => { clearField('capabilities'); addChoice('capabilities', label, lists.offeringCategories); }}
-          />
-          <AddChoices
-            title={tx('Snacks')}
-            subtitle={tx('Choose the snacks you serve, or add your own.')}
-            field="snacks"
-            options={withCustom(lists.snacks, onboarding.snacks ?? [])}
-            selected={onboarding.snacks ?? []}
-            labelOf={(value) => optionLabel(withCustom(lists.snacks, onboarding.snacks ?? []), value)}
-            error={fieldErrors.snacks}
-            placeholder={tx('Your snack')}
-            anchors={anchors}
-            onToggle={(value) => { clearField('snacks'); toggleList('snacks', value); }}
-            onAdd={(label) => { clearField('snacks'); addChoice('snacks', label, lists.snacks); }}
-          />
+
+          {activeOnboardingSection === 'service' ? (
+            <Card>
+              <SectionTitle title={optionLabel(lists.onboardingSections, 'service')} subtitle={tl('Choose the services you offer.', 'Kies de diensten die je aanbiedt.')} />
+              <FieldAnchor name="service_offerings" anchors={anchors}>
+                <ChipGroup options={lists.serviceOfferings.map((item) => item.value)} selected={onboarding.serviceOfferings} onToggle={(value) => toggleOffer('serviceOfferings', 'service_offerings', value)} labelOf={(value) => optionLabel(lists.serviceOfferings, value)} />
+                <FieldNote message={fieldError('service_offerings')} />
+              </FieldAnchor>
+            </Card>
+          ) : null}
+
+          {activeOnboardingSection === 'rentals' ? (
+            <Card>
+              <SectionTitle title={optionLabel(lists.onboardingSections, 'rentals')} subtitle={tl('Choose the items you rent out.', 'Kies de artikelen die je verhuurt.')} />
+              <FieldAnchor name="rental_items" anchors={anchors}>
+                <ChipGroup options={lists.rentalItems.map((item) => item.value)} selected={onboarding.rentalItems} onToggle={(value) => toggleOffer('rentalItems', 'rental_items', value)} labelOf={(value) => optionLabel(lists.rentalItems, value)} />
+                <FieldNote message={fieldError('rental_items')} />
+              </FieldAnchor>
+            </Card>
+          ) : null}
         </View>
+      ) : null}
+
+      {step === 'dishes' ? (
+        <FieldAnchor name="dish_groups" anchors={anchors}>
+          <View style={styles.page}>
+            {dishTypes.length ? (
+              <VendorDishes types={dishTypes} groups={dishGroups} saving={saving} preview={!API_ENABLED}
+                errors={fieldErrors}
+                scrollRef={scrollRef}
+                onChange={(groups) => { setDishGroups(groups); clearField('dish_groups'); }} />
+            ) : (
+              <Card>
+                <Notice tone="warning" body={tx('Dish types are unavailable. Please try again.')} />
+                <Button label={tx('Try again')} loading={setupQuery.isFetching} onPress={() => void setupQuery.refetch()} />
+              </Card>
+            )}
+          </View>
+        </FieldAnchor>
       ) : null}
 
       {step === 2 ? (
         <View style={styles.page}>
           <Card>
-            <SectionTitle title={tx('How do you fulfil orders?')} subtitle={tx('Turn on every option you offer. Guest limits appear under each one.')} />
+            <SectionTitle title={tx('How do you fulfil orders?')} required subtitle={tx('Choose at least one: delivery, pickup, or on-site service.')} />
             <FieldAnchor name="delivery" anchors={anchors}>
-              <Field>
-                <ChipGroup
-                  options={lists.vendorFulfilments.map((item) => item.value)}
-                  selected={[onboarding.delivery && 'delivery', onboarding.pickup && 'pickup', onboarding.onsite && 'onsite'].filter(Boolean) as string[]}
-                  onToggle={(value) => { clearField(value); patchOnboarding(value === 'delivery' ? { delivery: !onboarding.delivery } : value === 'pickup' ? { pickup: !onboarding.pickup } : { onsite: !onboarding.onsite }); }}
-                  labelOf={(value) => optionLabel(lists.vendorFulfilments, value)}
-                />
-              </Field>
               <FieldNote message={[fieldErrors.delivery, fieldErrors.pickup, fieldErrors.onsite].filter(Boolean).join('\n')} />
             </FieldAnchor>
             <FieldAnchor name="radius_km" anchors={anchors}>
@@ -444,45 +753,75 @@ export default function VendorOnboardingScreen() {
               <FieldNote message={fieldErrors.lead_days} />
             </FieldAnchor>
           </Card>
-          {onboarding.delivery ? (
-            <Card>
-              <SectionTitle title={tx('Delivery')} subtitle={tx('Minimum and maximum guests for delivery.')} />
-              <FieldAnchor name="min_delivery" anchors={anchors}>
-                <Stepper label={tx('Minimum guests')} value={onboarding.minDelivery} onChange={(value) => { clearField('min_delivery'); patchOnboarding({ minDelivery: value }); }} min={1} max={500} />
-                <FieldNote message={fieldErrors.min_delivery} />
-              </FieldAnchor>
-              <FieldAnchor name="max_delivery" anchors={anchors}>
-                <Stepper label={tx('Maximum guests')} value={onboarding.maxDelivery} onChange={(value) => { clearField('max_delivery'); patchOnboarding({ maxDelivery: value }); }} min={1} max={1000} />
-                <FieldNote message={fieldErrors.max_delivery} />
-              </FieldAnchor>
-            </Card>
-          ) : null}
-          {onboarding.pickup ? (
-            <Card>
-              <SectionTitle title={tx('Pickup')} subtitle={tx('Minimum and maximum guests for pickup.')} />
-              <FieldAnchor name="min_pickup" anchors={anchors}>
-                <Stepper label={tx('Minimum guests')} value={onboarding.minPickup} onChange={(value) => { clearField('min_pickup'); patchOnboarding({ minPickup: value }); }} min={1} max={500} />
-                <FieldNote message={fieldErrors.min_pickup} />
-              </FieldAnchor>
-              <FieldAnchor name="max_pickup" anchors={anchors}>
-                <Stepper label={tx('Maximum guests')} value={onboarding.maxPickup} onChange={(value) => { clearField('max_pickup'); patchOnboarding({ maxPickup: value }); }} min={1} max={1000} />
-                <FieldNote message={fieldErrors.max_pickup} />
-              </FieldAnchor>
-            </Card>
-          ) : null}
-          {onboarding.onsite ? (
-            <Card>
-              <SectionTitle title={tx('On-site')} subtitle={tx('Minimum and maximum guests for on-site service.')} />
-              <FieldAnchor name="min_onsite" anchors={anchors}>
-                <Stepper label={tx('Minimum guests')} value={onboarding.minOnsite} onChange={(value) => { clearField('min_onsite'); patchOnboarding({ minOnsite: value }); }} min={1} max={500} />
-                <FieldNote message={fieldErrors.min_onsite} />
-              </FieldAnchor>
-              <FieldAnchor name="max_onsite" anchors={anchors}>
-                <Stepper label={tx('Maximum guests')} value={onboarding.maxOnsite} onChange={(value) => { clearField('max_onsite'); patchOnboarding({ maxOnsite: value }); }} min={1} max={1000} />
-                <FieldNote message={fieldErrors.max_onsite} />
-              </FieldAnchor>
-            </Card>
-          ) : null}
+          <Card>
+            <View style={styles.fulfilmentHeader}>
+              <View style={styles.fulfilmentHeadingText}>
+                <Text style={[styles.fulfilmentQuestion, { fontSize: type.cardTitle }]}>{t({ en: 'Do you deliver the food?', nl: 'Bezorgen jullie het eten?' })}</Text>
+                <Text style={[styles.fulfilmentSubtitle, { fontSize: type.secondary, lineHeight: leading(type.secondary, 5) }]}>{t({ en: 'Minimum and maximum guests for delivery.', nl: 'Minimum- en maximumaantal gasten voor bezorging.' })}</Text>
+              </View>
+              <Switch
+                accessibilityLabel={t({ en: 'Enable food delivery', nl: 'Bezorging inschakelen' })}
+                value={onboarding.delivery}
+                onValueChange={(value) => { clearField('delivery'); patchOnboarding({ delivery: value }); }}
+                trackColor={{ false: palette.line, true: palette.mintDark }}
+                thumbColor={palette.surface}
+              />
+            </View>
+            <FieldAnchor name="min_delivery" anchors={anchors}>
+              <Stepper label={t({ en: 'Minimum guests', nl: 'Minimum aantal gasten' })} value={onboarding.minDelivery} onChange={(value) => { clearField('min_delivery'); patchOnboarding({ minDelivery: value }); }} min={1} max={500} />
+              <FieldNote message={fieldErrors.min_delivery} />
+            </FieldAnchor>
+            <FieldAnchor name="max_delivery" anchors={anchors}>
+              <Stepper label={t({ en: 'Maximum guests', nl: 'Maximum aantal gasten' })} value={onboarding.maxDelivery} onChange={(value) => { clearField('max_delivery'); patchOnboarding({ maxDelivery: value }); }} min={1} max={1000} />
+              <FieldNote message={fieldErrors.max_delivery} />
+            </FieldAnchor>
+          </Card>
+          <Card>
+            <View style={styles.fulfilmentHeader}>
+              <View style={styles.fulfilmentHeadingText}>
+                <Text style={[styles.fulfilmentQuestion, { fontSize: type.cardTitle }]}>{t({ en: 'Can customers pick up the food?', nl: 'Kunnen klanten het eten ophalen?' })}</Text>
+                <Text style={[styles.fulfilmentSubtitle, { fontSize: type.secondary, lineHeight: leading(type.secondary, 5) }]}>{t({ en: 'Minimum and maximum guests for pickup.', nl: 'Minimum- en maximumaantal gasten voor afhalen.' })}</Text>
+              </View>
+              <Switch
+                accessibilityLabel={t({ en: 'Enable customer pickup', nl: 'Afhalen door klanten inschakelen' })}
+                value={onboarding.pickup}
+                onValueChange={(value) => { clearField('pickup'); patchOnboarding({ pickup: value }); }}
+                trackColor={{ false: palette.line, true: palette.mintDark }}
+                thumbColor={palette.surface}
+              />
+            </View>
+            <FieldAnchor name="min_pickup" anchors={anchors}>
+              <Stepper label={t({ en: 'Minimum guests', nl: 'Minimum aantal gasten' })} value={onboarding.minPickup} onChange={(value) => { clearField('min_pickup'); patchOnboarding({ minPickup: value }); }} min={1} max={500} />
+              <FieldNote message={fieldErrors.min_pickup} />
+            </FieldAnchor>
+            <FieldAnchor name="max_pickup" anchors={anchors}>
+              <Stepper label={t({ en: 'Maximum guests', nl: 'Maximum aantal gasten' })} value={onboarding.maxPickup} onChange={(value) => { clearField('max_pickup'); patchOnboarding({ maxPickup: value }); }} min={1} max={1000} />
+              <FieldNote message={fieldErrors.max_pickup} />
+            </FieldAnchor>
+          </Card>
+          <Card>
+            <View style={styles.fulfilmentHeader}>
+              <View style={styles.fulfilmentHeadingText}>
+                <Text style={[styles.fulfilmentQuestion, { fontSize: type.cardTitle }]}>{t({ en: 'Do you serve food at the venue?', nl: 'Serveren jullie het eten op locatie?' })}</Text>
+                <Text style={[styles.fulfilmentSubtitle, { fontSize: type.secondary, lineHeight: leading(type.secondary, 5) }]}>{t({ en: 'Minimum and maximum guests for on-site service.', nl: 'Minimum- en maximumaantal gasten voor service op locatie.' })}</Text>
+              </View>
+              <Switch
+                accessibilityLabel={t({ en: 'Enable on-site service', nl: 'Service op locatie inschakelen' })}
+                value={onboarding.onsite}
+                onValueChange={(value) => { clearField('onsite'); patchOnboarding({ onsite: value }); }}
+                trackColor={{ false: palette.line, true: palette.mintDark }}
+                thumbColor={palette.surface}
+              />
+            </View>
+            <FieldAnchor name="min_onsite" anchors={anchors}>
+              <Stepper label={t({ en: 'Minimum guests', nl: 'Minimum aantal gasten' })} value={onboarding.minOnsite} onChange={(value) => { clearField('min_onsite'); patchOnboarding({ minOnsite: value }); }} min={1} max={500} />
+              <FieldNote message={fieldErrors.min_onsite} />
+            </FieldAnchor>
+            <FieldAnchor name="max_onsite" anchors={anchors}>
+              <Stepper label={t({ en: 'Maximum guests', nl: 'Maximum aantal gasten' })} value={onboarding.maxOnsite} onChange={(value) => { clearField('max_onsite'); patchOnboarding({ maxOnsite: value }); }} min={1} max={1000} />
+              <FieldNote message={fieldErrors.max_onsite} />
+            </FieldAnchor>
+          </Card>
         </View>
       ) : null}
 
@@ -491,19 +830,29 @@ export default function VendorOnboardingScreen() {
           <Card>
             <SectionTitle title={tx('Public profile')} subtitle={tx('Customers read this before they send a request.')} />
             <FieldAnchor name="description" anchors={anchors}>
-              <Input label={tx('Profile description')} value={onboarding.description} error={fieldErrors.description} onChangeText={(value) => { clearField('description'); patchOnboarding({ description: value }); }} multiline hint={fieldErrors.description ? undefined : tx('At least 20 characters.')} />
+              <Input label={tx('Profile description')} required value={onboarding.description} error={fieldErrors.description} onChangeText={(value) => { clearField('description'); patchOnboarding({ description: value }); }} multiline hint={fieldErrors.description ? undefined : tx('At least 20 characters.')} />
             </FieldAnchor>
             <FieldAnchor name="from_price" anchors={anchors}>
-              <Input label={tx('Starting price per guest (€ incl. VAT) — optional')} value={onboarding.fromPrice} error={fieldErrors.from_price} onChangeText={(value) => { clearField('from_price'); patchOnboarding({ fromPrice: value }); }} keyboardType="numeric" />
+              <Input label={tx('Starting price per guest (€ incl. VAT)')} optionalLabel={t({ en: 'Optional', nl: 'Optioneel' })} value={onboarding.fromPrice} error={fieldErrors.from_price} onChangeText={(value) => { clearField('from_price'); patchOnboarding({ fromPrice: value }); }} keyboardType="numeric" />
             </FieldAnchor>
           </Card>
           <Card>
-            <SectionTitle title={tx('Full plan · 6 months free')} subtitle={tx('Starts after approval. No billing details now.')} />
-            <Text style={[styles.paragraph, { fontSize: type.secondary, lineHeight: leading(type.secondary, 7) }]}>{tx('After the free period you choose a paid plan or Free. Without an active plan, new leads stop.')}</Text>
-            <FieldAnchor name="trial_consent" anchors={anchors}>
-              <CheckRow checked={onboarding.trialConsent} onPress={() => { clearField('trial_consent'); patchOnboarding({ trialConsent: !onboarding.trialConsent }); }} label={tx('I understand the free period and the plan choice after.')} />
-              <FieldNote message={fieldErrors.trial_consent} />
-            </FieldAnchor>
+            <SectionTitle title={tx('Subscription plans')} subtitle={tx('Free is selected for now. Gold and Platinum are shown for information only.')} />
+            {onboardingPlans.map((plan) => (
+              <View key={plan.code} style={[styles.planCard, plan.code === 'free' ? styles.defaultPlanCard : styles.readOnlyPlanCard]}>
+                <View style={styles.planHeading}>
+                  <View style={styles.planNameRow}>
+                    <Text style={[styles.planName, plan.code !== 'free' && styles.readOnlyPlanText, { fontSize: type.cardTitle }]}>{plan.name}</Text>
+                  </View>
+                  <Text style={[styles.planBadge, { fontSize: type.micro }, plan.code === 'free' ? styles.defaultPlanBadge : styles.readOnlyPlanBadge]}>
+                    {plan.code === 'free' ? tx('Selected for now') : tx('Read only')}
+                  </Text>
+                </View>
+                {plan.price ? <Text style={[styles.planPrice, plan.code !== 'free' && styles.readOnlyPlanText, { fontSize: type.secondary }]}>{plan.price}</Text> : null}
+                {plan.summary ? <Text style={[styles.paragraph, plan.code !== 'free' && styles.readOnlyPlanText, { fontSize: type.secondary }]}>{plan.summary}</Text> : null}
+                {plan.features.map((feature, index) => <Text key={`${plan.code}-${index}`} style={[styles.planFeature, plan.code !== 'free' && styles.readOnlyPlanText, { fontSize: type.small }]}>• {feature}</Text>)}
+              </View>
+            ))}
           </Card>
         </View>
       ) : null}
@@ -512,87 +861,90 @@ export default function VendorOnboardingScreen() {
         <View style={styles.page}>
           <Card>
             <SectionTitle title={tx('Summary')} subtitle={tx('Go back if something needs a change.')} />
-            <Row label={tx('Full name')} value={onboarding.name || '—'} />
+            <Row label={tx('Full name')} value={fullName || '—'} />
             <Row label={tx('Profile name')} value={onboarding.profileName || '—'} />
             <Row label={tx('Business name')} value={onboarding.company || '—'} />
             <Row label={tx('City')} value={onboarding.city || '—'} />
             <Row label={tx('Service area')} value={`${onboarding.radius} km`} />
-            <Row label={tx('Cuisines')} value={String(onboarding.cuisines.length)} />
-            <Row label={tx('Offerings')} value={String(onboarding.capabilities.length)} />
+            <Row label={tx('Cuisines')} value={String(onboarding.cuisines.length + onboarding.customCuisines.length)} />
+            {withDishes && <Row label={tx('Dishes & Drinks')} value={String(dishGroups.reduce((total, group) => total + enabledItems(group).length, 0))} />}
+            <Row label={tx('Offerings')} value={String(onboarding.drinkOfferings.length + onboarding.serviceOfferings.length + onboarding.rentalItems.length)} />
             <Row label={tx('Fulfilment')} value={[onboarding.delivery && tx('Delivery'), onboarding.pickup && tx('Pickup'), onboarding.onsite && tx('On-site')].filter(Boolean).join(', ') || '—'} />
             <Row label={tx('Starting price')} value={onboarding.fromPrice ? `€ ${onboarding.fromPrice}` : '—'} />
           </Card>
+          <Card>
+            <SectionTitle title={tx('Full plan · 6 months free')} subtitle={tx('Starts after approval. No billing details now.')} />
+            <Text style={[styles.paragraph, { fontSize: type.secondary, lineHeight: leading(type.secondary, 7) }]}>{tx('After the free period you choose a paid plan or Free. Without an active plan, new leads stop.')}</Text>
+            <FieldAnchor name="trial_consent" anchors={anchors}>
+              <CheckRow required checked={onboarding.trialConsent} onPress={() => { clearField('trial_consent'); patchOnboarding({ trialConsent: !onboarding.trialConsent }); }} label={tx('I understand the free period and the plan choice after.')} />
+              <FieldNote message={fieldErrors.trial_consent} />
+            </FieldAnchor>
+          </Card>
           <FieldAnchor name="terms" anchors={anchors}>
-            <CheckRow checked={onboarding.terms} onPress={() => { clearField('terms'); patchOnboarding({ terms: !onboarding.terms }); }} label={tx('I confirm my details are accurate and accept the terms.')} />
+            <CheckRow
+              required
+              checked={onboarding.terms}
+              onPress={() => { clearField('terms'); patchOnboarding({ terms: !onboarding.terms }); }}
+              label={t({ en: 'I confirm my details are accurate and accept the ', nl: 'Ik bevestig dat mijn gegevens kloppen en accepteer de ' })}
+              linkLabel={t({ en: 'terms', nl: 'voorwaarden' })}
+              onLinkPress={openTerms}
+            />
             <FieldNote message={fieldErrors.terms} />
           </FieldAnchor>
         </View>
       ) : null}
+      <Modal
+        visible={cuisineModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => { Keyboard.dismiss(); setCuisineModalOpen(false); }}>
+        <KeyboardAvoidingView style={styles.modalKeyboard} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <View style={styles.modalBackdrop}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={tx('Close')}
+            onPress={() => { Keyboard.dismiss(); setCuisineModalOpen(false); }}
+            style={styles.modalBackdropPress}
+          />
+          <ScrollView
+            style={styles.modalScroll}
+            contentContainerStyle={styles.modalScrollContent}
+            keyboardShouldPersistTaps="always"
+            showsVerticalScrollIndicator={false}>
+            <Card style={styles.customCuisineModal}>
+              <SectionTitle title={tx('Add a cuisine')} subtitle={tx('Enter a cuisine name to add it to your food list.')} />
+              <Input
+                label={tx('Cuisine name')}
+                required
+                value={customCuisineName}
+                onChangeText={(value) => { setCustomCuisineName(value); setCustomCuisineError(''); }}
+                placeholder={tx('e.g. Indonesian')}
+                hint={tx('Maximum 80 characters.')}
+                autoCapitalize="words"
+                error={customCuisineError}
+              />
+              <View style={styles.modalActions}>
+                <Button label={tx('Cancel')} variant="secondary" onPress={() => { Keyboard.dismiss(); setCuisineModalOpen(false); }} style={styles.modalAction} />
+                <Button label={tx('Add cuisine')} onPress={() => { Keyboard.dismiss(); addCustomCuisine(); }} disabled={!customCuisineName.trim()} style={styles.modalAction} />
+              </View>
+            </Card>
+          </ScrollView>
+        </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </Screen>
   );
 }
 
-function AddChoices({
-  title,
-  subtitle,
-  field,
-  options,
-  selected,
-  labelOf: labelFor,
-  error,
-  placeholder,
-  anchors,
-  onToggle,
-  onAdd,
-}: {
-  title: string;
-  subtitle: string;
-  field: string;
-  options: AppChoice[];
-  selected: string[];
-  labelOf: (value: string) => string;
-  error?: string;
-  placeholder: string;
-  anchors: MutableRefObject<Record<string, View | null>>;
-  onToggle: (value: string) => void;
-  onAdd: (label: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState('');
-  const add = () => {
-    onAdd(draft);
-    setDraft('');
-    setOpen(false);
-  };
-  return (
-    <Card>
-      <View style={styles.choiceHead}>
-        <View style={styles.choiceCopy}>
-          <SectionTitle title={title} subtitle={subtitle} />
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Add ${title}`} onPress={() => setOpen((current) => !current)} style={styles.addButton}>
-          <Icon name="plus" color={palette.white} size={18} />
-        </Pressable>
-      </View>
-      {open ? <Input label={placeholder} value={draft} onChangeText={setDraft} autoCapitalize="words" rightAction={{ label: 'Add', onPress: add }} /> : null}
-      <FieldAnchor name={field} anchors={anchors}>
-        <Field>
-          <ChipGroup options={options.map((item) => item.value)} selected={selected} onToggle={onToggle} labelOf={labelFor} />
-        </Field>
-        <FieldNote message={error} />
-      </FieldAnchor>
-    </Card>
-  );
-}
-
-function FieldAnchor({ name, anchors, children }: { name: string; anchors: MutableRefObject<Record<string, View | null>>; children: ReactNode }) {
-  return <View ref={(node) => { anchors.current[name] = node; }} collapsable={false}>{children}</View>;
+function FieldAnchor({ name, anchors, children, style }: { name: string; anchors: MutableRefObject<Record<string, View | null>>; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View ref={(node) => { anchors.current[name] = node; }} collapsable={false} style={style}>{children}</View>;
 }
 
 function FieldNote({ message }: { message?: string }) {
+  const { t } = useApp();
   const type = useType();
   if (!message) return null;
-  return <Text style={[styles.fieldError, { fontSize: type.helper, lineHeight: leading(type.helper, 4) }]}>{message}</Text>;
+  return <Text style={[styles.fieldError, { fontSize: type.helper, lineHeight: leading(type.helper, 4) }]}>{t(message)}</Text>;
 }
 
 function Row({ label, value, error }: { label: string; value: string; error?: string }) {
@@ -608,32 +960,86 @@ function Row({ label, value, error }: { label: string; value: string; error?: st
   );
 }
 
-function CheckRow({ checked, onPress, label }: { checked: boolean; onPress: () => void; label: string }) {
+function CheckRow({ checked, onPress, label, required = false, linkLabel, onLinkPress }: { checked: boolean; onPress: () => void; label: string; required?: boolean; linkLabel?: string; onLinkPress?: () => void }) {
   const type = useType();
+  const checkbox = <View style={[styles.checkbox, checked && styles.checkboxOn]}>{checked ? <Text style={[styles.checkmark, { fontSize: type.body, lineHeight: leading(type.body, 3) }]}>✓</Text> : null}</View>;
+  const labelText = linkLabel ? (
+    <View style={styles.termsCopy}>
+      <Text style={[styles.termsCopyText, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>{label}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={linkLabel} hitSlop={8} onPress={onLinkPress}>
+        <Text style={[styles.termsLink, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>{linkLabel}</Text>
+      </Pressable>
+      {required ? <Text style={[styles.requiredMark, { fontSize: type.secondary }]}> *</Text> : null}
+    </View>
+  ) : (
+    <Text style={[styles.checkText, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>
+      {label}
+      {required ? <Text style={styles.requiredMark}> *</Text> : null}
+    </Text>
+  );
+  if (!linkLabel) {
+    return (
+      <Pressable accessibilityRole="checkbox" accessibilityLabel={label.trim()} accessibilityState={{ checked }} onPress={onPress} style={styles.checkRow}>
+        {checkbox}
+        {labelText}
+      </Pressable>
+    );
+  }
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={onPress} style={styles.checkRow}>
-      <View style={[styles.checkbox, checked && styles.checkboxOn]}>{checked ? <Text style={[styles.checkmark, { fontSize: type.body, lineHeight: leading(type.body, 3) }]}>✓</Text> : null}</View>
-      <Text style={[styles.checkText, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>{label}</Text>
-    </Pressable>
+    <View style={styles.checkRow}>
+      <Pressable accessibilityRole="checkbox" accessibilityLabel={label.trim()} accessibilityState={{ checked }} onPress={onPress} style={styles.checkboxTouch}>
+        {checkbox}
+      </Pressable>
+      {labelText}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   page: { gap: 16 },
-  choiceHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  choiceCopy: { flex: 1 },
-  addButton: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accentDark, marginTop: 2 },
+  addressField: { zIndex: 10, elevation: 10 },
+  fulfilmentHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  fulfilmentHeadingText: { flex: 1, gap: 4 },
+  fulfilmentQuestion: { color: palette.ink, fontWeight: '700' },
+  fulfilmentSubtitle: { color: palette.muted },
+  optionCards: { gap: 16 },
+  cuisineAddButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#0D9F84', alignItems: 'center', justifyContent: 'center' },
+  modalKeyboard: { flex: 1 },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(20, 18, 35, 0.48)' },
+  modalBackdropPress: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  modalScroll: { flex: 1 },
+  modalScrollContent: { flexGrow: 1, justifyContent: 'center', padding: 24 },
+  customCuisineModal: { width: '100%', maxWidth: 420, gap: 16 },
+  modalActions: { flexDirection: 'row', gap: 10 },
+  modalAction: { flex: 1 },
+  planCard: { gap: 6, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface },
+  defaultPlanCard: { borderColor: palette.accent, backgroundColor: palette.accentSoft },
+  readOnlyPlanCard: { backgroundColor: palette.bg },
+  planHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  planNameRow: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
+  planName: { color: palette.ink, fontWeight: '800' },
+  readOnlyPlanText: { color: palette.muted },
+  planBadge: { fontWeight: '800', overflow: 'hidden', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },
+  defaultPlanBadge: { color: palette.accentDark, backgroundColor: palette.surface },
+  readOnlyPlanBadge: { color: palette.muted, backgroundColor: palette.well },
+  planPrice: { color: palette.accentDark, fontWeight: '700' },
+  planFeature: { color: palette.inkSecondary },
   footerRow: { flexDirection: 'row', gap: 10 },
   footerBtn: { flex: 1 },
   paragraph: { color: palette.ink },
+  requiredMark: { color: palette.danger, fontWeight: '800' },
   fieldError: { color: palette.danger, fontWeight: '600' },
   rowWrap: { gap: 4 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 6 },
   rowLabel: { flex: 1, color: palette.muted },
   rowValue: { flex: 1, fontWeight: '700', color: palette.ink, textAlign: 'right' },
   checkRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingVertical: 4 },
+  checkboxTouch: { paddingTop: 1 },
   checkbox: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: palette.line, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surface },
   checkboxOn: { backgroundColor: palette.accent, borderColor: palette.accent },
   checkmark: { color: '#fff', fontWeight: '800' },
   checkText: { flex: 1, color: palette.ink },
+  termsCopy: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline' },
+  termsCopyText: { color: palette.ink },
+  termsLink: { color: palette.info, textDecorationLine: 'underline', fontWeight: '700' },
 });

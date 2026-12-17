@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { useRef } from 'react';
@@ -9,6 +10,7 @@ import { useType } from '@/hooks/use-type';
 const SPLASH_MS = 600;
 
 export function BrandSplash({ onReady, onFinish }: { onReady: () => void; onFinish: () => void }) {
+  const ui = useUiText();
   const insets = useSafeAreaInsets();
   const type = useType();
   const started = useRef(false);
@@ -30,7 +32,7 @@ export function BrandSplash({ onReady, onFinish }: { onReady: () => void; onFini
         <Text style={[styles.brand, { fontSize: type.pageTitle, lineHeight: type.pageTitle + 6 }]}>ServioSpot</Text>
       </View>
       <Text style={[styles.tagline, { fontSize: type.secondary, lineHeight: type.secondary + 6, marginBottom: Math.max(insets.bottom, 12) + 24 }]}>
-        Find. Compare. Connect.
+        {ui('Find. Compare. Connect.')}
       </Text>
     </View>
   );
@@ -38,8 +40,8 @@ export function BrandSplash({ onReady, onFinish }: { onReady: () => void; onFini
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#7C5BFF', justifyContent: 'flex-end' },
-  tint: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(124, 91, 255, 0.68)' },
-  center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
+  tint: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(124, 91, 255, 0.68)' },
+  center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
   logo: { width: 168, height: 168 },
   brand: { marginTop: 4, color: '#FFFFFF', fontWeight: '700', textAlign: 'center' },
   tagline: { color: '#FFFFFF', fontWeight: '600', textAlign: 'center' },

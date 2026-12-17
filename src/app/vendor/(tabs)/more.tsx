@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -15,6 +16,7 @@ import {
     useGetSubscriptionQuery,
     useGetTemplatesQuery,
     useGetVendorOfferingsQuery,
+    useGetVendorOnboardingQuery,
     useGetVendorProfileQuery,
     useGetVendorReviewsQuery,
     useSaveCalendarMutation,
@@ -37,7 +39,6 @@ import { Input } from '@/flow2/components/Input';
 import { Notice } from '@/flow2/components/Notice';
 import { ProfileSettings } from '@/flow2/components/ProfileSettings';
 import { Screen } from '@/flow2/components/Screen';
-import { SectionTitle } from '@/flow2/components/SectionTitle';
 import { palette, shadowSoft } from '@/flow2/constants/theme';
 import { useAppOptions } from '@/flow2/data/appOptions';
 import { useApp as useFlow2 } from '@/flow2/state/app';
@@ -48,15 +49,17 @@ import { router } from 'expo-router';
 import { useType } from '@/hooks/use-type';
 
 export default function VendorMoreTab() {
+  const ui = useUiText();
   const { onboarding, t } = useFlow2();
   const appOptions = useAppOptions();
   const tx = (en: string) => t({ en, nl: en });
   const { signOut, deleteAccount, session, restored } = useSession();
   const type = useType();
-  const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider';
+  const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
 
   // Reload saved vendor profile fields when this tab opens again.
   const vendorProfileQuery = useGetVendorProfileQuery(undefined, { skip: !enabled });
+  const vendorOnboardingQuery = useGetVendorOnboardingQuery(undefined, { skip: !enabled });
   const prefsQuery = useGetPreferencesQuery(undefined, { skip: !enabled });
   const calendarQuery = useGetCalendarQuery(undefined, { skip: !enabled });
   const templatesQuery = useGetTemplatesQuery(undefined, { skip: !enabled });
@@ -81,12 +84,12 @@ export default function VendorMoreTab() {
   const [kvk, setKvk] = useState('');
   const [vat, setVat] = useState('');
   const [legalName, setLegalName] = useState(onboarding.company || '');
-  const [servicesText, setServicesText] = useState('food, drinks, staff');
+  const [servicesText, setServicesText] = useState(ui('food, drinks, staff'));
   const [radiusKm, setRadiusKm] = useState(String(onboarding.radius || 25));
   const [calendarDate, setCalendarDate] = useState(new Date().toISOString().slice(0, 10));
   const [paidPlan, setPaidPlan] = useState<string | null>(() => currentMollieSuccess());
-  const [templateName, setTemplateName] = useState('Standard quote');
-  const [templateMessage, setTemplateMessage] = useState('Happy to quote for your event.');
+  const [templateName, setTemplateName] = useState(ui('Standard quote'));
+  const [templateMessage, setTemplateMessage] = useState(ui('Happy to quote for your event.'));
   const [reviewReply, setReviewReply] = useState('');
   const [stepFeedback, setStepFeedback] = useState<{ id: string; tone: 'success' | 'error'; message: string } | null>(null);
   const [openStep, setOpenStep] = useState('verification');
@@ -94,6 +97,8 @@ export default function VendorMoreTab() {
   const stepOffsets = useRef<Record<string, number>>({});
   const scrollTarget = useRef<string | null>(null);
 
+  // This effect hydrates local editor state from asynchronously fetched profile data.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     const profile = recordOf(vendorProfileQuery.data, 'profile', 'vendor', 'provider');
     if (profile) {
@@ -119,6 +124,7 @@ export default function VendorMoreTab() {
       setServicesText(categories.join(', '));
     }
   }, [prefsQuery.data, vendorProfileQuery.data]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const planCode = subscriptionPlan(subscriptionQuery.data) || subscriptionPlan(session.planId) || 'free';
   const plansPayload = plansQuery.data && !Array.isArray(plansQuery.data) ? plansQuery.data : null;
@@ -138,6 +144,30 @@ export default function VendorMoreTab() {
     .filter((code): code is PlanName => code === 'free' || code === 'gold' || code === 'platinum');
   const firstOpenReview = reviewRows.find((row) => !textOf(row, 'vendor_response', 'response'));
   const profileRecord = recordOf(vendorProfileQuery.data, 'profile', 'vendor', 'provider');
+  const savedOnboarding = recordOf(vendorOnboardingQuery.data, 'onboarding', 'vendor_onboarding') ?? vendorOnboardingQuery.data;
+  const selectedValues = (key: string, fallback: string[]) => {
+    const value = savedOnboarding && typeof savedOnboarding === 'object' && !Array.isArray(savedOnboarding)
+      ? (savedOnboarding as Record<string, unknown>)[key]
+      : undefined;
+    return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && !!item.trim()) : fallback;
+  };
+  const profileSelectionCount = selectedValues('cuisines', onboarding.cuisines).length
+    + selectedValues('drink_offerings', onboarding.drinkOfferings).length
+    + selectedValues('service_offerings', onboarding.serviceOfferings).length
+    + selectedValues('rental_items', onboarding.rentalItems).length;
+  const savedFulfilment = (key: 'delivery' | 'pickup' | 'onsite', fallback: boolean) => {
+    const value = savedOnboarding && typeof savedOnboarding === 'object' && !Array.isArray(savedOnboarding)
+      ? (savedOnboarding as Record<string, unknown>)[key]
+      : undefined;
+    if (value === true || value === 1 || value === '1') return true;
+    if (value === false || value === 0 || value === '0') return false;
+    return fallback;
+  };
+  const fulfilmentSummary = [
+    savedFulfilment('delivery', onboarding.delivery) && tx('Delivery'),
+    savedFulfilment('pickup', onboarding.pickup) && tx('Pickup'),
+    savedFulfilment('onsite', onboarding.onsite) && tx('On-site'),
+  ].filter(Boolean).join(', ') || tx('Not set');
   const savedLegalName = textOf(profileRecord, 'legal_name', 'registered_name', 'company_legal_name') || onboarding.company;
   const savedKvk = textOf(profileRecord, 'kvk_number', 'kvk') || onboarding.kvk;
   const profileCategories = Array.isArray(profileRecord?.categories) ? profileRecord.categories.map(String).filter(Boolean) : [];
@@ -163,7 +193,7 @@ export default function VendorMoreTab() {
   const completion = Math.round((completedSteps / setupSteps.length) * 100);
   const nextStep = setupSteps.find((step) => !step.done);
   const businessType = onboarding.type === 'business' ? (onboarding.company || tx('Business')) : tx('Independent caterer');
-  const verificationLabel = onboarding.status === 'approved' ? tx('Approved') : onboarding.status ? onboarding.status : tx('Incomplete');
+  const verificationLabel = onboarding.status === 'approved' ? tx('Approved') : onboarding.status ? tx(onboarding.status[0].toUpperCase() + onboarding.status.slice(1)) : tx('Incomplete');
 
   useEffect(() => subscribeMollieSuccess(() => setPaidPlan(currentMollieSuccess())), []);
 
@@ -187,6 +217,7 @@ export default function VendorMoreTab() {
   };
 
   const run = async (id: string, action: () => Promise<unknown>, success: string) => {
+    if (!enabled) return;
     setStepFeedback(null);
     try {
       await action();
@@ -194,7 +225,7 @@ export default function VendorMoreTab() {
     } catch (cause) {
       const message = cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' && cause.message.trim()
         ? cause.message
-        : 'Could not save. Try again.';
+        : ui('Could not save. Try again.');
       setStepFeedback({ id, tone: 'error', message });
       setOpenStep(id);
     }
@@ -203,60 +234,51 @@ export default function VendorMoreTab() {
   const stepNotice = (id: string) => stepFeedback?.id === id ? <Notice tone={stepFeedback.tone} body={stepFeedback.message} /> : null;
 
   return (
-    <Screen canvas={palette.bg} scrollRef={scrollRef} header={<Header title={tx('Business Profile')} subtitle={tx('This is how customers see your business.')} right={(
-      <Pressable accessibilityRole="button" accessibilityLabel={tx('Edit profile')} onPress={() => router.push('/vendor/profile-edit' as any)} style={styles.editButton}>
-        <Icon name="edit" color={palette.accentDark} size={18} />
-        <Text style={[styles.editLabel, { fontSize: type.small }]}>{tx('Edit')}</Text>
-      </Pressable>
-    )} />}>
+    <Screen canvas="#FAFAFC" style={styles.canvas} scrollRef={scrollRef} header={<Header title={tx('Business profile')} />}>
       <RoleSwitch />
-      <Card style={styles.identity}>
+      <View style={styles.identity}>
         <View style={styles.avatar}>
-          {onboarding.profileImageUri ? (
-            <Image source={{ uri: onboarding.profileImageUri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel="Business logo" />
-          ) : (
-            <Icon name="food" color={palette.accent} size={26} />
-          )}
+          {onboarding.profileImageUri ? <Image source={{ uri: onboarding.profileImageUri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={ui('Business logo')} /> : <Icon name="food" color={palette.accentDark} size={24} />}
         </View>
         <View style={styles.identityCopy}>
-          <Text style={[styles.name, { fontSize: type.cardTitle }]} numberOfLines={2}>{onboarding.profileName || tx('Your business name')}</Text>
+          <Text style={[styles.name, { fontSize: type.secondary }]} numberOfLines={1}>{onboarding.profileName || tx('Your business name')}</Text>
           <Text style={[styles.meta, { fontSize: type.small }]} numberOfLines={1}>{businessType}</Text>
-          <View style={styles.locationRow}>
-            <Icon name="pin" color={palette.accent} size={14} />
-            <Text style={[styles.meta, { fontSize: type.small }]} numberOfLines={1}>{onboarding.city || tx('Location not set')}</Text>
-          </View>
+          <View style={styles.locationRow}><Icon name="pin" color={palette.muted} size={13} /><Text style={[styles.meta, { fontSize: type.small }]} numberOfLines={1}>{onboarding.city || tx('Location not set')}</Text></View>
         </View>
-      </Card>
-
-      <Card style={styles.completion}>
-        <View style={styles.completionTop}>
-          <View style={styles.identityCopy}>
-            <Text style={[styles.completionTitle, { fontSize: type.cardTitle }]}>{tx('Profile completion')}</Text>
-            <Text style={[styles.meta, { fontSize: type.small, lineHeight: type.small + 5 }]}>
-              {completion === 100 ? tx('Your profile is ready for customers.') : tx('Complete your profile to build customer trust.')}
-            </Text>
-          </View>
-          <Text style={[styles.percent, { fontSize: type.screenTitle }]}>{completion}%</Text>
-        </View>
-        <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: completion }}>
-          <View style={[styles.trackFill, { width: `${completion}%` }]} />
-        </View>
-        <Text style={[styles.meta, { fontSize: type.small }]}>{completedSteps} {tx('of')} {setupSteps.length} {tx('steps complete')}</Text>
-        {nextStep ? <Button label={tx('Complete profile')} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: nextStep.id } } as never)} /> : null}
-      </Card>
-
-      <SectionTitle title={tx('Business overview')} subtitle={tx('The facts customers and you rely on.')} />
-      <View style={styles.overview}>
-        <OverviewTile icon="verified" label={tx('Verification')} value={verificationLabel} />
-        <OverviewTile icon="box" label={tx('Packages')} value={String(packageCount)} onPress={() => router.push('/vendor/(tabs)/packages' as any)} />
-        <OverviewTile icon="pin" label={tx('Service area')} value={onboarding.city ? `${onboarding.city}${savedRadius ? ` · ${savedRadius} km` : ''}` : tx('Not set')} />
-        <OverviewTile icon="calendar" label={tx('Availability')} value={calendarDays.length ? `${calendarDays.length} ${tx('dates')}` : tx('Not set')} />
-        <OverviewTile icon="card" label={tx('Plan')} value={`${planCode}${invoiceCount ? ` · ${invoiceCount} ${tx('invoices')}` : ''}`} arrow onPress={() => router.push('/vendor/invoices' as any)} />
-        <OverviewTile icon="chart" label={tx('Performance')} value={`${profileViews} ${tx('views')} · ${leadsReceived} ${tx('requests')} · ${proposalsSubmitted} ${tx('proposals')}`} />
+        <View style={[styles.verificationBadge, verificationDone && styles.verifiedBadge]}><Icon name={verificationDone ? 'verified' : 'info'} color={verificationDone ? palette.mintDark : palette.muted} size={14} /><Text style={[styles.verificationText, { fontSize: type.micro }, verificationDone && styles.verifiedText]} numberOfLines={1}>{verificationLabel}</Text></View>
+        <Pressable accessibilityRole="button" accessibilityLabel={tx('Edit profile')} onPress={() => router.push('/vendor/profile-edit' as never)} style={styles.editButton}><Icon name="edit" color={palette.accentDark} size={17} /></Pressable>
       </View>
 
+      {nextStep ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: nextStep.id } } as never)} style={styles.completion}>
+          <View style={styles.completionLine}><Text style={[styles.completionTitle, { fontSize: type.small }]}>{tx('Profile completion')}</Text><Text style={[styles.percent, { fontSize: type.small }]}>{completion}%</Text></View>
+          <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: completion }}><View style={[styles.trackFill, { width: `${completion}%` }]} /></View>
+          <View style={styles.completionLine}><Text style={[styles.meta, { fontSize: type.micro }]}>{completedSteps} {tx('of')} {setupSteps.length} {tx('steps complete')}</Text><Text style={[styles.completionAction, { fontSize: type.micro }]}>{tx('Continue')} ›</Text></View>
+        </Pressable>
+      ) : null}
 
-      <SectionTitle title={tx('Account settings')} subtitle={tx('Language, notifications, and your login.')} />
+      <View style={styles.section}>
+        <Text style={[styles.sectionTitle, { fontSize: type.caption }]}>{tx('Business management')}</Text>
+        <View style={styles.management}>
+          <ManagementRow icon="verified" title={tx('Verification')} value={verificationLabel} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'verification' } } as never)} />
+          <ManagementRow icon="box" title={tx('Packages')} value={String(packageCount)} onPress={() => router.push('/vendor/(tabs)/packages' as never)} />
+          <ManagementRow icon="food" title={tx('Cuisine & offerings')} value={`${profileSelectionCount} ${tx('selected')}`} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services' } } as never)} />
+          <ManagementRow icon="check" title={tx('Delivery options')} value={fulfilmentSummary} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services' } } as never)} />
+          <ManagementRow icon="pin" title={tx('Service area')} value={onboarding.city ? `${onboarding.city}${savedRadius ? ` · ${savedRadius} km` : ''}` : tx('Not set')} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services' } } as never)} />
+          <ManagementRow icon="calendar" title={tx('Availability')} value={calendarDays.length ? `${calendarDays.length} ${tx('dates')}` : tx('Not set')} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'availability' } } as never)} />
+          <ManagementRow icon="card" title={tx('Subscription plan')} value={`${planCode === 'free' ? tx('Free') : planCode}${invoiceCount ? ` · ${invoiceCount} ${tx('invoices')}` : ''}`} onPress={() => router.push('/vendor/invoices' as never)} last />
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <Text style={[styles.sectionTitle, { fontSize: type.caption }]}>{tx('Performance')}</Text>
+        <View style={styles.stats}>
+          <Stat value={profileViews} label={tx('Views')} />
+          <Stat value={leadsReceived} label={tx('Requests')} />
+          <Stat value={proposalsSubmitted} label={tx('Proposals')} last />
+        </View>
+      </View>
+
       <ProfileSettings
         onLogout={() => { signOut(); router.replace('/'); }}
         onDeleteAccount={async () => { const result = await deleteAccount(); if (result.ok) router.replace('/'); }}
@@ -270,7 +292,7 @@ export default function VendorMoreTab() {
             <Text style={[styles.popupTitle, { fontSize: type.screenTitle }]}>{tx('Payment successful')}</Text>
             <Text style={[styles.popupPlan, { fontSize: type.sectionTitle }]}>{paidPlan}</Text>
             <Text style={[styles.popupBody, { fontSize: type.secondary, lineHeight: type.secondary + 6 }]}>
-              {paidPlan ? `Your ${paidPlan} plan is now active.` : tx('Your plan is now active.')}
+              {paidPlan ? ui('Your {plan} plan is now active.', { plan: paidPlan }) : tx('Your plan is now active.')}
             </Text>
             <Button label={tx('Close')} onPress={() => clearMollieSuccess()} style={styles.popupButton} />
           </View>
@@ -306,16 +328,21 @@ function invoiceRows(data: unknown) {
 
 type SetupStep = { id: string; title: string; detail: string; icon: IconName; done: boolean };
 
-function OverviewTile({ icon, label, value, onPress, arrow }: { icon: IconName; label: string; value: string; onPress?: () => void; arrow?: boolean }) {
+function ManagementRow({ icon, title, value, onPress, last = false }: { icon: IconName; title: string; value: string; onPress: () => void; last?: boolean }) {
   const type = useType();
   return (
-    <Pressable accessibilityRole={onPress ? 'button' : undefined} onPress={onPress} style={styles.tile}>
-      {arrow ? <View style={styles.tileArrow}><Icon name="chevron" color={palette.accentDark} size={16} /></View> : null}
-      <Icon name={icon} color={palette.accent} size={16} />
-      <Text style={[styles.tileLabel, { fontSize: type.micro }]}>{label}</Text>
-      <Text style={[styles.tileValue, { fontSize: type.small, lineHeight: type.small + 4 }]} numberOfLines={2}>{value}</Text>
+    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.managementRow, last && styles.lastManagementRow]}>
+      <View style={styles.managementIcon}><Icon name={icon} color={palette.accentDark} size={17} /></View>
+      <Text style={[styles.managementTitle, { fontSize: type.small }]} numberOfLines={1}>{title}</Text>
+      <Text style={[styles.managementValue, { fontSize: type.micro }]} numberOfLines={1}>{value}</Text>
+      <Icon name="chevron" color={palette.mutedSoft} size={15} />
     </Pressable>
   );
+}
+
+function Stat({ value, label, last = false }: { value: number; label: string; last?: boolean }) {
+  const type = useType();
+  return <View style={[styles.stat, last && styles.lastStat]}><Text style={[styles.statValue, { fontSize: type.secondary }]}>{value}</Text><Text style={[styles.statLabel, { fontSize: type.micro }]} numberOfLines={1}>{label}</Text></View>;
 }
 
 function ProfileStep({
@@ -341,6 +368,7 @@ function ProfileStep({
   type: ReturnType<typeof useType>;
   children: React.ReactNode;
 }) {
+  const ui = useUiText();
   return (
     <View onLayout={(event) => onLayout?.(event.nativeEvent.layout.y)}>
     <Card style={[styles.stepCard, expanded && styles.stepCardExpanded]}>
@@ -357,7 +385,7 @@ function ProfileStep({
           <Text style={[styles.stepTitle, { fontSize: type.secondary }]} numberOfLines={1}>{title}</Text>
           <Text style={[styles.stepSubtitle, { fontSize: type.small, lineHeight: type.small + 4 }]} numberOfLines={2}>{subtitle}</Text>
         </View>
-        <Text style={[styles.status, { fontSize: type.micro }, done ? styles.statusDone : styles.statusPending]}>{done ? 'Done' : 'Pending'}</Text>
+        <Text style={[styles.status, { fontSize: type.micro }, done ? styles.statusDone : styles.statusPending]}>{done ? ui('Done') : ui('Pending')}</Text>
       </Pressable>
       {expanded ? <View style={styles.stepBody}>{children}</View> : null}
     </Card>
@@ -366,25 +394,38 @@ function ProfileStep({
 }
 
 const styles = StyleSheet.create({
-  editButton: { minHeight: 40, borderRadius: 14, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentMid },
-  editLabel: { color: palette.accentDark, fontWeight: '700' },
-  identity: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16 },
-  avatar: { width: 64, height: 64, borderRadius: 20, overflow: 'hidden', backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  canvas: { backgroundColor: '#FAFAFC' },
+  identity: { minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 12, borderRadius: 16, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
+  avatar: { width: 54, height: 54, borderRadius: 27, overflow: 'hidden', backgroundColor: palette.well, alignItems: 'center', justifyContent: 'center' },
   identityCopy: { flex: 1, gap: 3 },
-  name: { fontWeight: '800', color: palette.ink },
+  name: { fontWeight: '800', color: palette.ink, flexShrink: 1 },
   meta: { color: palette.inkSecondary },
   locationRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  completion: { gap: 12 },
-  completionTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  completionTitle: { color: palette.ink, fontWeight: '800' },
+  verificationBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 5, borderRadius: 999, backgroundColor: palette.well, maxWidth: 105 },
+  verifiedBadge: { backgroundColor: palette.mint },
+  verificationText: { color: palette.muted, fontWeight: '700' },
+  verifiedText: { color: palette.mintDark },
+  editButton: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.well },
+  completion: { gap: 8, padding: 12, borderRadius: 14, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
+  completionLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  completionTitle: { color: palette.ink, fontWeight: '700' },
   percent: { color: palette.accentDark, fontWeight: '800' },
-  track: { height: 8, borderRadius: 999, backgroundColor: palette.well, overflow: 'hidden' },
-  trackFill: { height: 8, borderRadius: 999, backgroundColor: palette.accent },
-  overview: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: { flexGrow: 1, flexBasis: '47%', gap: 6, minHeight: 88, padding: 12, borderRadius: 16, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
-  tileArrow: { position: 'absolute', top: 10, right: 10 },
-  tileLabel: { color: palette.muted, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase' },
-  tileValue: { color: palette.ink, fontWeight: '700' },
+  completionAction: { color: palette.accentDark, fontWeight: '700' },
+  track: { height: 6, borderRadius: 999, backgroundColor: palette.line, overflow: 'hidden' },
+  trackFill: { height: 6, borderRadius: 999, backgroundColor: palette.accent },
+  section: { gap: 7 },
+  sectionTitle: { color: palette.muted, fontWeight: '700', paddingHorizontal: 2 },
+  management: { paddingHorizontal: 11, borderRadius: 16, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
+  managementRow: { minHeight: 49, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line },
+  lastManagementRow: { borderBottomWidth: 0 },
+  managementIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.well },
+  managementTitle: { flex: 1, color: palette.ink, fontWeight: '600' },
+  managementValue: { color: palette.muted, maxWidth: 105, textAlign: 'right' },
+  stats: { flexDirection: 'row', paddingVertical: 12, borderRadius: 16, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
+  stat: { flex: 1, alignItems: 'center', gap: 3, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: palette.line },
+  lastStat: { borderRightWidth: 0 },
+  statValue: { color: palette.ink, fontWeight: '800' },
+  statLabel: { color: palette.muted, fontWeight: '600' },
   stepCard: { padding: 0, overflow: 'hidden', gap: 0 },
   stepCardExpanded: { borderColor: palette.accentMid, borderWidth: 1.5 },
   stepHeader: { minHeight: 72, paddingHorizontal: 12, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },

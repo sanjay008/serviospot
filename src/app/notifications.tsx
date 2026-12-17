@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -12,6 +13,7 @@ import { useNotificationsSync } from '@/state/apiSync';
 import { useApp } from '@/state/store';
 
 export default function NotificationsScreen() {
+  const ui = useUiText();
   const { notifications, session, markRead, markAllRead } = useApp();
   const type = useType();
   const audience = session.mode === 'provider' ? 'provider' : 'customer';
@@ -22,9 +24,9 @@ export default function NotificationsScreen() {
       loading={notificationsQuery.isLoading}
       refreshing={notificationsQuery.isFetching && !notificationsQuery.isLoading}
       onRefresh={() => { void notificationsQuery.refetch(); }}
-      header={<Header title="Notifications" back />}>
-      {rows.length ? <Button label="Mark all read" variant="ghost" onPress={() => markAllRead(audience)} /> : null}
-      {rows.length === 0 ? <EmptyState icon="bell" title="No notifications" body="Proposals, messages and outcome reminders will land here." /> : null}
+      header={<Header title={ui('Notifications')} back />}>
+      {rows.length ? <Button label={ui('Mark all read')} variant="ghost" onPress={() => markAllRead(audience)} /> : null}
+      {rows.length === 0 ? <EmptyState icon="bell" title={ui('No notifications')} body={ui('Proposals, messages and outcome reminders will land here.')} /> : null}
       {rows.map((item) => (
         <Pressable
           key={item.id}

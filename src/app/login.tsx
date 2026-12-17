@@ -1,8 +1,10 @@
+import { useUiText } from '@/localization/useUiText';
 import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useLoginMutation, type ApiFailure, type ApiRecord } from '@/api';
+import { AccountModeControl } from '@/components/AccountModeControl';
 import { toSessionPatch } from '@/api/mappers';
 import { AuthLink, AuthScreen, AuthTitle, authButton } from '@/components/AuthScreen';
 import { Button } from '@/components/Button';
@@ -22,8 +24,9 @@ function textField(record: ApiRecord, ...keys: string[]) {
 }
 
 export default function LoginScreen() {
+  const ui = useUiText();
   const { role, from, next } = useLocalSearchParams<{ role?: string; from?: string; next?: string }>();
-  const vendor = role === 'vendor';
+  const [activeRole, setActiveRole] = useState<'customer' | 'vendor'>(() => role === 'vendor' ? 'vendor' : 'customer');
   const { session, startSession, hydrate } = useApp();
   const type = useType();
   const [signedInOnOpen] = useState(session.signedIn);
@@ -43,28 +46,28 @@ export default function LoginScreen() {
   const submit = async () => {
     const cleanEmail = email.trim().toLowerCase();
     const nextErrors = {
-      email: !cleanEmail ? 'Email is required.' : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) ? 'Enter a valid email address.' : undefined,
-      password: !password ? 'Password is required.' : password.length < 8 ? 'Password must be at least 8 characters.' : undefined,
+      email: !cleanEmail ? ui('Email is required.') : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) ? ui('Enter a valid email address.') : undefined,
+      password: !password ? ui('Password is required.') : password.length < 8 ? ui('Password must be at least 8 characters.') : undefined,
     };
     setFieldErrors(nextErrors);
     if (Object.values(nextErrors).some(Boolean)) return;
     setError('');
     try {
-      if (__DEV__) console.log(`[AUTH FLOW] Password login started (role=${vendor ? 'vendor' : 'customer'}).`);
-      const reply = await login({ email: cleanEmail, password, role: vendor ? 'vendor' : 'customer' }).unwrap();
+      if (__DEV__) console.log(`[AUTH FLOW] Password login started (role=${activeRole}).`);
+      const reply = await login({ email: cleanEmail, password, role: activeRole }).unwrap();
       const user = reply.user && typeof reply.user === 'object' ? (reply.user as ApiRecord) : reply;
       const destination = startSession({
         name: textField(user, 'full_name', 'name') || cleanEmail,
         email: textField(user, 'email') || cleanEmail,
         phone: textField(user, 'phone'),
-        mode: vendor ? 'provider' : 'customer',
+        mode: activeRole === 'vendor' ? 'provider' : 'customer',
         // A vendor counts as set up once a plan is picked, so a reopen mid-flow lands on the plan screen.
         hasProviderProfile: false,
       });
       hydrate({ session: toSessionPatch(reply) });
         if (!continueAfterLogin(from, next)) router.replace(destination as any);
       } catch (failure) {
-        setError((failure as ApiFailure).message || 'Could not log in. Try again.');
+        setError((failure as ApiFailure).message || ui('Could not log in. Try again.'));
       }
     };
 
@@ -72,26 +75,32 @@ export default function LoginScreen() {
 
   return (
     <AuthScreen back>
-      <AuthTitle title="Welcome back" subtitle={vendor ? 'Log in to your vendor account.' : 'Log in to your account.'} />
+      <AuthTitle title={ui('Welcome back')} subtitle={activeRole === 'vendor' ? ui('Log in to your provider account.') : ui('Log in to your account.')} />
+      <View style={styles.modeChoice}>
+        <Text style={styles.modeLabel}>{ui('CONTINUE AS')}</Text>
+        <AccountModeControl value={activeRole} customerLabel={ui('Customer')} providerLabel={ui('Provider')} onChange={setActiveRole} />
+      </View>
       {error ? <Notice tone="error" body={error} /> : null}
-      {resetNote ? <Notice tone="info" body="Password reset is not available yet. Contact support to reset your password." /> : null}
-      <Input label="Email" value={email} onChangeText={(value) => { setEmail(value); setFieldErrors((current) => ({ ...current, email: undefined })); setError(''); }} placeholder="Email address" keyboardType="email-address" autoCapitalize="none" error={fieldErrors.email} />
-      <Input label="Password" value={password} onChangeText={(value) => { setPassword(value); setFieldErrors((current) => ({ ...current, password: undefined })); setError(''); }} placeholder="At least 8 characters" secure autoCapitalize="none" error={fieldErrors.password} />
+      {resetNote ? <Notice tone="info" body={ui('Password reset is not available yet. Contact support to reset your password.')} /> : null}
+      <Input label={ui('Email')} value={email} onChangeText={(value) => { setEmail(value); setFieldErrors((current) => ({ ...current, email: undefined })); setError(''); }} placeholder={ui('Email address')} keyboardType="email-address" autoCapitalize="none" error={fieldErrors.email} />
+      <Input label={ui('Password')} value={password} onChangeText={(value) => { setPassword(value); setFieldErrors((current) => ({ ...current, password: undefined })); setError(''); }} placeholder={ui('At least 8 characters')} secure autoCapitalize="none" error={fieldErrors.password} />
       <Button
-        label="Log in"
+        label={ui('Log in')}
         style={authButton}
         loading={isLoading}
         onPress={submit}
       />
       <Pressable onPress={() => setResetNote(true)} style={styles.forgot}>
-        <Text style={[styles.forgotText, { fontSize: type.secondary }]}>Forgot password?</Text>
+        <Text style={[styles.forgotText, { fontSize: type.secondary }]}>{ui('Forgot password?')}</Text>
       </Pressable>
-      <AuthLink before="Don't have an account?" action="Register" onPress={() => router.push(`/register${from ? `?from=${encodeURIComponent(from as any)}&next=${encodeURIComponent(next ?? from)}` : ''}` as Href)} />
+      <AuthLink before={ui('Don\'t have an account?')} action={ui('Register')} onPress={() => router.push(activeRole === 'vendor' ? { pathname: '/customer/auth', params: { role: 'vendor', ...(from ? { from, next: next ?? from } : {}) } } as Href : { pathname: '/register', params: { role: 'customer', ...(from ? { from, next: next ?? from } : {}) } } as Href)} />
     </AuthScreen>
   );
 }
 
 const styles = StyleSheet.create({
+  modeChoice: { gap: 6 },
+  modeLabel: { color: palette.muted, fontSize: 11, fontWeight: '700', letterSpacing: 0.6, paddingHorizontal: 2 },
   forgot: { minHeight: 36, alignItems: 'center', justifyContent: 'center' },
   forgotText: { color: palette.accentDark, fontWeight: '700' },
 });

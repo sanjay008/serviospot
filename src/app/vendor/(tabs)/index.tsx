@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -38,9 +39,10 @@ function useDashboardType(): DashboardType {
 }
 
 export default function VendorDashboardScreen() {
+  const ui = useUiText();
   const { t, onboarding } = useApp();
   const { session, restored } = useSession();
-  const skipHomeQueries = !API_ENABLED || !restored || !session.signedIn || session.mode !== 'provider';
+  const skipHomeQueries = !API_ENABLED || !restored || !session.signedIn || session.mode !== 'provider' || !session.hasProviderProfile;
   const dashboardQuery = useGetVendorDashboardQuery(undefined, { skip: skipHomeQueries });
   const offeringsQuery = useGetVendorOfferingsQuery(undefined, { skip: skipHomeQueries });
   const type = useDashboardType();
@@ -59,11 +61,11 @@ export default function VendorDashboardScreen() {
       header={(
         <Header
           title={onboarding.profileName || t(b('Vendor dashboard', 'Vendor dashboard'))}
-          subtitle={t(b('Overview van aanvragen en je pakketten', 'A clear overview of requests and your packages'))}
+          subtitle={t(b('Overzicht van aanvragen en je pakketten', 'A clear overview of requests and your packages'))}
         />
       )}>
-      {dashboardQuery.isError ? <Notice tone="error" title="Dashboard unavailable" body={queryErrorMessage(dashboardQuery.error)} /> : null}
-      {offeringsQuery.isError ? <Notice tone="error" title="Offerings unavailable" body={queryErrorMessage(offeringsQuery.error)} /> : null}
+      {dashboardQuery.isError ? <Notice tone="error" title={ui('Dashboard unavailable')} body={queryErrorMessage(dashboardQuery.error)} /> : null}
+      {offeringsQuery.isError ? <Notice tone="error" title={ui('Offerings unavailable')} body={queryErrorMessage(offeringsQuery.error)} /> : null}
       <View style={styles.metrics}>
         <MetricCard label={t(b('Nieuwe aanvragen', 'New requests'))} value={newLeads} icon="inbox" type={type} onPress={() => router.push({ pathname: '/vendor/leads', params: { view: 'requests' } } as any)} />
         <MetricCard label={t(b('Verstuurde voorstellen', 'Proposals sent'))} value={sentProposals} icon="send" type={type} onPress={() => router.push({ pathname: '/vendor/leads', params: { view: 'proposals' } } as any)} />
@@ -74,7 +76,7 @@ export default function VendorDashboardScreen() {
           <Text style={[styles.sectionTitle, { fontSize: type.sectionTitle, lineHeight: type.sectionTitle + 6 }]}>{t(b('Jouw pakketten', 'Your packages'))}</Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Add package"
+            accessibilityLabel={ui('Add package')}
             onPress={() => router.push('/vendor/add-package')}
             style={({ pressed }) => [styles.addPackageButton, pressed && styles.addPackageButtonPressed]}>
             <Icon name="plus" color="#FFFFFF" size={21} />
@@ -83,11 +85,11 @@ export default function VendorDashboardScreen() {
         <Text style={[styles.sectionSub, { fontSize: type.sectionSub, lineHeight: type.sectionSub + 5 }]}>{t(b('Gerechten die je kunt aanbieden, en voor hoeveel mensen.', 'Dishes you can offer, and for how many people.'))}</Text>
       </View>
 
-      {offeringsQuery.isLoading ? <Text style={styles.emptyText}>Loading offerings…</Text> : null}
+      {offeringsQuery.isLoading ? <Text style={styles.emptyText}>{ui('Loading offerings…')}</Text> : null}
       {offeringsQuery.isSuccess
         ? offerings?.length
           ? offerings.map((item) => <OfferingSummaryCard key={item.id} item={item} />)
-          : <Text style={styles.emptyText}>No offering returned by the server.</Text>
+          : <Text style={styles.emptyText}>{ui('No offering returned by the server.')}</Text>
         : null}
     </Screen>
   );
@@ -123,6 +125,7 @@ function queryErrorMessage(error: unknown): string {
 }
 
 function MetricCard({ label, value, icon, type, onPress }: { label: string; value: number; icon: 'inbox' | 'send'; type: DashboardType; onPress: () => void }) {
+  const ui = useUiText();
   return (
     <Card style={styles.metric}>
       <View style={styles.metricTop}>
@@ -130,7 +133,7 @@ function MetricCard({ label, value, icon, type, onPress }: { label: string; valu
         <Text style={[styles.metricValue, { fontSize: type.metricValue, lineHeight: type.metricValue + 4 }]}>{value}</Text>
       </View>
       <Text style={[styles.metricLabel, { fontSize: type.metricLabel, lineHeight: type.metricLabel + 5 }]} numberOfLines={2}>{label}</Text>
-      <Button label="View" variant="ghost" onPress={onPress} style={styles.metricAction} labelStyle={{ fontSize: type.metricLabel, lineHeight: type.metricLabel + 4 }} />
+      <Button label={ui('View')} variant="ghost" onPress={onPress} style={styles.metricAction} labelStyle={{ fontSize: type.metricLabel, lineHeight: type.metricLabel + 4 }} />
     </Card>
   );
 }

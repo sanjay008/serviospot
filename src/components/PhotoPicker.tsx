@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
@@ -25,6 +26,7 @@ export function PhotoPicker({
   centered?: boolean;
   error?: string;
 }) {
+  const ui = useUiText();
   const [busy, setBusy] = useState(false);
   const type = useType();
   const [pickError, setPickError] = useState('');
@@ -37,7 +39,7 @@ export function PhotoPicker({
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted && permission.status === 'denied' && !permission.canAskAgain) {
-        setPickError('Allow photo access in Settings, then try again.');
+        setPickError(ui('Allow photo access in Settings, then try again.'));
         return;
       }
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -51,7 +53,7 @@ export function PhotoPicker({
       if (!asset) return;
       onChange(asset.base64 ? `data:${asset.mimeType ?? 'image/jpeg'};base64,${asset.base64}` : asset.uri);
     } catch {
-      setPickError('Could not open your gallery. Try again.');
+      setPickError(ui('Could not open your gallery. Try again.'));
     } finally {
       setBusy(false);
     }
@@ -64,7 +66,7 @@ export function PhotoPicker({
         <View style={centered ? styles.avatarWrap : styles.fill}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={value ? `Change ${label.toLowerCase() || 'photo'}` : `Choose ${label.toLowerCase() || 'photo'}`}
+            accessibilityLabel={value ? ui('Change photo') : ui('Choose from gallery')}
             onPress={pick}
             style={({ pressed }) => [logo ? styles.logo : styles.wide, centered && styles.logoLarge, pressed && styles.pressed]}>
             {value ? (
@@ -72,12 +74,12 @@ export function PhotoPicker({
             ) : (
               <View style={styles.empty}>
                 <Icon name={centered ? 'person' : 'photo'} color={palette.accent} size={centered ? 36 : logo ? 28 : 32} />
-                {!logo ? <Text style={[styles.hint, { fontSize: type.secondary }]}>Tap to choose from gallery</Text> : null}
+                {!logo ? <Text style={[styles.hint, { fontSize: type.secondary }]}>{ui('Tap to choose from gallery')}</Text> : null}
               </View>
             )}
           </Pressable>
           {centered ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Choose from gallery" onPress={pick} style={styles.badge} hitSlop={6}>
+            <Pressable accessibilityRole="button" accessibilityLabel={ui('Choose from gallery')} onPress={pick} style={styles.badge} hitSlop={6}>
               <Icon name="photo" color="#fff" size={16} />
             </Pressable>
           ) : null}
@@ -86,20 +88,20 @@ export function PhotoPicker({
           <View style={[styles.actions, !logo && styles.actionsWide]}>
             <Pressable accessibilityRole="button" onPress={pick} style={styles.action} hitSlop={8}>
               <Icon name="photo" color={palette.accent} size={18} />
-              <Text style={[styles.actionText, { fontSize: type.label }]}>{busy ? 'Opening gallery…' : value ? 'Change photo' : 'Choose from gallery'}</Text>
+              <Text style={[styles.actionText, { fontSize: type.label }]}>{busy ? ui('Opening gallery…') : value ? ui('Change photo') : ui('Choose from gallery')}</Text>
             </Pressable>
             {value ? (
               <Pressable accessibilityRole="button" onPress={() => onChange('')} style={styles.action} hitSlop={8}>
                 <Icon name="trash" color={palette.danger} size={18} />
-                <Text style={[styles.actionText, styles.remove, { fontSize: type.label }]}>Remove</Text>
+                <Text style={[styles.actionText, styles.remove, { fontSize: type.label }]}>{ui('Remove')}</Text>
               </Pressable>
             ) : null}
           </View>
         )}
       </View>
       {centered && value ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Remove photo" onPress={() => onChange('')} hitSlop={8}>
-          <Text style={[styles.remove, { fontSize: type.label }]}>Remove</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={ui('Remove photo')} onPress={() => onChange('')} hitSlop={8}>
+          <Text style={[styles.remove, { fontSize: type.label }]}>{ui('Remove')}</Text>
         </Pressable>
       ) : null}
       {pickError || error ? <Text style={[styles.error, { fontSize: type.caption }]}>{pickError || error}</Text> : null}

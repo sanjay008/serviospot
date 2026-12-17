@@ -119,7 +119,7 @@ export type OfferingBody = {
 
 export type UpdateMeBody = {
   id?: Id;
-  full_name?: string;
+  name?: string;
   email?: string;
   phone?: string;
   country_code?: string;

@@ -23,16 +23,17 @@ function BootGate({ children }: { children: ReactNode }) {
   const { restored } = useApp();
   const [intro, setIntro] = useState(true);
 
-  if (!restored) return null;
+  const [languageReady, setLanguageReady] = useState(false);
+  useEffect(() => {
+    void waitForI18n().then(() => setLanguageReady(true));
+  }, []);
+
+  if (!restored || !languageReady) return null;
   if (intro) return <BrandSplash onReady={() => void SplashScreen.hideAsync()} onFinish={() => setIntro(false)} />;
   return children;
 }
 
 export default function RootLayout() {
-  useEffect(() => {
-    void waitForI18n();
-  }, []);
-
   return (
     <Provider store={store}>
       <SafeAreaProvider>

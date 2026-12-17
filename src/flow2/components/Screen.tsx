@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import type { Ref } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -25,11 +26,13 @@ export function Screen({
   scroll = true,
   canvas,
   style,
+  bottomInset,
   loading = false,
   refreshing = false,
   onRefresh,
   scrollRef,
   liftFooter = true,
+  keyboardScrollExtra = 0,
 }: {
   children?: React.ReactNode;
   header?: React.ReactNode;
@@ -37,13 +40,17 @@ export function Screen({
   scroll?: boolean;
   canvas?: string;
   style?: StyleProp<ViewStyle>;
+  bottomInset?: number;
   loading?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
   scrollRef?: Ref<ScrollView>;
   /** When false, the footer stays at the bottom and does not rise with the keyboard. */
   liftFooter?: boolean;
+  /** Extra room to keep content such as an autocomplete dropdown above the keyboard. */
+  keyboardScrollExtra?: number;
 }) {
+  const ui = useUiText();
   const insets = useSafeAreaInsets();
   const innerScroll = useRef<ScrollView>(null);
   const scrollY = useRef(0);
@@ -80,13 +87,13 @@ export function Screen({
       scrollNode.measureInWindow((sx, sy, _sw, sh) => {
         const limit = Math.min(sy + sh, keyboardTop.current || sy + sh) - 20;
         input.measureInWindow?.((_x, y, _w, h) => {
-          const overflow = y + h - limit;
+          const overflow = y + h + keyboardScrollExtra - limit;
           if (overflow > 0) scroll.scrollTo({ y: scrollY.current + overflow, animated: true });
         });
       });
     }, 80);
     return () => clearTimeout(timer);
-  }, [keyboardHeight, liftFooter]);
+  }, [keyboardHeight, keyboardScrollExtra, liftFooter]);
   const showFooter = Boolean(footer) && (liftFooter || keyboardHeight === 0);
   const { gutter, maxWidth, width } = useResponsive();
   const bottom = footer ? spacing.xl : insets.bottom + spacing.xxl;
@@ -96,7 +103,7 @@ export function Screen({
 
   const body = loading ? (
     <View style={[styles.flex, styles.body, styles.loader, { paddingHorizontal: gutter }]}>
-      <ActivityIndicator size="large" color={palette.accent} accessibilityLabel="Loading" />
+      <ActivityIndicator size="large" color={palette.accent} accessibilityLabel={ui('Loading')} />
     </View>
   ) : scroll ? (
     <ScrollView
@@ -124,7 +131,7 @@ export function Screen({
       </View>
     </ScrollView>
   ) : (
-    <View style={[styles.flex, styles.body, styles.content, frame, { paddingHorizontal: gutter, paddingTop: topSpace, gap: contentGap }, style, { paddingBottom: footer ? 0 : insets.bottom }]}>
+    <View style={[styles.flex, styles.body, styles.content, frame, { paddingHorizontal: gutter, paddingTop: topSpace, gap: contentGap }, style, { paddingBottom: footer ? 0 : bottomInset ?? insets.bottom }]}>
       {children}
     </View>
   );

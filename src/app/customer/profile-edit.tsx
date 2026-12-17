@@ -22,7 +22,7 @@ export default function CustomerProfileEditScreen() {
   const { hydrate, session } = useSessionApp();
   const type = useType();
   const [updateMe, updateState] = useUpdateMeMutation();
-  const [name, setName] = useState(customerAccount?.name === 'Guest' ? '' : customerAccount?.name ?? '');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState(customerAccount?.email ?? '');
   const [phone, setPhone] = useState(customerAccount?.phone ?? '');
   const [photo, setPhoto] = useState(customerAccount?.photo ?? '');
@@ -58,7 +58,7 @@ export default function CustomerProfileEditScreen() {
       try {
         await updateMe({
           id: session.accountId,
-          full_name: name.trim(),
+          name: name.trim(),
           email: cleanEmail || undefined,
           phone: phone.trim() || undefined,
           photo: photo || undefined,

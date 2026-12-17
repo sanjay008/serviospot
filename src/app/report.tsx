@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
@@ -9,6 +10,7 @@ import { Screen } from '@/components/Screen';
 import { useApp } from '@/state/store';
 
 export default function ReportScreen() {
+  const ui = useUiText();
   const { target } = useLocalSearchParams<{ target?: string }>();
   const { report } = useApp();
   const [reason, setReason] = useState('');
@@ -16,13 +18,13 @@ export default function ReportScreen() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
   return (
-    <Screen header={<Header title="Report" back />}>
+    <Screen header={<Header title={ui('Report')} back />}>
       {error ? <Notice tone="error" body={error} /> : null}
-      {sent ? <Notice tone="success" title="Report received" body="The report was sent. A moderator can review it." /> : null}
-      <Input label="Reason" value={reason} onChangeText={setReason} />
-      <Input label="What happened" value={note} onChangeText={setNote} multiline />
+      {sent ? <Notice tone="success" title={ui('Report received')} body={ui('The report was sent. A moderator can review it.')} /> : null}
+      <Input label={ui('Reason')} value={reason} onChangeText={setReason} />
+      <Input label={ui('What happened')} value={note} onChangeText={setNote} multiline />
       <Button
-        label="Submit report"
+        label={ui('Submit report')}
         onPress={async () => {
           const result = await report(target ?? 'general', reason, note);
           if (!result.ok) {

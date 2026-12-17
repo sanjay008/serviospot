@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -19,6 +20,7 @@ export function Header({
   right?: React.ReactNode;
   prominent?: boolean;
 }) {
+  const ui = useUiText();
   const { gutter, isCompact } = useResponsive();
   const type = useType();
   const titleSize = prominent ? type.prominentTitle : type.screenTitle;
@@ -28,7 +30,7 @@ export function Header({
       {back ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={ui('Go back')}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
           hitSlop={control.hitSlop}
           style={styles.back}>

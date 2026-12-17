@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -5,15 +6,10 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
   type TextInputProps,
 } from "react-native";
-import {
-  CodeField,
-  Cursor,
-  useBlurOnFulfill,
-  useClearByFocusCell,
-} from "react-native-confirmation-code-field";
 
 import {
   COMPANY_LOGIN,
@@ -27,6 +23,8 @@ import {
   type OtpVerifyReply,
 } from "@/api";
 import { CountryCodePicker } from "@/components/CountryCodePicker";
+import { AccountModeControl, type AccountMode } from "@/components/AccountModeControl";
+import { Icon } from "@/flow2/components/Icon";
 import { Button } from "@/flow2/components/Button";
 import { Card } from "@/flow2/components/Card";
 import { Input } from "@/flow2/components/Input";
@@ -38,6 +36,7 @@ import { logAuth, setAnalyticsUser } from "@/analytics";
 import { continueAfterLogin } from "@/hooks/use-login-gate";
 import { homeFor, useApp as useSessionApp } from "@/state/store";
 import { leading, useType } from "@/hooks/use-type";
+import { formatPhoneForCountry, nationalPhoneDigits } from "@/data/format";
 
 type AuthRole = "customer" | "vendor";
 type IdentityMethod = "whatsapp" | "email";
@@ -114,6 +113,7 @@ function flag(value: unknown): boolean | undefined {
 }
 
 export default function CustomerAuthScreen() {
+  const ui = useUiText();
   const params = useLocalSearchParams<{ role?: string; from?: string; next?: string }>();
   const type = useType();
   const {
@@ -121,19 +121,15 @@ export default function CustomerAuthScreen() {
     setRole,
     setCustomerAccount,
     patchOnboarding,
+    t,
   } = useFlowApp();
-  const role: AuthRole =
-    params.role === "vendor"
-      ? "vendor"
-      : params.role === "customer"
-        ? "customer"
-        : selectedRole;
+  const [role, setActiveRole] = useState<AuthRole>(() => params.role === "vendor" ? "vendor" : params.role === "customer" ? "customer" : selectedRole);
   const { session, restored, startSession } = useSessionApp();
   const [signedInOnOpen] = useState(session.signedIn);
   const [method, setMethod] = useState<IdentityMethod>("whatsapp");
   const [countryCode, setCountryCode] = useState("31");
   const [countryName, setCountryName] = useState("Netherlands");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState("06");
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [pending, setPending] = useState<PendingOtp | null>(null);
@@ -141,19 +137,14 @@ export default function CustomerAuthScreen() {
   const [notice, setNotice] = useState("");
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [resends, setResends] = useState(0);
-  const otpRef = useBlurOnFulfill({ value: otp, cellCount: OTP_CELL_COUNT });
-  const [otpFieldProps, getCellOnLayoutHandler] = useClearByFocusCell({
-    value: otp,
-    setValue: setOtp,
-  });
   const [companyLogin, { isLoading: connecting }] = useCompanyLoginMutation();
   const [loginNew, { isLoading: starting }] = useLoginNewMutation();
   const [verifyOtp, { isLoading: verifying }] = useVerifyOtpNewMutation();
   const [resendOtp, { isLoading: resending }] = useResendOtpMutation();
 
   const phoneDigits = useMemo(
-    () => phone.replace(/\D/g, "").replace(/^0(?=\d)/, ""),
-    [phone],
+    () => nationalPhoneDigits(phone, countryCode),
+    [countryCode, phone],
   );
 
   useEffect(() => {
@@ -177,21 +168,21 @@ export default function CustomerAuthScreen() {
   if (restored && session.signedIn && !switchingToVendor)
     return <Redirect href={homeFor(session) as never} />;
 
-  const roleTitle = role === "vendor" ? "Vendor" : "Customer";
+  const tx = (en: string, nl: string) => t({ en, nl });
 
   const start = async () => {
     setError("");
     setNotice("");
     const cleanEmail = email.trim().toLowerCase();
     if (method === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setError("Enter a valid email address.");
+      setError(tx("Enter a valid email address.", "Voer een geldig e-mailadres in."));
       return;
     }
     if (
       method === "whatsapp" &&
       (phoneDigits.length < 6 || phoneDigits.length > 15)
     ) {
-      setError("Enter a valid WhatsApp number.");
+      setError(tx("Enter a valid WhatsApp number.", "Voer een geldig WhatsApp-nummer in."));
       return;
     }
 
@@ -211,7 +202,7 @@ export default function CustomerAuthScreen() {
       const user = reply.user;
       if (!user?.id || !user.verify_token || !reply.type)
         throw new Error(
-          "The server reply was missing OTP details. Please try again.",
+          tx("The server reply was missing OTP details. Please try again.", "De serverreactie bevatte geen verificatiecodegegevens. Probeer het opnieuw."),
         );
       const identity =
         method === "email" ? cleanEmail : `+${countryCode} ${phoneDigits}`;
@@ -231,12 +222,12 @@ export default function CustomerAuthScreen() {
       setResends(1);
       setNotice(
         reply.type === "user_register_requests"
-          ? "OTP sent. Enter the code to create your account."
-          : "OTP sent. Enter the code to log in.",
+          ? tx("OTP sent. Enter the code to create your account.", "De verificatiecode is verzonden. Voer de code in om je account aan te maken.")
+          : tx("OTP sent. Enter the code to log in.", "De verificatiecode is verzonden. Voer de code in om in te loggen."),
       );
     } catch (failure) {
       setError(
-        errorMessage(failure, "Could not send a code. Please try again."),
+        errorMessage(failure, tx("Could not send a code. Please try again.", "De code kon niet worden verzonden. Probeer het opnieuw.")),
       );
     }
   };
@@ -245,7 +236,7 @@ export default function CustomerAuthScreen() {
     if (!pending) return;
     setError("");
     if (!/^\d{6}$/.test(otp)) {
-      setError("Enter the 6-digit code.");
+      setError(tx("Enter the 6-digit code.", "Voer de code van 6 cijfers in."));
       return;
     }
     try {
@@ -274,14 +265,14 @@ export default function CustomerAuthScreen() {
             : pending.role;
       if (verifiedRole !== pending.role)
         throw new Error(
-          "The account role did not match the selected button. Please use the correct role.",
+          ui('The account role did not match the selected button. Please use the correct role.'),
         );
       const sessionToken = [user.verify_token, reply.token, user.token].find(
         (value) => typeof value === "string" && value.trim(),
       ) as string | undefined;
       if (!sessionToken)
         throw new Error(
-          "The server reply was missing a session token. Please try again.",
+          ui('The server reply was missing a session token. Please try again.'),
         );
       await setAuthToken(sessionToken);
       setAnalyticsUser(accountId ?? pending.userId);
@@ -310,9 +301,9 @@ export default function CustomerAuthScreen() {
             : "";
       const accountPhone =
         typeof user.whatsapp_number === "string" && user.whatsapp_number.trim()
-          ? `+${typeof user.country_code === "string" ? user.country_code : countryCode} ${user.whatsapp_number}`
+          ? formatPhoneForCountry(user.whatsapp_number, typeof user.country_code === "string" ? user.country_code : countryCode)
           : typeof user.phone === "string" && user.phone.trim()
-            ? user.phone
+            ? formatPhoneForCountry(user.phone, typeof user.country_code === "string" ? user.country_code : countryCode)
             : pending.method === "whatsapp"
               ? pending.identity
               : "";
@@ -361,7 +352,7 @@ export default function CustomerAuthScreen() {
       setError(
         errorMessage(
           failure,
-          "That code could not be verified. Check it and try again.",
+          tx("That code could not be verified. Check it and try again.", "De code kon niet worden gecontroleerd. Controleer de code en probeer het opnieuw."),
         ),
       );
     }
@@ -378,10 +369,10 @@ export default function CustomerAuthScreen() {
       }).unwrap();
       setResends((count) => count + 1);
       setSecondsLeft(30);
-      setNotice("A new code was sent.");
+      setNotice(tx("A new code was sent.", "Er is een nieuwe code verzonden."));
     } catch (failure) {
       setError(
-        errorMessage(failure, "Could not resend the code. Please try again."),
+        errorMessage(failure, tx("Could not resend the code. Please try again.", "De code kon niet opnieuw worden verzonden. Probeer het opnieuw.")),
       );
     }
   };
@@ -392,11 +383,26 @@ export default function CustomerAuthScreen() {
     setNotice("");
   };
 
+  const chooseRole = (next: AccountMode) => {
+    if (pending) return;
+    setActiveRole(next);
+    setRole(next);
+    setError("");
+    setNotice("");
+  };
+
   return (
     <Screen>
+      <View style={styles.authBar}>
+        <Pressable accessibilityRole="button" accessibilityLabel={ui('Go back')} onPress={() => router.canGoBack() ? router.back() : router.replace('/')} style={styles.backButton}>
+          <Icon name="back" color={palette.ink} size={18} />
+        </Pressable>
+        <View style={styles.brandMark}><Icon name="pin" color={palette.white} size={18} /></View>
+        <Text style={[styles.brandName, { fontSize: type.secondary }]}>ServioSpot</Text>
+      </View>
       <View style={styles.intro}>
         <Text style={[styles.title, { fontSize: type.pageTitle }]}>
-          {pending ? "Enter your code" : `Login / Register as ${roleTitle}`}
+          {pending ? tx("Enter your code", "Voer je code in") : tx("Welcome to ServioSpot", "Welkom bij ServioSpot")}
         </Text>
         <Text
           style={[
@@ -408,51 +414,47 @@ export default function CustomerAuthScreen() {
           ]}
         >
           {pending
-            ? `We sent a code to ${pending.identity}.`
-            : "Use WhatsApp or email. We’ll send a code to log in or create your account."}
+            ? `${tx("We sent a code to", "We hebben een code gestuurd naar")} ${pending.identity}.`
+            : tx("Use WhatsApp or email. We’ll send a code to log in or create your account.", "Gebruik WhatsApp of e-mail. We sturen je een code om in te loggen of een account aan te maken.")}
         </Text>
       </View>
+
+      {!pending ? (
+        <View style={styles.accountChoice}>
+          <Text style={[styles.choiceLabel, { fontSize: type.micro }]}>{tx('CONTINUE AS', 'VERDER ALS')}</Text>
+          <AccountModeControl value={role} customerLabel={tx('Customer', 'Klant')} providerLabel={tx('Provider', 'Aanbieder')} onChange={chooseRole} />
+        </View>
+      ) : null}
 
       <Card style={styles.form}>
         {pending ? (
           <>
             <View style={styles.otpField}>
               <Text style={[styles.fieldLabel, { fontSize: type.label }]}>
-                6-digit code
+                {tx("6-digit code", "Code van 6 cijfers")}
               </Text>
-              <CodeField
-                ref={otpRef}
-                {...otpFieldProps}
+              <TextInput
                 value={otp}
                 onChangeText={(value) => {
                   setOtp(value.replace(/\D/g, "").slice(0, OTP_CELL_COUNT));
                   setError("");
                 }}
-                cellCount={OTP_CELL_COUNT}
-                rootStyle={styles.otpCells}
+                accessibilityLabel={tx("6-digit code", "Code van 6 cijfers")}
                 keyboardType="number-pad"
                 textContentType="oneTimeCode"
                 autoComplete={OTP_AUTOCOMPLETE}
                 autoFocus
-                renderCell={({ index, symbol, isFocused }) => (
-                  <Text
-                    key={index}
-                    onLayout={getCellOnLayoutHandler(index)}
-                    style={[
-                      styles.otpCell,
-                      { fontSize: type.prominentTitle },
-                      isFocused && styles.otpCellFocused,
-                    ]}
-                  >
-                    {symbol || (isFocused ? <Cursor /> : null)}
-                  </Text>
-                )}
+                placeholder="••••••"
+                placeholderTextColor={palette.mutedSoft}
+                autoCapitalize="none"
+                autoCorrect={false}
+                style={[styles.otpInput, { fontSize: type.prominentTitle }]}
               />
             </View>
             {notice ? <Notice tone="info" body={notice} /> : null}
             {error ? <Notice tone="error" body={error} /> : null}
             <Button
-              label="Verify code"
+              label={tx("Verify code", "Code verifiëren")}
               onPress={verify}
               loading={verifying}
               style={styles.submit}
@@ -460,10 +462,10 @@ export default function CustomerAuthScreen() {
             <View style={styles.resendRow}>
               <Text style={[styles.switchText, { fontSize: type.secondary }]}>
                 {secondsLeft > 0
-                  ? `Resend available in ${secondsLeft}s`
+                  ? `${tx("Resend available in", "Opnieuw verzenden over")} ${secondsLeft}s`
                   : resends >= 3
-                    ? "Resend limit reached. Try again later."
-                    : "Didn't receive a code?"}
+                    ? tx("Resend limit reached. Try again later.", "Limiet voor opnieuw verzenden bereikt. Probeer het later opnieuw.")
+                    : tx("Didn't receive a code?", "Geen code ontvangen?")}
               </Text>
               {secondsLeft === 0 && resends < 3 ? (
                 <Pressable
@@ -474,7 +476,7 @@ export default function CustomerAuthScreen() {
                   <Text
                     style={[styles.switchAction, { fontSize: type.secondary }]}
                   >
-                    {resending ? "Sending…" : "Resend code"}
+                    {resending ? tx("Sending…", "Verzenden…") : tx("Resend code", "Code opnieuw versturen")}
                   </Text>
                 </Pressable>
               ) : null}
@@ -490,17 +492,24 @@ export default function CustomerAuthScreen() {
               style={styles.backLink}
             >
               <Text style={[styles.switchAction, { fontSize: type.secondary }]}>
-                Change login details
+                {tx("Change login details", "Inloggegevens wijzigen")}
               </Text>
             </Pressable>
           </>
         ) : (
           <>
+            <View style={styles.methodOptions}>
+              <MethodOption icon="whatsapp" label={tx('WhatsApp', 'WhatsApp')} selected={method === 'whatsapp'} onPress={() => changeMethod('whatsapp')} />
+              <MethodOption icon="doc" label={tx('Email', 'E-mail')} selected={method === 'email'} onPress={() => changeMethod('email')} />
+            </View>
             {method === "whatsapp" ? (
               <View style={styles.phoneField}>
-                <Text style={[styles.fieldLabel, { fontSize: type.label }]}>
-                  WhatsApp number
-                </Text>
+                <View style={styles.whatsappLabel}>
+                  <View style={styles.whatsappIconBadge}>
+                    <Icon name="whatsapp" color="#25D366" size={16} />
+                  </View>
+                  <Text style={[styles.fieldLabel, { fontSize: type.label }]}>{tx("WhatsApp number", "WhatsApp-nummer")}</Text>
+                </View>
                 <View style={styles.phoneRow}>
                   <CountryCodePicker
                     value={countryCode}
@@ -508,6 +517,7 @@ export default function CustomerAuthScreen() {
                     onChange={(code, name) => {
                       setCountryCode(code);
                       setCountryName(name);
+                      setPhone(code === "31" ? "06" : "");
                       setError("");
                     }}
                   />
@@ -518,7 +528,7 @@ export default function CustomerAuthScreen() {
                         setPhone(value);
                         setError("");
                       }}
-                      placeholder="6 1234 5678"
+                      placeholder={countryCode === "31" ? "06 1234 5678" : "98765 43210"}
                       keyboardType="phone-pad"
                       autoCapitalize="none"
                     />
@@ -527,7 +537,7 @@ export default function CustomerAuthScreen() {
               </View>
             ) : (
               <Input
-                label="Email address"
+                label={tx("Email address", "E-mailadres")}
                 value={email}
                 onChangeText={(value) => {
                   setEmail(value);
@@ -540,53 +550,54 @@ export default function CustomerAuthScreen() {
             )}
             {error ? <Notice tone="error" body={error} /> : null}
             <Button
-              label="Send code"
+              label={tx("Send code", "Code versturen")}
               onPress={() => void start()}
               loading={connecting || starting}
               style={styles.submit}
             />
-            <View style={styles.switchRow}>
-              <Text style={[styles.switchText, { fontSize: type.secondary }]}>
-                {method === "whatsapp" ? "Prefer email?" : "Prefer WhatsApp?"}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() =>
-                  changeMethod(method === "whatsapp" ? "email" : "whatsapp")
-                }
-              >
-                <Text
-                  style={[styles.switchAction, { fontSize: type.secondary }]}
-                >
-                  {method === "whatsapp"
-                    ? "Login with email"
-                    : "Login with WhatsApp"}
-                </Text>
-              </Pressable>
-            </View>
           </>
         )}
       </Card>
+      <View style={styles.legalLinks}>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/account-terms' as never)}><Text style={[styles.legalText, { fontSize: type.micro }]}>{tx('Terms & Conditions', 'Algemene voorwaarden')}</Text></Pressable>
+        <Text style={styles.legalDot}>·</Text>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/privacy-policy' as never)}><Text style={[styles.legalText, { fontSize: type.micro }]}>{tx('Privacy Policy', 'Privacybeleid')}</Text></Pressable>
+      </View>
     </Screen>
   );
 }
 
+function MethodOption({ icon, label, selected, onPress }: { icon: 'whatsapp' | 'doc'; label: string; selected: boolean; onPress: () => void }) {
+  const type = useType();
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[styles.methodOption, selected && styles.methodOptionSelected]}>
+      <Icon name={icon} color={selected ? palette.accentDark : palette.muted} size={17} />
+      <Text style={[styles.methodLabel, { fontSize: type.small }, selected && styles.methodLabelSelected]}>{label}</Text>
+      {selected ? <View style={styles.selectedDot}><Icon name="check" color={palette.white} size={10} /></View> : null}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  intro: { gap: 7, marginTop: 22, marginBottom: 8, alignItems: "center" },
-  title: { color: palette.ink, fontWeight: "800", textAlign: "center" },
-  subtitle: { color: palette.muted, textAlign: "center", maxWidth: 360 },
-  form: { gap: 14, padding: 18 },
+  authBar: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  backButton: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.well },
+  brandMark: { width: 29, height: 29, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accent },
+  brandName: { color: palette.ink, fontWeight: '800' },
+  intro: { gap: 5, marginTop: 4, marginBottom: 2 },
+  title: { color: palette.ink, fontWeight: "800" },
+  subtitle: { color: palette.muted, maxWidth: 360 },
+  accountChoice: { gap: 6 },
+  choiceLabel: { color: palette.muted, fontWeight: '700', letterSpacing: 0.6, paddingHorizontal: 2 },
+  form: { gap: 12, padding: 14, borderRadius: 16, shadowOpacity: 0, elevation: 0 },
+  methodOptions: { flexDirection: 'row', gap: 8 },
+  methodOption: { flex: 1, minHeight: 43, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 12, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface },
+  methodOptionSelected: { borderColor: palette.accent, backgroundColor: palette.accentSoft },
+  methodLabel: { color: palette.inkSecondary, fontWeight: '700' },
+  methodLabelSelected: { color: palette.accentDark },
+  selectedDot: { width: 15, height: 15, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accent },
   otpField: { gap: 8 },
-  otpCells: {
+  otpInput: {
     width: "100%",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 7,
-  },
-  otpCell: {
-    flex: 1,
-    minWidth: 0,
-    maxWidth: 48,
     height: 54,
     borderRadius: 11,
     borderWidth: 1,
@@ -594,23 +605,17 @@ const styles = StyleSheet.create({
     backgroundColor: palette.surface,
     color: palette.ink,
     fontWeight: "700",
-    lineHeight: 52,
     textAlign: "center",
-    overflow: "hidden",
+    letterSpacing: 8,
+    paddingHorizontal: 14,
   },
-  otpCellFocused: { borderColor: palette.accent, borderWidth: 2 },
+  whatsappLabel: { flexDirection: "row", alignItems: "center", gap: 7 },
+  whatsappIconBadge: { width: 24, height: 24, borderRadius: 12, backgroundColor: "#E9F8EF", alignItems: "center", justifyContent: "center" },
   phoneField: { gap: 6 },
   fieldLabel: { color: palette.ink, fontWeight: "700" },
   phoneRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   phoneInput: { flex: 1 },
-  submit: { marginTop: 2, minHeight: 52 },
-  switchRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 5,
-    flexWrap: "wrap",
-  },
+  submit: { marginTop: 2, minHeight: 50, borderRadius: 13 },
   resendRow: {
     flexDirection: "row",
     justifyContent: "center",
@@ -621,4 +626,7 @@ const styles = StyleSheet.create({
   switchText: { color: palette.muted, textAlign: "center" },
   switchAction: { color: palette.accentDark, fontWeight: "800" },
   backLink: { alignSelf: "center", padding: 6 },
+  legalLinks: { minHeight: 35, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  legalText: { color: palette.muted, fontWeight: '600' },
+  legalDot: { color: palette.mutedSoft },
 });

@@ -1,3 +1,5 @@
+import { currentLocale } from '@/localization/i18n';
+import { useUiText } from '@/localization/useUiText';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, FlatList, Pressable, StyleSheet, Text, TextInput, View, type ListRenderItem } from 'react-native';
 
@@ -40,6 +42,7 @@ function contactReleasedOf(data: unknown) {
 }
 
 export function RealtimeChat({ conversationId, role, recipient }: Props) {
+  const ui = useUiText();
   const { session, restored } = useSession();
   const enabled = API_ENABLED && restored && session.signedIn;
   const meQuery = useGetMeQuery(undefined, { skip: !enabled });
@@ -82,10 +85,10 @@ export function RealtimeChat({ conversationId, role, recipient }: Props) {
     }).catch((failure: unknown) => {
       const message = failure && typeof failure === 'object' && 'message' in failure && typeof failure.message === 'string'
         ? failure.message
-        : 'Could not send the message.';
+        : ui('Could not send the message.');
       setError(message);
     });
-  }, [conversationId, draft, enabled, refetchMessages, sendApiMessage]);
+  }, [conversationId, draft, enabled, refetchMessages, sendApiMessage, ui]);
 
 
 
@@ -97,7 +100,7 @@ export function RealtimeChat({ conversationId, role, recipient }: Props) {
         <View style={[styles.bubble, mine ? styles.mineBubble : styles.theirsBubble]}>
           {item.text ? <Text style={[styles.messageText, { fontSize: type.body, lineHeight: leading(type.body, 6) }]}>{item.text}</Text> : null}
           <Text style={[styles.time, { fontSize: type.micro }, mine ? styles.mineTime : styles.theirsTime]}>
-            {date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+            {date.toLocaleTimeString(currentLocale(), { hour: 'numeric', minute: '2-digit' })}
           </Text>
         </View>
       </View>
@@ -117,26 +120,26 @@ export function RealtimeChat({ conversationId, role, recipient }: Props) {
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={(
           <View style={styles.empty}>
-            <Text style={[styles.emptyTitle, { fontSize: type.sectionTitle }]}>Start the conversation</Text>
-            <Text style={[styles.emptyBody, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>Keep event details and updates with {recipient} in one place.</Text>
+            <Text style={[styles.emptyTitle, { fontSize: type.sectionTitle }]}>{ui('Start the conversation')}</Text>
+            <Text style={[styles.emptyBody, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>{ui('Keep event details and updates with {recipient} in one place.', { recipient })}</Text>
           </View>
         )}
       />
       {messagesQuery.data && !contactReleased ? (
         <Text style={[styles.blocked, { fontSize: type.micro, lineHeight: leading(type.micro, 4) }]}>
           {role === 'customer'
-            ? 'Phone numbers, email addresses and links stay blocked until you continue with this caterer.'
-            : 'Phone numbers, email addresses and links stay blocked until the customer continues with you.'}
+            ? ui('Phone numbers, email addresses and links stay blocked until you continue with this caterer.')
+            : ui('Phone numbers, email addresses and links stay blocked until the customer continues with you.')}
         </Text>
       ) : null}
       {error ? <Text style={[styles.error, { fontSize: type.micro }]}>{error}</Text> : null}
       <View style={styles.toolbar}>
         <TextInput
-          accessibilityLabel="Message"
+          accessibilityLabel={ui('Message')}
           value={draft}
           onChangeText={setDraft}
           onSubmitEditing={sendMessage}
-          placeholder="Message…"
+          placeholder={ui('Message…')}
           placeholderTextColor={palette.muted}
           selectionColor={palette.accent}
           multiline
@@ -146,7 +149,7 @@ export function RealtimeChat({ conversationId, role, recipient }: Props) {
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Send message"
+          accessibilityLabel={ui('Send message')}
           disabled={!draft.trim() || !enabled || sendState.isLoading}
           onPress={sendMessage}
           style={[styles.sendButton, (!draft.trim() || !enabled) && styles.sendDisabled]}>

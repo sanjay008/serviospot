@@ -1,0 +1,5 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "يحتاج ServioSpot إلى الوصول إلى صورك لإضافة شعارك وصور الأطباق."
+  }
+}

@@ -2,19 +2,25 @@
   "expo": {
     "name": "ServioSpot",
     "slug": "ServioSpot",
-    "version": "1.0.3",
+    "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "serviospot",
     "userInterfaceStyle": "automatic",
+    "locales": {
+      "nl": "./translations/native.nl.json",
+      "en": "./translations/native.en.json",
+      "ar": "./translations/native.ar.json"
+    },
     "ios": {
       "googleServicesFile": "./GoogleService-Info.plist",
       "bundleIdentifier": "com.serviospot.app",
-      "buildNumber": "3",
+      "buildNumber": "4",
       "associatedDomains": [
         "applinks:app.erpportaal.nl"
       ],
       "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true,
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -22,7 +28,7 @@
       "googleServicesFile": "./google-services.json",
       "package": "com.serviospot.app",
       "allowBackup": false,
-      "versionCode": 4,
+      "versionCode": 5,
       "intentFilters": [
         {
           "action": "VIEW",
@@ -31,7 +37,22 @@
             {
               "scheme": "https",
               "host": "app.erpportaal.nl",
-              "pathPrefix": "/"
+              "pathPrefix": "/customer"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "app.erpportaal.nl",
+              "pathPrefix": "/vendor"
             }
           ],
           "category": [
@@ -67,7 +88,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "ServioSpot uses your photos so you can add your logo and menu item pictures.",
+          "photosPermission": "ServioSpot heeft toegang tot je foto’s nodig om je logo en foto’s van gerechten toe te voegen.",
           "cameraPermission": false,
           "microphonePermission": false
         }

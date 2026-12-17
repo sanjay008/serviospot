@@ -87,8 +87,18 @@ export async function notificationPermission(): Promise<'granted' | 'denied' | '
 }
 
 export async function prepareNotifications() {
-  // Remote push registration is paused while API calls are disabled.
-  return null;
+  if (!Notifications || Platform.OS === 'web') return 'unavailable' as const;
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+      name: 'Default notifications',
+      importance: Notifications.AndroidImportance.DEFAULT,
+    });
+  }
+  const current = await Notifications.getPermissionsAsync();
+  if (current.status === 'granted') return 'granted' as const;
+  const requested = await Notifications.requestPermissionsAsync();
+  if (requested.status === 'granted') return 'granted' as const;
+  return requested.status === 'denied' ? 'denied' as const : 'undetermined' as const;
 }
 
 export async function presentLocal(note: Pick<AppNotification, 'title' | 'body' | 'href'>) {

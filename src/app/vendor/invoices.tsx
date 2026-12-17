@@ -17,7 +17,7 @@ export default function VendorInvoicesScreen() {
   const { session, restored } = useSession();
   const { t } = useFlow();
   const tx = (en: string) => t({ en, nl: en });
-  const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider';
+  const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
   const invoicesQuery = useGetInvoicesQuery(undefined, { skip: !enabled });
   const invoices = invoiceRows(invoicesQuery.data);
 

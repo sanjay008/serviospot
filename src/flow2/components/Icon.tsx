@@ -43,7 +43,8 @@ export type IconName =
   | 'box'
   | 'chart'
   | 'photo'
-  | 'chef';
+  | 'chef'
+  | 'whatsapp';
 
 const ICONS: Record<IconName, () => ReactNode> = {
   home: () => (
@@ -263,11 +264,15 @@ const ICONS: Record<IconName, () => ReactNode> = {
       <Path d="M7.5 13.5h9v2.2a2.2 2.2 0 0 1-2.2 2.2H9.7a2.2 2.2 0 0 1-2.2-2.2z" />
     </>
   ),
+  whatsapp: () => (
+    <Path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52s.198-.298.298-.497c.099-.198.05-.371-.025-.52s-.669-1.612-.916-2.207c-.242-.579-.487-.5-.669-.51a13 13 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479c0 1.462 1.065 2.875 1.213 3.074s2.096 3.2 5.077 4.487c.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413s.248-1.289.173-1.413c-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982l.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884c2.64 0 5.122 1.03 6.988 2.898a9.82 9.82 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884" />
+  ),
 };
 
 export function Icon({ name, color, size = 22, filled }: { name: IconName; color: string; size?: number; filled?: boolean }) {
+  const whatsappMark = name === 'whatsapp';
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? color : 'none'} stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill={whatsappMark || filled ? color : 'none'} stroke={whatsappMark ? 'none' : color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
       {ICONS[name]()}
     </Svg>
   );

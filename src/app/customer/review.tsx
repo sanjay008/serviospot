@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -24,6 +25,7 @@ type RatingKey = 'overall' | 'food' | 'communication' | 'reliability' | 'value' 
 const RATING_KEYS = new Set<RatingKey>(['overall', 'food', 'communication', 'reliability', 'value', 'service']);
 
 export default function CustomerReviewScreen() {
+  const ui = useUiText();
   const { providerId, requestId, providerName } = useLocalSearchParams<{ providerId: string; requestId?: string; providerName?: string }>();
   const { providers, requests, proposalsFor, lang, t } = useApp();
   const reviewFields = useAppOptions().reviewFields.filter((field) => RATING_KEYS.has(field.value as RatingKey));
@@ -51,15 +53,15 @@ export default function CustomerReviewScreen() {
   const sendReview = async () => {
     if (!reviewRequestId || !providerId) return;
     if (reviewFields.some((field) => ratings[field.value as RatingKey] < 1 || ratings[field.value as RatingKey] > 5)) {
-      setError('Choose a star rating for every category.');
+      setError(ui('Choose a star rating for every category.'));
       return;
     }
     if (!body.trim()) {
-      setError('Write about your experience.');
+      setError(ui('Write about your experience.'));
       return;
     }
     if (!confirmEvent) {
-      setError('Confirm that the event took place and this caterer provided the service.');
+      setError(ui('Confirm that the event took place and this caterer provided the service.'));
       return;
     }
 
@@ -72,7 +74,7 @@ export default function CustomerReviewScreen() {
     } catch (cause) {
       const failure = cause as { data?: { message?: unknown; error?: unknown }; message?: unknown };
       const message = failure.data?.message ?? failure.data?.error ?? failure.message;
-      setError(typeof message === 'string' ? message : 'Could not submit your review. Please try again.');
+      setError(typeof message === 'string' ? message : ui('Could not submit your review. Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -84,8 +86,8 @@ export default function CustomerReviewScreen() {
         <EmptyState
           icon="star"
           title={tx('No eligible event yet')}
-          body="Verified reviews can be added after the event, once you confirm that this caterer served you."
-          action="Back to caterer"
+          body={ui('Verified reviews can be added after the event, once you confirm that this caterer served you.')}
+          action={ui('Back to caterer')}
           onAction={() => router.back()}
         />
       </Screen>
@@ -103,10 +105,10 @@ export default function CustomerReviewScreen() {
 
   return (
     <Screen header={<Header title={tx('Write a review')} subtitle={providerName || provider?.name || tx('Caterer')} back />}>
-      <Notice tone="info" body="Your review is linked to an event you confirmed with this caterer." />
+      <Notice tone="info" body={ui('Your review is linked to an event you confirmed with this caterer.')} />
       {eligibleRequests.length > 1 ? (
         <Card>
-          <Text style={[styles.sectionTitle, { fontSize: type.cardTitle }]}>Choose the event</Text>
+          <Text style={[styles.sectionTitle, { fontSize: type.cardTitle }]}>{ui('Choose the event')}</Text>
           {eligibleRequests.map((request) => (
             <Pressable key={request.id} accessibilityRole="radio" accessibilityState={{ selected: selectedRequest?.id === request.id }} onPress={() => setSelectedRequestId(request.id)} style={styles.requestChoice}>
               <View style={[styles.radio, selectedRequest?.id === request.id && styles.radioSelected]} />
@@ -116,13 +118,13 @@ export default function CustomerReviewScreen() {
         </Card>
       ) : null}
       <Card style={styles.ratingsCard}>
-        <Text style={[styles.sectionTitle, { fontSize: type.cardTitle }]}>Rate your experience</Text>
+        <Text style={[styles.sectionTitle, { fontSize: type.cardTitle }]}>{ui('Rate your experience')}</Text>
         {reviewFields.map((field) => (
           <View key={field.value} style={styles.ratingRow}>
             <Text style={[styles.ratingLabel, { fontSize: type.secondary }]}>{optionText(field.label, lang)}</Text>
             <View style={styles.stars}>
               {[1, 2, 3, 4, 5].map((value) => (
-                <Pressable key={value} accessibilityRole="button" accessibilityLabel={`${optionText(field.label, lang)}: ${value} stars`} accessibilityState={{ selected: ratings[field.value as RatingKey] === value }} onPress={() => setRatings((current) => ({ ...current, [field.value]: value }))} hitSlop={4}>
+                <Pressable key={value} accessibilityRole="button" accessibilityLabel={`${optionText(field.label, lang)}: ${value} ${ui('stars')}`} accessibilityState={{ selected: ratings[field.value as RatingKey] === value }} onPress={() => setRatings((current) => ({ ...current, [field.value]: value }))} hitSlop={4}>
                   <Icon name="star" color={ratings[field.value as RatingKey] >= value ? palette.gold : palette.line} size={23} filled={ratings[field.value as RatingKey] >= value} />
                 </Pressable>
               ))}
@@ -135,7 +137,7 @@ export default function CustomerReviewScreen() {
       </Card>
       <Pressable style={styles.confirmRow} onPress={() => setConfirmEvent((value) => !value)} accessibilityRole="checkbox" accessibilityState={{ checked: confirmEvent }}>
         <View style={[styles.checkbox, confirmEvent && styles.checkboxSelected]}>{confirmEvent ? <Icon name="check" color="#fff" size={14} /> : null}</View>
-        <Text style={[styles.confirmText, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>I confirm the event happened and this caterer provided the service.</Text>
+        <Text style={[styles.confirmText, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>{ui('I confirm the event happened and this caterer provided the service.')}</Text>
       </Pressable>
       {error ? <Notice tone="error" body={error} /> : null}
       <Button label={tx('Submit review')} loading={submitting} onPress={() => void sendReview()} />

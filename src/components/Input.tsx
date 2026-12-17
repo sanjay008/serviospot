@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 
@@ -27,6 +28,7 @@ export function Input({
   secure?: boolean;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
 }) {
+  const ui = useUiText();
   const [hidden, setHidden] = useState(true);
   const type = useType();
   return (
@@ -36,7 +38,7 @@ export function Input({
           <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>{label}</Text>
           {secure ? (
             <Pressable onPress={() => setHidden((value) => !value)} hitSlop={8}>
-              <Text style={[styles.toggle, { fontSize: type.caption }]}>{hidden ? 'Show' : 'Hide'}</Text>
+              <Text style={[styles.toggle, { fontSize: type.caption }]}>{hidden ? ui('Show') : ui('Hide')}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -54,7 +56,7 @@ export function Input({
         style={[styles.input, { fontSize: type.input }, multiline && styles.multi, error ? styles.bad : null]}
         textAlignVertical={multiline ? 'top' : 'center'}
       />
-      {error ? <Text style={[styles.error, { fontSize: type.helper, lineHeight: leading(type.helper, 4) }]}>{error}</Text> : hint ? <Text style={[styles.hint, { fontSize: type.helper, lineHeight: leading(type.helper, 4) }]}>{hint}</Text> : null}
+      {error ? <Text style={[styles.error, { fontSize: type.helper, lineHeight: leading(type.helper, 4) }]}>{ui(error)}</Text> : hint ? <Text style={[styles.hint, { fontSize: type.helper, lineHeight: leading(type.helper, 4) }]}>{hint}</Text> : null}
     </View>
   );
 }

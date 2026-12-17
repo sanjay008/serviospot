@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/flow2/components/Icon';
@@ -5,10 +6,11 @@ import { palette } from '@/flow2/constants/theme';
 import { useType } from '@/hooks/use-type';
 
 export function ChatTopBar({ name, subtitle, onBack }: { name: string; subtitle: string; onBack: () => void }) {
+  const ui = useUiText();
   const type = useType();
   return (
     <View style={styles.bar}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back to all conversations" onPress={onBack} hitSlop={10} style={styles.back}>
+      <Pressable accessibilityRole="button" accessibilityLabel={ui('Back to all conversations')} onPress={onBack} hitSlop={10} style={styles.back}>
         <Icon name="back" color={palette.accentDark} size={18} />
       </Pressable>
       <View style={styles.avatar}><Text style={[styles.initial, { fontSize: type.sectionTitle }]}>{name.charAt(0).toUpperCase()}</Text></View>

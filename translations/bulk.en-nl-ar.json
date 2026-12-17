@@ -1,4 +1,19 @@
 {
+  "Login required": {
+    "en": "Login required",
+    "nl": "Inloggen vereist",
+    "ar": "يلزم تسجيل الدخول"
+  },
+  "Log in or create an account to send a request, save a favorite, or use chat. Caterer details stay open without login. Phone numbers and email addresses are not shown.": {
+    "en": "Log in or create an account to send a request, save a favorite, or use chat. Caterer details stay open without login. Phone numbers and email addresses are not shown.",
+    "nl": "Log in of maak een account aan om een aanvraag te versturen, een favoriet op te slaan of chat te gebruiken. Je kunt cateraardetails zonder in te loggen bekijken. Telefoonnummers en e-mailadressen worden niet getoond.",
+    "ar": "سجّل الدخول أو أنشئ حسابًا لإرسال طلب أو حفظ مفضلة أو استخدام الدردشة. يمكنك عرض تفاصيل مقدمي الطعام دون تسجيل الدخول. لا تظهر أرقام الهواتف أو عناوين البريد الإلكتروني."
+  },
+  "Not now": {
+    "en": "Not now",
+    "nl": "Niet nu",
+    "ar": "ليس الآن"
+  },
   "1 proposal": {
     "en": "1 proposal",
     "nl": "1 voorstel",
@@ -21,7 +36,7 @@
   },
   "A clear overview of requests and your packages": {
     "en": "A clear overview of requests and your packages",
-    "nl": "Overview van aanvragen en je pakketten",
+    "nl": "Overzicht van aanvragen en je pakketten",
     "ar": "نظرة واضحة على الطلبات وباقاتك"
   },
   "A paid Mollie payment adds an invoice here.": {
@@ -526,7 +541,7 @@
   },
   "Contact is available after customer consent.": {
     "en": "Contact is available after customer consent.",
-    "nl": "Contact is available after customer consent.",
+    "nl": "Contact is mogelijk zodra de klant toestemming geeft.",
     "ar": "تتاح بيانات التواصل بعد موافقة العميل."
   },
   "Contact requested": {
@@ -631,7 +646,7 @@
   },
   "Cuisine": {
     "en": "Cuisine",
-    "nl": "Cuisine",
+    "nl": "Keuken",
     "ar": "المطبخ"
   },
   "Cuisine & dishes": {
@@ -821,7 +836,7 @@
   },
   "Drinks": {
     "en": "Drinks",
-    "nl": "Drank",
+    "nl": "Dranken",
     "ar": "المشروبات"
   },
   "Drinks requested": {
@@ -936,7 +951,7 @@
   },
   "Event": {
     "en": "Event",
-    "nl": "Event",
+    "nl": "Evenement",
     "ar": "المناسبة"
   },
   "Event and location": {
@@ -1006,7 +1021,7 @@
   },
   "Extras": {
     "en": "Extras",
-    "nl": "Extras",
+    "nl": "Extra’s",
     "ar": "إضافات"
   },
   "Favorites are still loading.": {
@@ -1191,7 +1206,7 @@
   },
   "Home": {
     "en": "Home",
-    "nl": "Home",
+    "nl": "Start",
     "ar": "الرئيسية"
   },
   "House number — private": {
@@ -1321,12 +1336,12 @@
   },
   "Log in as a customer and connect to the API before continuing.": {
     "en": "Log in as a customer and connect to the API before continuing.",
-    "nl": "Log in as a customer and connect to the API before continuing.",
+    "nl": "Log in als klant en maak verbinding met de server om door te gaan.",
     "ar": "سجّل الدخول كعميل واتصل بواجهة البرمجة قبل المتابعة."
   },
   "Log in as a customer and connect to the API before submitting.": {
     "en": "Log in as a customer and connect to the API before submitting.",
-    "nl": "Log in as a customer and connect to the API before submitting.",
+    "nl": "Log in als klant en maak verbinding met de server voordat je de aanvraag verstuurt.",
     "ar": "سجّل الدخول كعميل واتصل بواجهة البرمجة قبل الإرسال."
   },
   "Log in to your account.": {
@@ -1476,7 +1491,7 @@
   },
   "Need to check": {
     "en": "Need to check",
-    "nl": "Nog nakijken",
+    "nl": "Nog te controleren",
     "ar": "يلزم التحقق"
   },
   "Needed before a request is sent": {
@@ -1526,7 +1541,7 @@
   },
   "No date selected": {
     "en": "No date selected",
-    "nl": "Nog geen datum",
+    "nl": "Geen datum gekozen",
     "ar": "لم يُختر تاريخ"
   },
   "No eligible event yet": {
@@ -1686,7 +1701,7 @@
   },
   "Other": {
     "en": "Other",
-    "nl": "Anders",
+    "nl": "Overig",
     "ar": "أخرى"
   },
   "Other dietary needs": {
@@ -2071,7 +2086,7 @@
   },
   "Requests and your sent proposals": {
     "en": "Requests and your sent proposals",
-    "nl": "Requests and your sent proposals",
+    "nl": "Aanvragen en je verstuurde voorstellen",
     "ar": "الطلبات وعروضك المرسلة"
   },
   "Reusable replies for requests.": {
@@ -2081,7 +2096,7 @@
   },
   "Review": {
     "en": "Review",
-    "nl": "Review",
+    "nl": "Beoordeling",
     "ar": "مراجعة"
   },
   "Review & submit": {
@@ -2101,7 +2116,7 @@
   },
   "Reviews": {
     "en": "Reviews",
-    "nl": "Reviews",
+    "nl": "Beoordelingen",
     "ar": "التقييمات"
   },
   "Save changes": {
@@ -2166,7 +2181,7 @@
   },
   "Select…": {
     "en": "Select…",
-    "nl": "Selecteer…",
+    "nl": "Kiezen…",
     "ar": "اختر…"
   },
   "Send code": {
@@ -2291,7 +2306,7 @@
   },
   "Staff": {
     "en": "Staff",
-    "nl": "Staff",
+    "nl": "Personeel",
     "ar": "الطاقم"
   },
   "Staff & logistics": {
@@ -2676,7 +2691,7 @@
   },
   "Vegan": {
     "en": "Vegan",
-    "nl": "Vegan",
+    "nl": "Veganistisch",
     "ar": "نباتي صرف"
   },
   "Vegan options": {
@@ -2716,12 +2731,12 @@
   },
   "Vendor dashboard": {
     "en": "Vendor dashboard",
-    "nl": "Vendor dashboard",
+    "nl": "Dashboard voor cateraars",
     "ar": "لوحة المتعهد"
   },
   "Venue": {
     "en": "Venue",
-    "nl": "Venue",
+    "nl": "Locatie",
     "ar": "المكان"
   },
   "Venue / hall": {
@@ -3078,5 +3093,1468 @@
     "en": "Starts on admin approval. No billing details needed. After expiry you explicitly choose paid or Free. Without an active plan new leads stop.",
     "nl": "Start na goedkeuring door de beheerder. Geen betaalgegevens nodig. Na afloop kies je expliciet betaald of Gratis. Zonder actief abonnement stoppen nieuwe leads.",
     "ar": "يبدأ بعد موافقة الإدارة. لا حاجة لبيانات دفع. بعد الانتهاء تختار صراحة المدفوع أو المجاني. بدون خطة نشطة تتوقف الطلبات الجديدة."
+  },
+  "A new code was sent.": {
+    "en": "A new code was sent.",
+    "nl": "Er is een nieuwe code verzonden.",
+    "ar": "تم إرسال رمز جديد."
+  },
+  "Could not resend the code. Please try again.": {
+    "en": "Could not resend the code. Please try again.",
+    "nl": "De code kon niet opnieuw worden verzonden. Probeer het opnieuw.",
+    "ar": "تعذر إعادة إرسال الرمز. حاول مرة أخرى."
+  },
+  "Could not send a code. Please try again.": {
+    "en": "Could not send a code. Please try again.",
+    "nl": "De code kon niet worden verzonden. Probeer het opnieuw.",
+    "ar": "تعذر إرسال الرمز. حاول مرة أخرى."
+  },
+  "Enter a valid email address.": {
+    "en": "Enter a valid email address.",
+    "nl": "Voer een geldig e-mailadres in.",
+    "ar": "أدخل عنوان بريد إلكتروني صالحًا."
+  },
+  "Enter a valid WhatsApp number.": {
+    "en": "Enter a valid WhatsApp number.",
+    "nl": "Voer een geldig WhatsApp-nummer in.",
+    "ar": "أدخل رقم واتساب صالحًا."
+  },
+  "Enter the 6-digit code.": {
+    "en": "Enter the 6-digit code.",
+    "nl": "Voer de code van 6 cijfers in.",
+    "ar": "أدخل الرمز المكوّن من 6 أرقام."
+  },
+  "OTP sent. Enter the code to create your account.": {
+    "en": "OTP sent. Enter the code to create your account.",
+    "nl": "De verificatiecode is verzonden. Voer de code in om je account aan te maken.",
+    "ar": "تم إرسال رمز التحقق. أدخل الرمز لإنشاء حسابك."
+  },
+  "OTP sent. Enter the code to log in.": {
+    "en": "OTP sent. Enter the code to log in.",
+    "nl": "De verificatiecode is verzonden. Voer de code in om in te loggen.",
+    "ar": "تم إرسال رمز التحقق. أدخل الرمز لتسجيل الدخول."
+  },
+  "That code could not be verified. Check it and try again.": {
+    "en": "That code could not be verified. Check it and try again.",
+    "nl": "De code kon niet worden gecontroleerd. Controleer de code en probeer het opnieuw.",
+    "ar": "تعذر التحقق من الرمز. تحقق منه وحاول مرة أخرى."
+  },
+  "The server reply was missing OTP details. Please try again.": {
+    "en": "The server reply was missing OTP details. Please try again.",
+    "nl": "De serverreactie bevatte geen verificatiecodegegevens. Probeer het opnieuw.",
+    "ar": "لم يتضمن رد الخادم تفاصيل رمز التحقق. حاول مرة أخرى."
+  },
+  "Message": {
+    "en": "Message",
+    "nl": "Bericht"
+  },
+  "Profile saved.": {
+    "en": "Profile saved.",
+    "nl": "Profiel opgeslagen."
+  },
+  "Sending a request needs this account’s email and phone confirmed with the server.": {
+    "en": "Sending a request needs this account’s email and phone confirmed with the server.",
+    "nl": "Bevestig eerst je e-mailadres en telefoonnummer om een aanvraag te versturen."
+  },
+  "Verify email": {
+    "en": "Verify email",
+    "nl": "E-mailadres bevestigen"
+  },
+  "Verify phone": {
+    "en": "Verify phone",
+    "nl": "Telefoonnummer bevestigen"
+  },
+  "Personal details": {
+    "en": "Personal details",
+    "nl": "Persoonlijke gegevens"
+  },
+  "I consent and understand this is not a booking.": {
+    "en": "I consent and understand this is not a booking.",
+    "nl": "Ik geef toestemming en begrijp dat dit geen boeking is."
+  },
+  "Cancel": {
+    "en": "Cancel",
+    "nl": "Annuleren"
+  },
+  "Service": {
+    "en": "Service",
+    "nl": "Dienst"
+  },
+  "What they offer": {
+    "en": "What they offer",
+    "nl": "Aanbod"
+  },
+  "Customers have not left a review for this caterer.": {
+    "en": "Customers have not left a review for this caterer.",
+    "nl": "Deze cateraar heeft nog geen beoordelingen ontvangen."
+  },
+  "Catering kitchen": {
+    "en": "Catering kitchen",
+    "nl": "Cateringkeuken"
+  },
+  "Caterer logo": {
+    "en": "Caterer logo",
+    "nl": "Logo van de cateraar"
+  },
+  "Included": {
+    "en": "Included",
+    "nl": "Inbegrepen"
+  },
+  "Caterer:": {
+    "en": "Caterer:",
+    "nl": "Cateraar:"
+  },
+  "Verified reviews can be added after the event, once you confirm that this caterer served you.": {
+    "en": "Verified reviews can be added after the event, once you confirm that this caterer served you.",
+    "nl": "Na het evenement kun je een geverifieerde beoordeling schrijven zodra je bevestigt dat deze cateraar de catering heeft verzorgd."
+  },
+  "Your review is linked to an event you confirmed with this caterer.": {
+    "en": "Your review is linked to an event you confirmed with this caterer.",
+    "nl": "Je beoordeling hoort bij een evenement dat je met deze cateraar hebt bevestigd."
+  },
+  "Choose the event": {
+    "en": "Choose the event",
+    "nl": "Kies het evenement"
+  },
+  "Rate your experience": {
+    "en": "Rate your experience",
+    "nl": "Beoordeel je ervaring"
+  },
+  "I confirm the event happened and this caterer provided the service.": {
+    "en": "I confirm the event happened and this caterer provided the service.",
+    "nl": "Ik bevestig dat het evenement heeft plaatsgevonden en dat deze cateraar de catering heeft verzorgd."
+  },
+  "This page could not be loaded. Open it again when you are online.": {
+    "en": "This page could not be loaded. Open it again when you are online.",
+    "nl": "Deze pagina kon niet worden geladen. Open de pagina opnieuw zodra je online bent."
+  },
+  "Password reset is not available yet. Contact support to reset your password.": {
+    "en": "Password reset is not available yet. Contact support to reset your password.",
+    "nl": "Je kunt je wachtwoord nog niet zelf herstellen. Neem hiervoor contact op met de klantenservice."
+  },
+  "Forgot password?": {
+    "en": "Forgot password?",
+    "nl": "Wachtwoord vergeten?"
+  },
+  "Push asks for the phone’s permission and shows an alert when a request, proposal or review happens in the app. Email still is not sent. Alerts from the server, while the app is closed, need Firebase on Android and an Apple push key on iOS.": {
+    "en": "Push asks for the phone’s permission and shows an alert when a request, proposal or review happens in the app. Email still is not sent. Alerts from the server, while the app is closed, need Firebase on Android and an Apple push key on iOS.",
+    "nl": "Geef toestemming op je telefoon om meldingen te ontvangen over aanvragen, voorstellen en beoordelingen. Er worden nog geen e-mails verstuurd. Voor meldingen wanneer de app gesloten is, is Firebase op Android of een Apple-pushsleutel op iOS nodig."
+  },
+  "Loading offerings…": {
+    "en": "Loading offerings…",
+    "nl": "Aanbod laden…"
+  },
+  "No offering returned by the server.": {
+    "en": "No offering returned by the server.",
+    "nl": "De server heeft geen aanbod teruggestuurd."
+  },
+  "Could not load requests from the server.": {
+    "en": "Could not load requests from the server.",
+    "nl": "De aanvragen konden niet worden geladen."
+  },
+  "Could not load proposals from the server.": {
+    "en": "Could not load proposals from the server.",
+    "nl": "De voorstellen konden niet worden geladen."
+  },
+  "Customer answer": {
+    "en": "Customer answer",
+    "nl": "Reactie van de klant"
+  },
+  "Waiting for the customer’s answer.": {
+    "en": "Waiting for the customer’s answer.",
+    "nl": "Wachten op de reactie van de klant."
+  },
+  "Business logo": {
+    "en": "Business logo",
+    "nl": "Bedrijfslogo"
+  },
+  "Cuisine & offerings": {
+    "en": "Cuisine & offerings",
+    "nl": "Keukens en aanbod"
+  },
+  "selected": {
+    "en": "selected",
+    "nl": "geselecteerd"
+  },
+  "Delivery options": {
+    "en": "Delivery options",
+    "nl": "Bezorgopties"
+  },
+  "Done": {
+    "en": "Done",
+    "nl": "Klaar"
+  },
+  "Loading your packages…": {
+    "en": "Loading your packages…",
+    "nl": "Je pakketten laden…"
+  },
+  "Customer visibility": {
+    "en": "Customer visibility",
+    "nl": "Zichtbaarheid voor klanten"
+  },
+  "packages are currently shown": {
+    "en": "packages are currently shown",
+    "nl": "pakketten zijn momenteel zichtbaar"
+  },
+  "No packages yet": {
+    "en": "No packages yet",
+    "nl": "Nog geen pakketten"
+  },
+  "Add your first package to show customers what you can serve.": {
+    "en": "Add your first package to show customers what you can serve.",
+    "nl": "Voeg je eerste pakket toe om klanten te laten zien wat je aanbiedt."
+  },
+  "Add a package": {
+    "en": "Add a package",
+    "nl": "Pakket toevoegen"
+  },
+  "e.g. My package one": {
+    "en": "e.g. My package one",
+    "nl": "Bijv. mijn eerste pakket"
+  },
+  "Loading categories…": {
+    "en": "Loading categories…",
+    "nl": "Categorieën laden…"
+  },
+  "Could not load categories from the server.": {
+    "en": "Could not load categories from the server.",
+    "nl": "De categorieën konden niet worden geladen."
+  },
+  "The server returned no categories.": {
+    "en": "The server returned no categories.",
+    "nl": "Er zijn geen categorieën beschikbaar."
+  },
+  "Choose package category": {
+    "en": "Choose package category",
+    "nl": "Kies een categorie voor je pakket"
+  },
+  "e.g. Chicken curry": {
+    "en": "e.g. Chicken curry",
+    "nl": "Bijv. kipcurry"
+  },
+  "Add dish": {
+    "en": "Add dish",
+    "nl": "Gerecht toevoegen"
+  },
+  "Minimum guests": {
+    "en": "Minimum guests",
+    "nl": "Minimumaantal gasten"
+  },
+  "Maximum guests": {
+    "en": "Maximum guests",
+    "nl": "Maximumaantal gasten"
+  },
+  "Update any step. The first unfinished step is open.": {
+    "en": "Update any step. The first unfinished step is open.",
+    "nl": "Je kunt elke stap aanpassen. De eerste onvoltooide stap staat open."
+  },
+  "Choose your cuisine regions and the cuisines you offer.": {
+    "en": "Choose your cuisine regions and the cuisines you offer.",
+    "nl": "Kies de regio’s en keukens die je aanbiedt."
+  },
+  "Cuisine regions": {
+    "en": "Cuisine regions",
+    "nl": "Keukenregio’s"
+  },
+  "Custom cuisines": {
+    "en": "Custom cuisines",
+    "nl": "Eigen keukens"
+  },
+  "Add a cuisine": {
+    "en": "Add a cuisine",
+    "nl": "Keuken toevoegen"
+  },
+  "Cuisine name": {
+    "en": "Cuisine name",
+    "nl": "Naam van de keuken"
+  },
+  "e.g. Indonesian": {
+    "en": "e.g. Indonesian",
+    "nl": "Bijv. Indonesisch"
+  },
+  "Maximum 80 characters.": {
+    "en": "Maximum 80 characters.",
+    "nl": "Maximaal 80 tekens."
+  },
+  "Add cuisine": {
+    "en": "Add cuisine",
+    "nl": "Keuken toevoegen"
+  },
+  "Cuisines you added. Tap one to remove it.": {
+    "en": "Cuisines you added. Tap one to remove it.",
+    "nl": "Je eigen keukens. Tik op een keuken om die te verwijderen."
+  },
+  "Services": {
+    "en": "Services",
+    "nl": "Diensten"
+  },
+  "Rentals": {
+    "en": "Rentals",
+    "nl": "Verhuur"
+  },
+  "Save cuisine & offerings": {
+    "en": "Save cuisine & offerings",
+    "nl": "Keukens en aanbod opslaan"
+  },
+  "Cuisine and offerings saved.": {
+    "en": "Cuisine and offerings saved.",
+    "nl": "Keukens en aanbod opgeslagen."
+  },
+  "Do you deliver the food?": {
+    "en": "Do you deliver the food?",
+    "nl": "Bezorg je het eten?"
+  },
+  "Can customers pick up the food?": {
+    "en": "Can customers pick up the food?",
+    "nl": "Kunnen klanten het eten ophalen?"
+  },
+  "Do you serve food at the venue?": {
+    "en": "Do you serve food at the venue?",
+    "nl": "Serveer je het eten op locatie?"
+  },
+  "Save delivery options": {
+    "en": "Save delivery options",
+    "nl": "Bezorgopties opslaan"
+  },
+  "Delivery options saved.": {
+    "en": "Delivery options saved.",
+    "nl": "Bezorgopties opgeslagen."
+  },
+  "Saved templates": {
+    "en": "Saved templates",
+    "nl": "Opgeslagen sjablonen"
+  },
+  "saved": {
+    "en": "saved",
+    "nl": "opgeslagen"
+  },
+  "Plans": {
+    "en": "Plans",
+    "nl": "Abonnementen"
+  },
+  "month": {
+    "en": "month",
+    "nl": "maand"
+  },
+  "Personal": {
+    "en": "Personal",
+    "nl": "Persoonlijk"
+  },
+  "Your name, business, and private address.": {
+    "en": "Your name, business, and private address.",
+    "nl": "Je naam, bedrijf en privéadres."
+  },
+  "Cuisines and what you can offer.": {
+    "en": "Cuisines and what you can offer.",
+    "nl": "Je keukens en wat je aanbiedt."
+  },
+  "How you deliver, and the guest limits for each option.": {
+    "en": "How you deliver, and the guest limits for each option.",
+    "nl": "Je bezorgopties en het aantal gasten per optie."
+  },
+  "A short description and your starting price.": {
+    "en": "A short description and your starting price.",
+    "nl": "Een korte beschrijving en je vanafprijs."
+  },
+  "Check everything, then confirm.": {
+    "en": "Check everything, then confirm.",
+    "nl": "Controleer je gegevens en bevestig ze."
+  },
+  "Could not open the terms link.": {
+    "en": "Could not open the terms link.",
+    "nl": "De voorwaarden konden niet worden geopend."
+  },
+  "This is who we contact. Customers do not see your private address.": {
+    "en": "This is who we contact. Customers do not see your private address.",
+    "nl": "We gebruiken deze gegevens om contact met je op te nemen. Klanten zien je privéadres niet."
+  },
+  "The name customers see on your profile.": {
+    "en": "The name customers see on your profile.",
+    "nl": "De naam die klanten op je profiel zien."
+  },
+  "KvK number": {
+    "en": "KvK number",
+    "nl": "KvK-nummer"
+  },
+  "Private address": {
+    "en": "Private address",
+    "nl": "Privéadres"
+  },
+  "Used for your service area. Not shown publicly.": {
+    "en": "Used for your service area. Not shown publicly.",
+    "nl": "Dit adres bepaalt je werkgebied en is niet openbaar."
+  },
+  "Street": {
+    "en": "Street",
+    "nl": "Straat"
+  },
+  "House number": {
+    "en": "House number",
+    "nl": "Huisnummer"
+  },
+  "Postcode": {
+    "en": "Postcode",
+    "nl": "Postcode"
+  },
+  "How do you fulfil orders?": {
+    "en": "How do you fulfil orders?",
+    "nl": "Hoe lever je bestellingen?"
+  },
+  "Choose at least one: delivery, pickup, or on-site service.": {
+    "en": "Choose at least one: delivery, pickup, or on-site service.",
+    "nl": "Kies minstens één optie voor bezorgen, ophalen of service op locatie."
+  },
+  "Public profile": {
+    "en": "Public profile",
+    "nl": "Openbaar profiel"
+  },
+  "Customers read this before they send a request.": {
+    "en": "Customers read this before they send a request.",
+    "nl": "Klanten lezen dit voordat ze een aanvraag versturen."
+  },
+  "Starting price per guest (€ incl. VAT)": {
+    "en": "Starting price per guest (€ incl. VAT)",
+    "nl": "Vanafprijs per gast (€ incl. btw)"
+  },
+  "Subscription plans": {
+    "en": "Subscription plans",
+    "nl": "Abonnementen"
+  },
+  "Free is selected for now. Gold and Platinum are shown for information only.": {
+    "en": "Free is selected for now. Gold and Platinum are shown for information only.",
+    "nl": "Voorlopig is Gratis geselecteerd. Gold en Platinum worden alleen ter informatie getoond."
+  },
+  "Selected for now": {
+    "en": "Selected for now",
+    "nl": "Voorlopig geselecteerd"
+  },
+  "Read only": {
+    "en": "Read only",
+    "nl": "Alleen bekijken"
+  },
+  "Go back if something needs a change.": {
+    "en": "Go back if something needs a change.",
+    "nl": "Ga terug als je iets wilt aanpassen."
+  },
+  "Offerings": {
+    "en": "Offerings",
+    "nl": "Aanbod"
+  },
+  "Fulfilment": {
+    "en": "Fulfilment",
+    "nl": "Levering"
+  },
+  "Starts after approval. No billing details now.": {
+    "en": "Starts after approval. No billing details now.",
+    "nl": "Start na goedkeuring. Je hoeft nu geen betaalgegevens in te vullen."
+  },
+  "After the free period you choose a paid plan or Free. Without an active plan, new leads stop.": {
+    "en": "After the free period you choose a paid plan or Free. Without an active plan, new leads stop.",
+    "nl": "Na de gratis periode kies je een betaald abonnement of Gratis. Zonder actief abonnement ontvang je geen nieuwe aanvragen."
+  },
+  "Enter a cuisine name to add it to your food list.": {
+    "en": "Enter a cuisine name to add it to your food list.",
+    "nl": "Voer een naam in om een keuken aan je aanbod toe te voegen."
+  },
+  "Choose a clear photo of your business or catering team.": {
+    "en": "Choose a clear photo of your business or catering team.",
+    "nl": "Kies een duidelijke foto van je bedrijf of cateringteam."
+  },
+  "Business details": {
+    "en": "Business details",
+    "nl": "Bedrijfsgegevens"
+  },
+  "Cuisine & delivery": {
+    "en": "Cuisine & delivery",
+    "nl": "Keukens en bezorging"
+  },
+  "Edit your cuisine choices, offerings, delivery, pickup, and on-site service.": {
+    "en": "Edit your cuisine choices, offerings, delivery, pickup, and on-site service.",
+    "nl": "Wijzig je keukens, aanbod, bezorging, afhalen en service op locatie."
+  },
+  "Edit cuisine & delivery options": {
+    "en": "Edit cuisine & delivery options",
+    "nl": "Keukens en bezorgopties wijzigen"
+  },
+  "Go back": {
+    "en": "Go back",
+    "nl": "Terug"
+  },
+  "ServioSpot": {
+    "en": "ServioSpot",
+    "nl": "ServioSpot"
+  },
+  "Find. Compare. Connect.": {
+    "en": "Find. Compare. Connect.",
+    "nl": "Vind. Vergelijk. Leg contact."
+  },
+  "Back to all conversations": {
+    "en": "Back to all conversations",
+    "nl": "Terug naar alle gesprekken"
+  },
+  "Search conversations": {
+    "en": "Search conversations",
+    "nl": "Gesprekken zoeken"
+  },
+  "Clear search": {
+    "en": "Clear search",
+    "nl": "Zoekopdracht wissen"
+  },
+  "Loading conversations": {
+    "en": "Loading conversations",
+    "nl": "Gesprekken laden"
+  },
+  "Close country picker": {
+    "en": "Close country picker",
+    "nl": "Landenlijst sluiten"
+  },
+  "Tap to choose from gallery": {
+    "en": "Tap to choose from gallery",
+    "nl": "Tik om een foto uit je galerij te kiezen"
+  },
+  "Choose from gallery": {
+    "en": "Choose from gallery",
+    "nl": "Kiezen uit galerij"
+  },
+  "Remove": {
+    "en": "Remove",
+    "nl": "Verwijderen"
+  },
+  "Remove photo": {
+    "en": "Remove photo",
+    "nl": "Foto verwijderen"
+  },
+  "Start the conversation": {
+    "en": "Start the conversation",
+    "nl": "Begin het gesprek"
+  },
+  "Keep event details and updates with": {
+    "en": "Keep event details and updates with",
+    "nl": "Bewaar alle informatie en updates over je evenement met"
+  },
+  "in one place.": {
+    "en": "in one place.",
+    "nl": "op één plek."
+  },
+  "Send message": {
+    "en": "Send message",
+    "nl": "Bericht versturen"
+  },
+  "Open": {
+    "en": "Open",
+    "nl": "Openen"
+  },
+  "Your profile is incomplete": {
+    "en": "Your profile is incomplete",
+    "nl": "Je profiel is nog niet compleet"
+  },
+  "Please continue your vendor onboarding to access your account.": {
+    "en": "Please continue your vendor onboarding to access your account.",
+    "nl": "Rond je aanmelding als cateraar af om toegang te krijgen tot je account."
+  },
+  "Loading": {
+    "en": "Loading",
+    "nl": "Laden"
+  },
+  "Powered by Google": {
+    "en": "Powered by Google",
+    "nl": "Mogelijk gemaakt door Google"
+  },
+  "Address suggestions are not configured.": {
+    "en": "Address suggestions are not configured.",
+    "nl": "Adressuggesties zijn niet ingesteld."
+  },
+  "English": {
+    "en": "English",
+    "nl": "Engels"
+  },
+  "Account": {
+    "en": "Account",
+    "nl": "Account"
+  },
+  "km": {
+    "en": "km",
+    "nl": "km"
+  },
+  "Decrease": {
+    "en": "Decrease",
+    "nl": "Verlagen"
+  },
+  "Increase": {
+    "en": "Increase",
+    "nl": "Verhogen"
+  },
+  "Enter at least 1 guest.": {
+    "en": "Enter at least 1 guest.",
+    "nl": "Vul minimaal 1 gast in."
+  },
+  "Maximum guests must be at least the minimum.": {
+    "en": "Maximum guests must be at least the minimum.",
+    "nl": "Het maximumaantal gasten moet minstens gelijk zijn aan het minimum."
+  },
+  "Enter a travel distance of at least 1 km.": {
+    "en": "Enter a travel distance of at least 1 km.",
+    "nl": "Vul een reisafstand van minimaal 1 km in."
+  },
+  "Please enter your name.": {
+    "en": "Please enter your name.",
+    "nl": "Vul je naam in."
+  },
+  "Your account ID is not loaded yet. Sign in again, then retry saving.": {
+    "en": "Your account ID is not loaded yet. Sign in again, then retry saving.",
+    "nl": "Je account-ID is nog niet geladen. Log opnieuw in en probeer nogmaals op te slaan."
+  },
+  "Connect to the API to save profile changes.": {
+    "en": "Connect to the API to save profile changes.",
+    "nl": "Maak verbinding met de server om je profielwijzigingen op te slaan."
+  },
+  "Could not save your profile. Please try again.": {
+    "en": "Could not save your profile. Please try again.",
+    "nl": "Je profiel kon niet worden opgeslagen. Probeer het opnieuw."
+  },
+  "Not verified yet": {
+    "en": "Not verified yet",
+    "nl": "Nog niet geverifieerd"
+  },
+  "No phone on this account": {
+    "en": "No phone on this account",
+    "nl": "Geen telefoonnummer voor dit account"
+  },
+  "Guest": {
+    "en": "Guest",
+    "nl": "Gast"
+  },
+  "Provider": {
+    "en": "Provider",
+    "nl": "Aanbieder"
+  },
+  "this caterer": {
+    "en": "this caterer",
+    "nl": "deze cateraar"
+  },
+  "No conversations available yet.": {
+    "en": "No conversations available yet.",
+    "nl": "Er zijn nog geen gesprekken."
+  },
+  "Sign in as a customer and enable the API to load conversations.": {
+    "en": "Sign in as a customer and enable the API to load conversations.",
+    "nl": "Log in als klant en schakel de API in om gesprekken te laden."
+  },
+  "Netherlands": {
+    "en": "Netherlands",
+    "nl": "Nederland"
+  },
+  "The account role did not match the selected button. Please use the correct role.": {
+    "en": "The account role did not match the selected button. Please use the correct role.",
+    "nl": "De gekozen rol komt niet overeen met je account. Kies de juiste rol."
+  },
+  "The server reply was missing a session token. Please try again.": {
+    "en": "The server reply was missing a session token. Please try again.",
+    "nl": "De server heeft geen sessietoken teruggestuurd. Probeer het opnieuw."
+  },
+  "Could not share your contact. Please try again.": {
+    "en": "Could not share your contact. Please try again.",
+    "nl": "Je contactgegevens konden niet worden gedeeld. Probeer het opnieuw."
+  },
+  "Email address (required)": {
+    "en": "Email address (required)",
+    "nl": "E-mailadres (verplicht)"
+  },
+  "Could not load provider": {
+    "en": "Could not load provider",
+    "nl": "De aanbieder kon niet worden geladen"
+  },
+  "The provider details could not be loaded from the server. Pull down to retry.": {
+    "en": "The provider details could not be loaded from the server. Pull down to retry.",
+    "nl": "De gegevens van de aanbieder konden niet worden geladen. Veeg omlaag om het opnieuw te proberen."
+  },
+  "The server returned no provider details.": {
+    "en": "The server returned no provider details.",
+    "nl": "De server heeft geen gegevens van de aanbieder teruggestuurd."
+  },
+  "Catering photo": {
+    "en": "Catering photo",
+    "nl": "Cateringfoto"
+  },
+  "1 review": {
+    "en": "1 review",
+    "nl": "1 beoordeling"
+  },
+  "Package image": {
+    "en": "Package image",
+    "nl": "Pakketfoto"
+  },
+  "Verified caterer": {
+    "en": "Verified caterer",
+    "nl": "Geverifieerde cateraar"
+  },
+  "Verification pending": {
+    "en": "Verification pending",
+    "nl": "In afwachting van verificatie"
+  },
+  "Verification rejected": {
+    "en": "Verification rejected",
+    "nl": "Verificatie afgewezen"
+  },
+  "Food": {
+    "en": "Food",
+    "nl": "Eten"
+  },
+  "Decoration": {
+    "en": "Decoration",
+    "nl": "Decoratie"
+  },
+  "Diet": {
+    "en": "Diet",
+    "nl": "Dieet"
+  },
+  "Equipment": {
+    "en": "Equipment",
+    "nl": "Apparatuur"
+  },
+  "per person": {
+    "en": "per person",
+    "nl": "per persoon"
+  },
+  "Allergies:": {
+    "en": "Allergies:",
+    "nl": "Allergieën:"
+  },
+  "Avoid:": {
+    "en": "Avoid:",
+    "nl": "Vermijden:"
+  },
+  "Choose a star rating for every category.": {
+    "en": "Choose a star rating for every category.",
+    "nl": "Geef elke categorie een aantal sterren."
+  },
+  "Write about your experience.": {
+    "en": "Write about your experience.",
+    "nl": "Beschrijf je ervaring."
+  },
+  "Confirm that the event took place and this caterer provided the service.": {
+    "en": "Confirm that the event took place and this caterer provided the service.",
+    "nl": "Bevestig dat het evenement heeft plaatsgevonden en dat deze cateraar de catering heeft verzorgd."
+  },
+  "Could not submit your review. Please try again.": {
+    "en": "Could not submit your review. Please try again.",
+    "nl": "Je beoordeling kon niet worden verstuurd. Probeer het opnieuw."
+  },
+  "Privacy": {
+    "en": "Privacy",
+    "nl": "Privacy"
+  },
+  "Terms": {
+    "en": "Terms",
+    "nl": "Voorwaarden"
+  },
+  "Email is required.": {
+    "en": "Email is required.",
+    "nl": "E-mailadres is verplicht."
+  },
+  "Password is required.": {
+    "en": "Password is required.",
+    "nl": "Wachtwoord is verplicht."
+  },
+  "Password must be at least 8 characters.": {
+    "en": "Password must be at least 8 characters.",
+    "nl": "Het wachtwoord moet minstens 8 tekens bevatten."
+  },
+  "Could not log in. Try again.": {
+    "en": "Could not log in. Try again.",
+    "nl": "Inloggen is mislukt. Probeer het opnieuw."
+  },
+  "Don't have an account?": {
+    "en": "Don't have an account?",
+    "nl": "Nog geen account?"
+  },
+  "Register": {
+    "en": "Register",
+    "nl": "Registreren"
+  },
+  "Notification permission is blocked. Allow notifications in your phone settings.": {
+    "en": "Notification permission is blocked. Allow notifications in your phone settings.",
+    "nl": "Meldingen zijn geblokkeerd. Sta meldingen toe in de instellingen van je telefoon."
+  },
+  "Notifications are unavailable on this device.": {
+    "en": "Notifications are unavailable on this device.",
+    "nl": "Meldingen zijn niet beschikbaar op dit apparaat."
+  },
+  "Could not create the account. Try again.": {
+    "en": "Could not create the account. Try again.",
+    "nl": "Je account kon niet worden aangemaakt. Probeer het opnieuw."
+  },
+  "this customer": {
+    "en": "this customer",
+    "nl": "deze klant"
+  },
+  "Please try again later.": {
+    "en": "Please try again later.",
+    "nl": "Probeer het later opnieuw."
+  },
+  "Withdrawn": {
+    "en": "Withdrawn",
+    "nl": "Ingetrokken"
+  },
+  "The customer is interested in this proposal.": {
+    "en": "The customer is interested in this proposal.",
+    "nl": "De klant heeft interesse in dit voorstel."
+  },
+  "The customer rejected this proposal.": {
+    "en": "The customer rejected this proposal.",
+    "nl": "De klant heeft dit voorstel afgewezen."
+  },
+  "Could not load the customer answer.": {
+    "en": "Could not load the customer answer.",
+    "nl": "De reactie van de klant kon niet worden geladen."
+  },
+  "food, drinks, staff": {
+    "en": "food, drinks, staff",
+    "nl": "eten, drinken, personeel"
+  },
+  "Standard quote": {
+    "en": "Standard quote",
+    "nl": "Standaardofferte"
+  },
+  "Happy to quote for your event.": {
+    "en": "Happy to quote for your event.",
+    "nl": "Ik maak graag een offerte voor je evenement."
+  },
+  "Could not save. Try again.": {
+    "en": "Could not save. Try again.",
+    "nl": "Opslaan is mislukt. Probeer het opnieuw."
+  },
+  "Pending": {
+    "en": "Pending",
+    "nl": "In behandeling"
+  },
+  "Untitled offering": {
+    "en": "Untitled offering",
+    "nl": "Aanbod zonder titel"
+  },
+  "Could not update offering visibility.": {
+    "en": "Could not update offering visibility.",
+    "nl": "De zichtbaarheid van het aanbod kon niet worden gewijzigd."
+  },
+  "Visible to customers": {
+    "en": "Visible to customers",
+    "nl": "Zichtbaar voor klanten"
+  },
+  "Hidden from customers": {
+    "en": "Hidden from customers",
+    "nl": "Verborgen voor klanten"
+  },
+  "Customers can view and request this package.": {
+    "en": "Customers can view and request this package.",
+    "nl": "Klanten kunnen dit pakket bekijken en aanvragen."
+  },
+  "This package is not shown on your profile.": {
+    "en": "This package is not shown on your profile.",
+    "nl": "Dit pakket is niet zichtbaar op je profiel."
+  },
+  "Hide": {
+    "en": "Hide",
+    "nl": "Verbergen"
+  },
+  "Show": {
+    "en": "Show",
+    "nl": "Tonen"
+  },
+  "Enter a package name.": {
+    "en": "Enter a package name.",
+    "nl": "Vul een pakketnaam in."
+  },
+  "Enter a category.": {
+    "en": "Enter a category.",
+    "nl": "Vul een categorie in."
+  },
+  "Add at least one dish, separated by commas.": {
+    "en": "Add at least one dish, separated by commas.",
+    "nl": "Voeg minimaal één gerecht toe. Scheid gerechten met komma’s."
+  },
+  "Enter a starting price greater than €0.": {
+    "en": "Enter a starting price greater than €0.",
+    "nl": "Vul een vanafprijs hoger dan € 0 in."
+  },
+  "Sign in as a vendor and enable the API before saving an offering.": {
+    "en": "Sign in as a vendor and enable the API before saving an offering.",
+    "nl": "Log in als cateraar en schakel de API in om je aanbod op te slaan."
+  },
+  "Could not save this offering.": {
+    "en": "Could not save this offering.",
+    "nl": "Dit aanbod kon niet worden opgeslagen."
+  },
+  "Select a category": {
+    "en": "Select a category",
+    "nl": "Kies een categorie"
+  },
+  "The server did not return a Mollie checkout link.": {
+    "en": "The server did not return a Mollie checkout link.",
+    "nl": "De server heeft geen betaallink van Mollie teruggestuurd."
+  },
+  "Mollie did not complete this payment.": {
+    "en": "Mollie did not complete this payment.",
+    "nl": "Mollie heeft deze betaling niet afgerond."
+  },
+  "Payment is still pending. The plan updates when Mollie confirms it.": {
+    "en": "Payment is still pending. The plan updates when Mollie confirms it.",
+    "nl": "De betaling is nog in behandeling. Je abonnement wordt bijgewerkt zodra Mollie de betaling bevestigt."
+  },
+  "Enter a public profile name.": {
+    "en": "Enter a public profile name.",
+    "nl": "Vul een openbare profielnaam in."
+  },
+  "Could not save your proposal. Please review the details and try again.": {
+    "en": "Could not save your proposal. Please review the details and try again.",
+    "nl": "Je voorstel kon niet worden opgeslagen. Controleer je gegevens en probeer het opnieuw."
+  },
+  "Customer request": {
+    "en": "Customer request",
+    "nl": "Aanvraag van de klant"
+  },
+  "No conversations match your search.": {
+    "en": "No conversations match your search.",
+    "nl": "Geen gesprekken gevonden voor deze zoekopdracht."
+  },
+  "Photo": {
+    "en": "Photo",
+    "nl": "Foto"
+  },
+  "No messages yet": {
+    "en": "No messages yet",
+    "nl": "Nog geen berichten"
+  },
+  "Allow photo access in Settings, then try again.": {
+    "en": "Allow photo access in Settings, then try again.",
+    "nl": "Sta toegang tot foto’s toe in de instellingen en probeer het opnieuw."
+  },
+  "Could not open your gallery. Try again.": {
+    "en": "Could not open your gallery. Try again.",
+    "nl": "Je galerij kon niet worden geopend. Probeer het opnieuw."
+  },
+  "Opening gallery…": {
+    "en": "Opening gallery…",
+    "nl": "Galerij openen…"
+  },
+  "Change photo": {
+    "en": "Change photo",
+    "nl": "Foto wijzigen"
+  },
+  "Could not send the message.": {
+    "en": "Could not send the message.",
+    "nl": "Het bericht kon niet worden verstuurd."
+  },
+  "Phone numbers, email addresses and links stay blocked until you continue with this caterer.": {
+    "en": "Phone numbers, email addresses and links stay blocked until you continue with this caterer.",
+    "nl": "Telefoonnummers, e-mailadressen en links blijven geblokkeerd totdat je met deze cateraar verdergaat."
+  },
+  "Phone numbers, email addresses and links stay blocked until the customer continues with you.": {
+    "en": "Phone numbers, email addresses and links stay blocked until the customer continues with you.",
+    "nl": "Telefoonnummers, e-mailadressen en links blijven geblokkeerd totdat de klant met jou verdergaat."
+  },
+  "Could not switch account. Please try again.": {
+    "en": "Could not switch account. Please try again.",
+    "nl": "Wisselen van account is mislukt. Probeer het opnieuw."
+  },
+  "The server did not switch to the selected account.": {
+    "en": "The server did not switch to the selected account.",
+    "nl": "De server is niet overgeschakeld naar het gekozen account."
+  },
+  "The server did not return a session token for this account.": {
+    "en": "The server did not return a session token for this account.",
+    "nl": "De server heeft geen sessietoken voor dit account teruggestuurd."
+  },
+  "The switch took too long. Please try again.": {
+    "en": "The switch took too long. Please try again.",
+    "nl": "Het wisselen duurde te lang. Probeer het opnieuw."
+  },
+  "No address suggestions found.": {
+    "en": "No address suggestions found.",
+    "nl": "Geen adressuggesties gevonden."
+  },
+  "Address suggestions are unavailable. Check the Google Places API key and access.": {
+    "en": "Address suggestions are unavailable. Check the Google Places API key and access.",
+    "nl": "Adressuggesties zijn niet beschikbaar. Controleer de API-sleutel en toegangsrechten voor Google Places."
+  },
+  "Jan": {
+    "en": "Jan",
+    "nl": "jan"
+  },
+  "Feb": {
+    "en": "Feb",
+    "nl": "feb"
+  },
+  "Mar": {
+    "en": "Mar",
+    "nl": "mrt"
+  },
+  "Apr": {
+    "en": "Apr",
+    "nl": "apr"
+  },
+  "May": {
+    "en": "May",
+    "nl": "mei"
+  },
+  "Jun": {
+    "en": "Jun",
+    "nl": "jun"
+  },
+  "Jul": {
+    "en": "Jul",
+    "nl": "jul"
+  },
+  "Aug": {
+    "en": "Aug",
+    "nl": "aug"
+  },
+  "Sep": {
+    "en": "Sep",
+    "nl": "sep"
+  },
+  "Oct": {
+    "en": "Oct",
+    "nl": "okt"
+  },
+  "Nov": {
+    "en": "Nov",
+    "nl": "nov"
+  },
+  "Dec": {
+    "en": "Dec",
+    "nl": "dec"
+  },
+  "Selected date": {
+    "en": "Selected date",
+    "nl": "Geselecteerde datum"
+  },
+  "Pick a date": {
+    "en": "Pick a date",
+    "nl": "Kies een datum"
+  },
+  "Open calendar": {
+    "en": "Open calendar",
+    "nl": "Kalender openen"
+  },
+  "Select date": {
+    "en": "Select date",
+    "nl": "Datum kiezen"
+  },
+  "Open dropdown": {
+    "en": "Open dropdown",
+    "nl": "Keuzelijst openen"
+  },
+  "Value": {
+    "en": "Value",
+    "nl": "Waarde"
+  },
+  "Catering": {
+    "en": "Catering",
+    "nl": "Catering"
+  },
+  "Sign in before sending the request.": {
+    "en": "Sign in before sending the request.",
+    "nl": "Log in voordat je de aanvraag verstuurt."
+  },
+  "Choose a reason.": {
+    "en": "Choose a reason.",
+    "nl": "Kies een reden."
+  },
+  "This proposal is no longer open.": {
+    "en": "This proposal is no longer open.",
+    "nl": "Dit voorstel is niet meer beschikbaar."
+  },
+  "Request not found.": {
+    "en": "Request not found.",
+    "nl": "Aanvraag niet gevonden."
+  },
+  "Conversation not found.": {
+    "en": "Conversation not found.",
+    "nl": "Gesprek niet gevonden."
+  },
+  "Price requests need the Gold or Platinum plan.": {
+    "en": "Price requests need the Gold or Platinum plan.",
+    "nl": "Voor prijsaanvragen heb je Gold of Platinum nodig."
+  },
+  "This plan has no room for another template.": {
+    "en": "This plan has no room for another template.",
+    "nl": "Met dit abonnement kun je geen extra sjabloon toevoegen."
+  },
+  "Verified reviews are available after you confirm the provider was used.": {
+    "en": "Verified reviews are available after you confirm the provider was used.",
+    "nl": "Je kunt pas een geverifieerde beoordeling schrijven nadat je hebt bevestigd dat je deze aanbieder hebt ingeschakeld."
+  },
+  "Continue with the provider before reviewing.": {
+    "en": "Continue with the provider before reviewing.",
+    "nl": "Ga eerst verder met de aanbieder voordat je een beoordeling schrijft."
+  },
+  "No AI assists left on this plan. You can still write the text yourself.": {
+    "en": "No AI assists left on this plan. You can still write the text yourself.",
+    "nl": "Je hebt geen AI-hulp meer over binnen je abonnement. Je kunt de tekst nog wel zelf schrijven."
+  },
+  "Overall": {
+    "en": "Overall",
+    "nl": "Algemeen"
+  },
+  "Communication": {
+    "en": "Communication",
+    "nl": "Communicatie"
+  },
+  "Reliability": {
+    "en": "Reliability",
+    "nl": "Betrouwbaarheid"
+  },
+  "Warm dishes": {
+    "en": "Warm dishes",
+    "nl": "Warme gerechten"
+  },
+  "Arabic": {
+    "en": "Arabic",
+    "nl": "Arabisch"
+  },
+  "Enter a cuisine name.": {
+    "en": "Enter a cuisine name.",
+    "nl": "Vul de naam van een keuken in."
+  },
+  "Cuisine names must be 80 characters or fewer.": {
+    "en": "Cuisine names must be 80 characters or fewer.",
+    "nl": "De naam van de keuken mag maximaal 80 tekens bevatten."
+  },
+  "This cuisine is already in the list.": {
+    "en": "This cuisine is already in the list.",
+    "nl": "Deze keuken staat al in de lijst."
+  },
+  "On request": {
+    "en": "On request",
+    "nl": "Op aanvraag"
+  },
+  "Could not reach the server.": {
+    "en": "Could not reach the server.",
+    "nl": "De server is niet bereikbaar."
+  },
+  "The server sent a reply the app could not read.": {
+    "en": "The server sent a reply the app could not read.",
+    "nl": "Het antwoord van de server kon niet worden gelezen."
+  },
+  "reviews": {
+    "en": "reviews",
+    "nl": "beoordelingen"
+  },
+  "From": {
+    "en": "From",
+    "nl": "Vanaf"
+  },
+  "Up to": {
+    "en": "Up to",
+    "nl": "Tot"
+  },
+  "Pay for": {
+    "en": "Pay for",
+    "nl": "Betalen voor"
+  },
+  "Switch to": {
+    "en": "Switch to",
+    "nl": "Overstappen op"
+  },
+  "Plan set to": {
+    "en": "Plan set to",
+    "nl": "Abonnement gewijzigd in"
+  },
+  "Draft": {
+    "en": "Draft",
+    "nl": "Concept"
+  },
+  "Submitted": {
+    "en": "Submitted",
+    "nl": "Verstuurd"
+  },
+  "Matching": {
+    "en": "Matching",
+    "nl": "Passende cateraars zoeken"
+  },
+  "Waiting for proposals": {
+    "en": "Waiting for proposals",
+    "nl": "Wachten op voorstellen"
+  },
+  "Comparing": {
+    "en": "Comparing",
+    "nl": "Vergelijken"
+  },
+  "Contact released": {
+    "en": "Contact released",
+    "nl": "Contactgegevens gedeeld"
+  },
+  "Awaiting outcome": {
+    "en": "Awaiting outcome",
+    "nl": "Wachten op uitkomst"
+  },
+  "Completed": {
+    "en": "Completed",
+    "nl": "Afgerond"
+  },
+  "Closed": {
+    "en": "Closed",
+    "nl": "Gesloten"
+  },
+  "Expired": {
+    "en": "Expired",
+    "nl": "Verlopen"
+  },
+  "You opened it": {
+    "en": "You opened it",
+    "nl": "Je hebt de aanvraag geopend"
+  },
+  "You can do it": {
+    "en": "You can do it",
+    "nl": "Beschikbaar"
+  },
+  "Partly free": {
+    "en": "Partly free",
+    "nl": "Deels beschikbaar"
+  },
+  "Cannot do it": {
+    "en": "Cannot do it",
+    "nl": "Niet beschikbaar"
+  },
+  "Quote not sent yet": {
+    "en": "Quote not sent yet",
+    "nl": "Offerte nog niet verstuurd"
+  },
+  "Quote sent": {
+    "en": "Quote sent",
+    "nl": "Offerte verstuurd"
+  },
+  "They picked you": {
+    "en": "They picked you",
+    "nl": "Je bent gekozen"
+  },
+  "They picked someone else": {
+    "en": "They picked someone else",
+    "nl": "Een andere cateraar is gekozen"
+  },
+  "Too late": {
+    "en": "Too late",
+    "nl": "Te laat"
+  },
+  "You cancelled it": {
+    "en": "You cancelled it",
+    "nl": "Je hebt geannuleerd"
+  },
+  "Step {step} of {total}": {
+    "en": "Step {step} of {total}",
+    "nl": "Stap {step} van {total}"
+  },
+  "Step {number}: {title}": {
+    "en": "Step {number}: {title}",
+    "nl": "Stap {number}: {title}"
+  },
+  "Dish: {name}": {
+    "en": "Dish: {name}",
+    "nl": "Gerecht: {name}"
+  },
+  "Open conversation with {name}": {
+    "en": "Open conversation with {name}",
+    "nl": "Gesprek met {name} openen"
+  },
+  "Open calendar for {label}": {
+    "en": "Open calendar for {label}",
+    "nl": "Kalender openen voor {label}"
+  },
+  "Country code": {
+    "en": "Country code",
+    "nl": "Landcode"
+  },
+  "stars": {
+    "en": "stars",
+    "nl": "sterren"
+  },
+  "Incoming": {
+    "en": "Incoming",
+    "nl": "Binnengekomen"
+  },
+  "per guest": {
+    "en": "per guest",
+    "nl": "per gast"
+  },
+  "fixed": {
+    "en": "fixed",
+    "nl": "vaste prijs"
+  },
+  "Serves {count}": {
+    "en": "Serves {count}",
+    "nl": "Voor {count} personen"
+  },
+  "e.g. 25": {
+    "en": "e.g. 25",
+    "nl": "Bijv. 25"
+  },
+  "Your {plan} plan is now active.": {
+    "en": "Your {plan} plan is now active.",
+    "nl": "Je abonnement op {plan} is nu actief."
+  },
+  "Plan set to {plan}.": {
+    "en": "Plan set to {plan}.",
+    "nl": "Abonnement gewijzigd in {plan}."
+  },
+  "Remove {dish}": {
+    "en": "Remove {dish}",
+    "nl": "{dish} verwijderen"
+  },
+  "Show {title} to customers": {
+    "en": "Show {title} to customers",
+    "nl": "{title} aan klanten tonen"
+  },
+  "Hide {title} from customers": {
+    "en": "Hide {title} from customers",
+    "nl": "{title} voor klanten verbergen"
+  },
+  "Keep event details and updates with {recipient} in one place.": {
+    "en": "Keep event details and updates with {recipient} in one place.",
+    "nl": "Bewaar alle informatie en updates over je evenement met {recipient} op één plek."
+  },
+  "Server Error": {
+    "en": "Server Error",
+    "nl": "Serverfout"
+  },
+  "The given data was invalid.": {
+    "en": "The given data was invalid.",
+    "nl": "Controleer de ingevulde gegevens."
+  },
+  "The email field is required.": {
+    "en": "The email field is required.",
+    "nl": "Vul je e-mailadres in."
+  },
+  "The email has already been taken.": {
+    "en": "The email has already been taken.",
+    "nl": "Dit e-mailadres is al in gebruik."
+  },
+  "The phone has already been taken.": {
+    "en": "The phone has already been taken.",
+    "nl": "Dit telefoonnummer is al in gebruik."
+  },
+  "Dishes & Drinks": {
+    "en": "Dishes & Drinks",
+    "nl": "Gerechten en dranken",
+    "ar": "الأطباق والمشروبات"
+  },
+  "The server did not confirm your dishes. Please try again.": {
+    "en": "The server did not confirm your dishes. Please try again.",
+    "nl": "Je menu is niet bevestigd. Probeer het opnieuw.",
+    "ar": "لم يتم تأكيد حفظ القائمة. حاول مرة أخرى."
+  },
+  "Skip preview": {
+    "en": "Skip preview",
+    "nl": "Verder",
+    "ar": "متابعة"
+  },
+  "Add items by type. Tap Next to save your menu.": {
+    "en": "Add items by type. Tap Next to save your menu.",
+    "nl": "Voeg gerechten of dranken toe per soort. Tik op Volgende om je menu op te slaan.",
+    "ar": "أضف الأطباق والمشروبات حسب النوع. اضغط على التالي لحفظ القائمة."
+  },
+  "Add dish or drink": {
+    "en": "Add dish or drink",
+    "nl": "Gerecht of drankje toevoegen",
+    "ar": "إضافة طبق أو مشروب"
+  },
+  "Dish types are unavailable. Please try again.": {
+    "en": "Dish types are unavailable. Please try again.",
+    "nl": "De soorten gerechten zijn niet beschikbaar. Probeer het opnieuw.",
+    "ar": "أنواع الأطباق غير متاحة. حاول مرة أخرى."
+  },
+  "Preview only. The server does not support saving dishes yet.": {
+    "en": "Preview only. The server does not support saving dishes yet.",
+    "nl": "Voorbeeld. De server kan je menu nog niet opslaan.",
+    "ar": "معاينة فقط. لا يدعم الخادم حفظ القائمة بعد."
+  },
+  "What can you serve?": {
+    "en": "What can you serve?",
+    "nl": "Wat kun je serveren?",
+    "ar": "ماذا يمكنك تقديمه؟"
+  },
+  "Only enabled items count. You can edit them at any time.": {
+    "en": "Only enabled items count. You can edit them at any time.",
+    "nl": "Alleen actieve items tellen mee. Je kunt ze altijd wijzigen.",
+    "ar": "تُحسب الأصناف المفعّلة فقط. يمكنك تعديلها في أي وقت."
+  },
+  "{count} enabled": {
+    "en": "{count} enabled",
+    "nl": "{count} actief",
+    "ar": "{count} نشط"
+  },
+  "Edit {name}": {
+    "en": "Edit {name}",
+    "nl": "{name} bewerken",
+    "ar": "تعديل {name}"
+  },
+  "Delete {name}": {
+    "en": "Delete {name}",
+    "nl": "{name} verwijderen",
+    "ar": "حذف {name}"
+  },
+  "All items disabled": {
+    "en": "All items disabled",
+    "nl": "Alle items staan uit",
+    "ar": "جميع الأصناف معطلة"
+  },
+  "Delete this type and all its items?": {
+    "en": "Delete this type and all its items?",
+    "nl": "Deze soort en alle bijbehorende items verwijderen?",
+    "ar": "هل تريد حذف هذا النوع وجميع أصنافه؟"
+  },
+  "Choose a type": {
+    "en": "Choose a type",
+    "nl": "Kies een soort",
+    "ar": "اختر النوع"
+  },
+  "Turn off an item to keep it for later.": {
+    "en": "Turn off an item to keep it for later.",
+    "nl": "Zet een item uit om het voor later te bewaren.",
+    "ar": "عطّل الصنف للاحتفاظ به لوقت لاحق."
+  },
+  "Save": {
+    "en": "Save",
+    "nl": "Opslaan",
+    "ar": "حفظ"
+  },
+  "Item {number}": {
+    "en": "Item {number}",
+    "nl": "Item {number}",
+    "ar": "الصنف {number}"
+  },
+  "Enter a name": {
+    "en": "Enter a name",
+    "nl": "Vul een naam in",
+    "ar": "أدخل اسمًا"
+  },
+  "Enable {name}": {
+    "en": "Enable {name}",
+    "nl": "{name} inschakelen",
+    "ar": "تفعيل {name}"
+  },
+  "Add another item": {
+    "en": "Add another item",
+    "nl": "Nog een item toevoegen",
+    "ar": "إضافة صنف آخر"
+  },
+  "Dietary options": {
+    "en": "Dietary options",
+    "nl": "Dieetopties",
+    "ar": "الخيارات الغذائية"
+  },
+  "Choose the options you offer for this type.": {
+    "en": "Choose the options you offer for this type.",
+    "nl": "Kies de opties die je voor deze soort aanbiedt.",
+    "ar": "اختر الخيارات المتاحة لهذا النوع."
+  },
+  "Enter a name.": {
+    "en": "Enter a name.",
+    "nl": "Vul een naam in.",
+    "ar": "أدخل اسمًا."
+  },
+  "This name is already in the list.": {
+    "en": "This name is already in the list.",
+    "nl": "Deze naam staat al in de lijst.",
+    "ar": "هذا الاسم موجود بالفعل في القائمة."
   }
 }

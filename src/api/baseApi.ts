@@ -1,5 +1,5 @@
 import { createApi, type BaseQueryFn } from '@reduxjs/toolkit/query/react';
-import { apiRequest, type ApiMethod } from '@/api/client';
+import { apiRequest, type ApiAuthMode, type ApiMethod } from '@/api/client';
 
 export type ApiQuery = {
   path: string;
@@ -8,12 +8,13 @@ export type ApiQuery = {
   body?: Record<string, unknown>;
   headers?: Record<string, string>;
   auth?: boolean;
+  authMode?: ApiAuthMode;
 };
 export type ApiFailure = { status: number; message: string; errors?: Record<string, string> };
 
 const baseQuery: BaseQueryFn<ApiQuery, unknown, ApiFailure> = async (args, { signal }) => {
   try {
-    const data = await apiRequest(args.path, args.body, { method: args.method, params: args.params, headers: args.headers, signal, auth: args.auth });
+    const data = await apiRequest(args.path, args.body, { method: args.method, params: args.params, headers: args.headers, signal, auth: args.auth, authMode: args.authMode });
     return { data };
   } catch (error) {
     return {

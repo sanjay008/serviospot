@@ -1,3 +1,5 @@
+import { currentLanguage } from '@/localization/i18n';
+import { useUiText } from '@/localization/useUiText';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -39,6 +41,7 @@ const FOOD_FALLBACK = require('../../../../assets/images/welcome-scene.png');
 type Fact = { label: string; value: string };
 
 export default function ProviderDetailScreen() {
+  const ui = useUiText();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const { lang, resetDraft, patchDraft, t } = useApp();
   useAppOptions();
@@ -100,9 +103,9 @@ export default function ProviderDetailScreen() {
       <Screen header={<Header title={tx('Caterer')} back />}>
         <EmptyState
           icon="store"
-          title={detailsQuery.isError ? 'Could not load provider' : 'Not found'}
-          body={detailsQuery.isError ? 'The provider details could not be loaded from the server. Pull down to retry.' : 'The server returned no provider details.'}
-          action="Back"
+          title={detailsQuery.isError ? ui('Could not load provider') : ui('Not found')}
+          body={detailsQuery.isError ? ui('The provider details could not be loaded from the server. Pull down to retry.') : ui('The server returned no provider details.')}
+          action={ui('Back')}
           onAction={() => router.back()}
         />
       </Screen>
@@ -123,12 +126,12 @@ export default function ProviderDetailScreen() {
   const radius = positiveNumber(provider, 'radius_km');
   const startingPrice = priceOf(provider, lang);
   const verification = verificationOf(provider);
-  const guestLabel = minGuests && maxGuests ? `${minGuests}–${maxGuests} guests` : minGuests ? `From ${minGuests} guests` : maxGuests ? `Up to ${maxGuests} guests` : undefined;
+  const guestLabel = minGuests && maxGuests ? `${minGuests}–${maxGuests} ${ui('guests')}` : minGuests ? `${ui('From')} ${minGuests} ${ui('guests')}` : maxGuests ? `${ui('Up to')} ${maxGuests} ${ui('guests')}` : undefined;
   const serviceFacts: Fact[] = [];
-  if (guestLabel) serviceFacts.push({ label: 'Guests', value: guestLabel });
-  if (startingPrice) serviceFacts.push({ label: 'Starting price', value: `${startingPrice} per guest` });
-  if (city) serviceFacts.push({ label: 'City', value: city });
-  if (radius) serviceFacts.push({ label: 'Service area', value: `${radius} km` });
+  if (guestLabel) serviceFacts.push({ label: ui('Guests'), value: guestLabel });
+  if (startingPrice) serviceFacts.push({ label: ui('Starting price'), value: `${startingPrice} ${ui('per guest')}` });
+  if (city) serviceFacts.push({ label: ui('City'), value: city });
+  if (radius) serviceFacts.push({ label: ui('Service area'), value: `${radius} km` });
   const offerFacts = offerDepartments(tags, lang);
 
   return (
@@ -147,16 +150,16 @@ export default function ProviderDetailScreen() {
       {provider ? (
         <View style={styles.page}>
           <View style={[styles.hero, { height: heroHeight }]}>
-            <HeroMedia uris={covers} width={frameWidth} height={heroHeight} label={name ? `${name} catering` : 'Catering photo'} />
+            <HeroMedia uris={covers} width={frameWidth} height={heroHeight} label={name ? `${name} catering` : ui('Catering photo')} />
             <View pointerEvents="none" style={styles.heroScrim} />
             <View style={styles.heroActions}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={styles.heroButton}>
+              <Pressable accessibilityRole="button" accessibilityLabel={ui('Back')} onPress={() => router.back()} style={styles.heroButton}>
                 <Icon name="back" color={palette.ink} size={18} />
               </Pressable>
               {signedIn ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={favoriteId ? 'Remove favorite' : 'Save favorite'}
+                  accessibilityLabel={favoriteId ? ui('Remove favorite') : ui('Save favorite')}
                   disabled={saveFavoriteState.isLoading || deleteFavoriteState.isLoading}
                   onPress={toggleFavorite}
                   style={styles.heroButton}>
@@ -180,16 +183,16 @@ export default function ProviderDetailScreen() {
                 <View style={styles.ratingPill}>
                   <Icon name="star" color={palette.accent} size={12} filled />
                   <Text style={[styles.ratingText, { fontSize: type.small }]}>{formatRating(rating)}</Text>
-                  <Text style={[styles.reviewCount, { fontSize: type.small }]}>{reviewCount === 1 ? '1 review' : `${reviewCount} reviews`}</Text>
+                  <Text style={[styles.reviewCount, { fontSize: type.small }]}>{reviewCount === 1 ? ui('1 review') : `${reviewCount} ${ui('reviews')}`}</Text>
                 </View>
               ) : reviewCount > 0 ? (
-                <Text style={[styles.reviewCount, { fontSize: type.small }]}>{reviewCount === 1 ? '1 review' : `${reviewCount} reviews`}</Text>
+                <Text style={[styles.reviewCount, { fontSize: type.small }]}>{reviewCount === 1 ? ui('1 review') : `${reviewCount} ${ui('reviews')}`}</Text>
               ) : null}
             </View>
             {verification ? (
               <View style={[styles.verifyBadge, { backgroundColor: verification.bg }]}>
                 <Icon name="verified" color={verification.color} size={12} />
-                <Text style={[styles.verifyText, { color: verification.color, fontSize: type.small }]}>{verification.label}</Text>
+                <Text style={[styles.verifyText, { color: verification.color, fontSize: type.small }]}>{ui(verification.label)}</Text>
               </View>
             ) : null}
             {description ? <Text style={[styles.description, { fontSize: type.small, lineHeight: type.small + 6 }]}>{description}</Text> : null}
@@ -224,7 +227,7 @@ export default function ProviderDetailScreen() {
                       <Icon key={index} name="star" color={index < Math.round(rating) ? palette.accent : palette.lineStrong} size={16} filled={index < Math.round(rating)} />
                     ))}
                   </View>
-                  <Text style={[styles.summaryMeta, { fontSize: type.small }]}>{reviewCount === 1 ? '1 review' : `${reviewCount} reviews`}</Text>
+                  <Text style={[styles.summaryMeta, { fontSize: type.small }]}>{reviewCount === 1 ? ui('1 review') : `${reviewCount} ${ui('reviews')}`}</Text>
                 </View>
               </View>
             ) : null}
@@ -238,8 +241,8 @@ export default function ProviderDetailScreen() {
                   <Icon name="star" color={palette.accent} size={18} />
                 </View>
                 <View style={styles.emptyCopy}>
-                  <Text style={[styles.emptyReviewsTitle, { fontSize: type.small }]}>No reviews yet</Text>
-                  <Text style={[styles.emptyReviewsBody, { fontSize: type.small, lineHeight: type.small + 5 }]}>Customers have not left a review for this caterer.</Text>
+                  <Text style={[styles.emptyReviewsTitle, { fontSize: type.small }]}>{ui('No reviews yet')}</Text>
+                  <Text style={[styles.emptyReviewsBody, { fontSize: type.small, lineHeight: type.small + 5 }]}>{ui('Customers have not left a review for this caterer.')}</Text>
                 </View>
               </View>
             )}
@@ -251,10 +254,11 @@ export default function ProviderDetailScreen() {
 }
 
 function HeroMedia({ uris, width, height, label }: { uris: string[]; width: number; height: number; label: string }) {
+  const ui = useUiText();
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   const visible = uris.filter((uri) => !hidden[uri]);
   if (!visible.length) {
-    return <Image source={FOOD_FALLBACK} style={{ width, height }} contentFit="cover" accessibilityLabel="Catering kitchen" />;
+    return <Image source={FOOD_FALLBACK} style={{ width, height }} contentFit="cover" accessibilityLabel={ui('Catering kitchen')} />;
   }
   return (
     <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ width, height }}>
@@ -274,22 +278,24 @@ function HeroMedia({ uris, width, height, label }: { uris: string[]; width: numb
 }
 
 function LogoMark({ uri, compact, onError }: { uri: string; compact: boolean; onError: () => void }) {
+  const ui = useUiText();
   const size = compact ? 72 : 84;
   return (
     <View style={[styles.logoWrap, { width: size, height: size, borderRadius: size / 2, top: -size / 2 }]}>
-      <Image source={{ uri }} style={{ width: size - 6, height: size - 6, borderRadius: size }} contentFit="cover" accessibilityLabel="Caterer logo" onError={onError} />
+      <Image source={{ uri }} style={{ width: size - 6, height: size - 6, borderRadius: size }} contentFit="cover" accessibilityLabel={ui('Caterer logo')} onError={onError} />
     </View>
   );
 }
 
 function FactList({ title, facts }: { title: string; facts: Fact[] }) {
+  const ui = useUiText();
   const type = useType();
   return (
     <View style={styles.factCard}>
       <Text style={[styles.factHeading, { fontSize: type.small }]}>{title}</Text>
       {facts.map((fact, index) => (
         <View key={fact.label} style={[styles.factRow, index > 0 && styles.factDivider]}>
-          <Text style={[styles.factLabel, { fontSize: type.small }]}>{fact.label}</Text>
+          <Text style={[styles.factLabel, { fontSize: type.small }]}>{ui(fact.label)}</Text>
           <Text style={[styles.factValue, { fontSize: type.small, lineHeight: type.small + 5 }]}>{fact.value}</Text>
         </View>
       ))}
@@ -298,6 +304,7 @@ function FactList({ title, facts }: { title: string; facts: Fact[] }) {
 }
 
 function OfferingCard({ offering, lang, wide }: { offering: ApiRecord; lang: Lang; wide: boolean }) {
+  const ui = useUiText();
   const type = useType();
   const [imageFailed, setImageFailed] = useState(false);
   const offeringId = String(offering.offering_id ?? offering.id ?? '');
@@ -314,7 +321,7 @@ function OfferingCard({ offering, lang, wide }: { offering: ApiRecord; lang: Lan
   const included = listOf(row, 'included', 'dishes', 'items', 'contents');
   const extras = included.length ? included : parsed.includes;
   const diet = listOf(row, 'diet', 'dietary', 'allergens');
-  const serves = servesLabel(row);
+  const serves = servesLabel(row, ui);
 
   if (!title && !parsed.body && !amount) return null;
 
@@ -326,7 +333,7 @@ function OfferingCard({ offering, lang, wide }: { offering: ApiRecord; lang: Lan
           contentFit="cover"
           transition={180}
           style={wide ? styles.offeringImageWide : styles.offeringImage}
-          accessibilityLabel={title ?? 'Package image'}
+          accessibilityLabel={title ?? ui('Package image')}
           onError={() => setImageFailed(true)}
         />
       ) : null}
@@ -339,7 +346,7 @@ function OfferingCard({ offering, lang, wide }: { offering: ApiRecord; lang: Lan
           {amount ? (
             <View style={styles.priceBadge}>
               <Text style={[styles.offeringPrice, { fontSize: type.cardTitle }]}>{money(amount.value, lang)}</Text>
-              {unit ? <Text style={[styles.priceUnit, { fontSize: type.micro }]}>{unit}</Text> : null}
+              {unit ? <Text style={[styles.priceUnit, { fontSize: type.micro }]}>{ui(unit)}</Text> : null}
             </View>
           ) : null}
         </View>
@@ -349,10 +356,10 @@ function OfferingCard({ offering, lang, wide }: { offering: ApiRecord; lang: Lan
             <Text style={[styles.servesText, { fontSize: type.small }]}>{serves}</Text>
           </View>
         ) : null}
-        {parsed.body ? <Text style={[styles.description, { fontSize: type.secondary, lineHeight: type.secondary + 6 }]}>{parsed.body}</Text> : null}
+        {parsed.body ? <Text style={[styles.description, { fontSize: type.secondary, lineHeight: type.secondary + 6 }]}>{parsed.body.replace(/^Serves (\d+) people$/i, (_, count: string) => ui('Serves {count}', { count }))}</Text> : null}
         {extras.length ? (
           <View style={styles.includedBlock}>
-            <Text style={[styles.blockLabel, { fontSize: type.micro }]}>Included</Text>
+            <Text style={[styles.blockLabel, { fontSize: type.micro }]}>{ui('Included')}</Text>
             <View style={styles.tags}>
               {extras.map((item) => (
                 <View key={item} style={styles.menuChip}>
@@ -377,6 +384,7 @@ function OfferingCard({ offering, lang, wide }: { offering: ApiRecord; lang: Lan
 }
 
 function ReviewCard({ review, lang }: { review: ApiRecord; lang: Lang }) {
+  const ui = useUiText();
   const type = useType();
   const author = present(textOf(review, 'customer_name', 'reviewer_name', 'author', 'name'));
   const rating = numberOf(review, 'rating', 'overall', 'score');
@@ -398,7 +406,7 @@ function ReviewCard({ review, lang }: { review: ApiRecord; lang: Lang }) {
         ) : null}
       </View>
       {body ? <Text style={[styles.description, { fontSize: type.secondary, lineHeight: type.secondary + 7 }]}>{body}</Text> : null}
-      {reply ? <Text style={[styles.reviewReply, { fontSize: type.small, lineHeight: type.small + 5 }]}>Caterer: {reply}</Text> : null}
+      {reply ? <Text style={[styles.reviewReply, { fontSize: type.small, lineHeight: type.small + 5 }]}>{ui('Caterer:')} {reply}</Text> : null}
     </View>
   );
 }
@@ -433,12 +441,12 @@ function reviewDate(value: string | undefined, lang: Lang) {
   return value;
 }
 
-function servesLabel(record: ApiRecord) {
+function servesLabel(record: ApiRecord, ui: ReturnType<typeof useUiText>) {
   const min = positiveNumber(record, 'min_guests', 'minimum_guests');
   const max = positiveNumber(record, 'max_guests', 'maximum_guests', 'serves', 'guest_count', 'people');
-  if (min && max) return `${min}–${max} guests`;
-  if (max) return `Serves ${max}`;
-  if (min) return `From ${min} guests`;
+  if (min && max) return `${min}–${max} ${ui('guests')}`;
+  if (max) return ui('Serves {count}', { count: max });
+  if (min) return `${ui('From')} ${min} ${ui('guests')}`;
   return undefined;
 }
 
@@ -500,7 +508,7 @@ function prettyLabel(value?: string) {
   if (!value) return '';
   const key = value.trim().toLowerCase().replaceAll(' ', '_');
   const match = currentAppOptions().offeringCategories.find((item) => item.value === key || item.value === value.trim());
-  if (match) return optionText(match.label, 'en');
+  if (match) return optionText(match.label, currentLanguage());
   return value.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 

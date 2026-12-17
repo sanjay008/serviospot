@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { Flag, FlagType, getAllCountries, type CountryCode } from 'react-native-country-picker-modal';
@@ -12,11 +13,14 @@ type PickerCountry = {
   name: string | { common: string };
 };
 
+const AVAILABLE_COUNTRIES = new Set<CountryCode>(['NL', 'IN']);
+
 function countryNameOf(country: PickerCountry) {
   return typeof country.name === 'string' ? country.name : country.name.common;
 }
 
 export function CountryCodePicker({ value, countryName, onChange }: { value: string; countryName: string; onChange: (code: string, name: string) => void }) {
+  const ui = useUiText();
   const type = useType();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -29,7 +33,7 @@ export function CountryCodePicker({ value, countryName, onChange }: { value: str
     let active = true;
     getAllCountries(FlagType.FLAT, 'common').then((loaded) => {
       if (!active) return;
-      const list = loaded as PickerCountry[];
+      const list = (loaded as PickerCountry[]).filter((country) => AVAILABLE_COUNTRIES.has(country.cca2));
       setCountries(list);
       const matchByName = list.find((country) => countryNameOf(country) === countryName);
       const match = matchByName ?? list.find((country) => country.callingCode.includes(value.replace(/^\+/, '')));
@@ -42,17 +46,16 @@ export function CountryCodePicker({ value, countryName, onChange }: { value: str
     const needle = query.trim().toLowerCase().replace(/^\+/, '');
     const filtered = needle
       ? countries.filter((country) => {
-          const name = countryNameOf(country).toLowerCase();
+          const name = ui(countryNameOf(country)).toLowerCase();
           const code = country.callingCode[0] ?? '';
           return name.includes(needle) || code.includes(needle) || country.cca2.toLowerCase().includes(needle);
         })
       : countries;
     return [...filtered].sort((a, b) => {
-      if (a.cca2 === 'NL') return -1;
-      if (b.cca2 === 'NL') return 1;
-      return countryNameOf(a).localeCompare(countryNameOf(b));
+      const order: Record<string, number> = { NL: 0, IN: 1 };
+      return (order[a.cca2] ?? 2) - (order[b.cca2] ?? 2);
     });
-  }, [countries, query]);
+  }, [countries, query, ui]);
 
   const close = () => {
     setOpen(false);
@@ -63,7 +66,7 @@ export function CountryCodePicker({ value, countryName, onChange }: { value: str
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Country code +${value} ${countryName}`}
+        accessibilityLabel={`${ui('Country code')} +${value} ${ui(countryName)}`}
         onPress={() => setOpen(true)}
         style={styles.trigger}
       >
@@ -73,13 +76,13 @@ export function CountryCodePicker({ value, countryName, onChange }: { value: str
       </Pressable>
       <Modal visible={open} transparent animationType="slide" statusBarTranslucent onRequestClose={close}>
         <View style={styles.overlay}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close country picker" style={styles.backdrop} onPress={close} />
+          <Pressable accessibilityRole="button" accessibilityLabel={ui('Close country picker')} style={styles.backdrop} onPress={close} />
           <View style={[styles.sheet, { height: Math.round(height * 0.7), paddingBottom: Math.max(insets.bottom, 12) }]}>
             <View style={styles.handle} />
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="Search country or code"
+              placeholder={ui('Search country or code')}
               placeholderTextColor={palette.muted}
               autoCorrect={false}
               autoCapitalize="none"
@@ -107,7 +110,7 @@ export function CountryCodePicker({ value, countryName, onChange }: { value: str
                     style={[styles.row, selected && styles.rowSelected]}
                   >
                     <Flag countryCode={item.cca2} withEmoji={false} flagSize={22} />
-                    <Text style={[styles.name, { fontSize: type.body }]} numberOfLines={1}>{name}</Text>
+                    <Text style={[styles.name, { fontSize: type.body }]} numberOfLines={1}>{ui(name)}</Text>
                     <Text style={[styles.calling, { fontSize: type.body }]}>+{callingCode}</Text>
                   </Pressable>
                 );

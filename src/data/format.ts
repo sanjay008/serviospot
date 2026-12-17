@@ -1,3 +1,5 @@
+import { currentLanguage, currentLocale } from '@/localization/i18n';
+import { phrase } from '@/localization/phrase';
 import type { LeadStatus, Proposal, RequestStatus } from '@/data/types';
 
 export const requestLabel: Record<RequestStatus, string> = {
@@ -30,8 +32,8 @@ export const leadLabel: Record<LeadStatus, string> = {
 };
 
 export function euro(cents: number | null | undefined) {
-  if (cents == null) return 'On request';
-  return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(cents / 100);
+  if (cents == null) return phrase('On request', currentLanguage());
+  return new Intl.NumberFormat(currentLocale(), { style: 'currency', currency: 'EUR' }).format(cents / 100);
 }
 
 export function parseEuro(input: string) {
@@ -43,7 +45,7 @@ export function parseEuro(input: string) {
 export function formatDate(iso: string) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat('en-GB', {
+  return new Intl.DateTimeFormat(currentLocale(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -74,6 +76,24 @@ export function splitPhone(input: string) {
   if (digits.startsWith('+31')) return { country_code: '31', phone: digits.slice(3) };
   if (digits.startsWith('+')) return { country_code: digits.slice(1, 3), phone: digits.slice(3) };
   return { country_code: '31', phone: digits.replace(/^0/, '') };
+}
+
+/** Returns national digits without a repeated country prefix for APIs that receive country_code separately. */
+export function nationalPhoneDigits(input: string, countryCode: string) {
+  const code = countryCode.replace(/\D/g, '');
+  let digits = input.replace(/\D/g, '').replace(/^00/, '');
+  while (code && digits.startsWith(code)) digits = digits.slice(code.length);
+  return digits.replace(/^0+/, '');
+}
+
+/** Formats an API phone value as one country prefix plus a national number. */
+export function formatPhoneForCountry(input: string, countryCode: string) {
+  const code = countryCode.replace(/\D/g, '');
+  let digits = input.replace(/\D/g, '').replace(/^00/, '');
+  if (!code) return input.trim();
+  while (digits.startsWith(code)) digits = digits.slice(code.length);
+  digits = digits.replace(/^0+/, '');
+  return digits ? `+${code} ${digits}` : '';
 }
 
 export function containsContact(text: string) {

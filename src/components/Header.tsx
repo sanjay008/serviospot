@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -7,12 +8,13 @@ import { useResponsive } from '@/hooks/use-responsive';
 import { leading, useType } from '@/hooks/use-type';
 
 export function Header({ title, subtitle, back, right }: { title: string; subtitle?: string; back?: boolean; right?: React.ReactNode }) {
+  const ui = useUiText();
   const { gutter } = useResponsive();
   const type = useType();
   return (
     <View style={[styles.row, { paddingHorizontal: gutter }]}>
       {back ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={styles.back}>
+        <Pressable accessibilityRole="button" accessibilityLabel={ui('Go back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={styles.back}>
           <Icon name="back" color={palette.accentDark} size={18} />
         </Pressable>
       ) : null}

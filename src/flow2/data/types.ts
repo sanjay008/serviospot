@@ -167,6 +167,11 @@ export interface OnboardingDraft {
   minOnsite: number;
   maxOnsite: number;
   cuisines: string[];
+  customCuisines: string[];
+  cuisineRegions: string[];
+  drinkOfferings: string[];
+  serviceOfferings: string[];
+  rentalItems: string[];
   cuisineStyles: string[];
   capabilities: string[];
   snacks: string[];

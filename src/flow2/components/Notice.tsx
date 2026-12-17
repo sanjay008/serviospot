@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { palette, radius, spacing } from '@/flow2/constants/theme';
@@ -13,6 +14,7 @@ const tones = {
 
 export function Notice({ tone = 'info', title, body }: { tone?: keyof typeof tones; title?: string; body: string }) {
   const color = tones[tone];
+  const ui = useUiText();
   const type = useType();
   return (
     <View style={[styles.box, { backgroundColor: color.bg, borderColor: color.border }]}>
@@ -21,7 +23,7 @@ export function Notice({ tone = 'info', title, body }: { tone?: keyof typeof ton
           {title}
         </Text>
       ) : null}
-      <Text style={[styles.body, { color: color.fg, fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>{body}</Text>
+      <Text style={[styles.body, { color: color.fg, fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>{tone === 'error' ? ui(body) : body}</Text>
     </View>
   );
 }

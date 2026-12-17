@@ -26,7 +26,7 @@ export default function VendorLeadDetailScreen() {
   const { t, lang } = useApp();
   const lists = useAppOptions();
   const { session, restored } = useSession();
-  const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider';
+  const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
   const query = useGetLeadQuery(id, { skip: !enabled || !id });
   const [saveAvailability, availabilityState] = useSaveAvailabilityMutation();
   const [status, setStatus] = useState('');

@@ -1,5 +1,7 @@
+import { useUiText } from '@/localization/useUiText';
 import { useEffect, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
 
 import { palette } from '@/flow2/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
@@ -10,6 +12,7 @@ export function ProgressSteps({
   onPress,
   title,
   subtitle,
+  action,
   showCount = true,
 }: {
   steps: string[];
@@ -17,12 +20,14 @@ export function ProgressSteps({
   onPress?: (index: number) => void;
   title?: string;
   subtitle?: string;
+  action?: ReactNode;
   showCount?: boolean;
 }) {
+  const ui = useUiText();
   const type = useType();
   const [trackWidth, setTrackWidth] = useState(0);
   const [progress] = useState(() => new Animated.Value(current));
-  const showLabels = steps.length <= 5;
+  const showLabels = steps.length <= 5 || (steps.length === 6 && trackWidth >= 300);
 
   useEffect(() => {
     const animation = Animated.timing(progress, {
@@ -49,7 +54,7 @@ export function ProgressSteps({
         onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)}
         style={[styles.row, showLabels ? styles.rowWithLabels : null]}
         accessibilityRole="progressbar"
-        accessibilityLabel={`Step ${current + 1} of ${steps.length}`}>
+        accessibilityLabel={ui('Step {step} of {total}', { step: current + 1, total: steps.length })}>
         <View pointerEvents="none" style={styles.track} />
         <Animated.View pointerEvents="none" style={[styles.completedTrack, { width: completedTrackWidth }]} />
         {steps.map((step, index) => {
@@ -59,7 +64,7 @@ export function ProgressSteps({
             <Pressable
               key={`${step}-${index}`}
               accessibilityRole="button"
-              accessibilityLabel={`Step ${index + 1}: ${step}`}
+              accessibilityLabel={ui('Step {number}: {title}', { number: index + 1, title: step })}
               accessibilityState={{ selected: active }}
               onPress={() => onPress?.(index)}
               style={styles.stepTarget}>
@@ -93,17 +98,22 @@ export function ProgressSteps({
       <View style={styles.header}>
         {showCount ? (
           <Text style={[styles.meta, { fontSize: type.caption, lineHeight: leading(type.caption, 4) }]}>
-            {`Step ${current + 1} of ${steps.length}`}
+            {ui('Step {step} of {total}', { step: current + 1, total: steps.length })}
           </Text>
         ) : null}
-        <Text style={[styles.title, { fontSize: type.prominentTitle, lineHeight: leading(type.prominentTitle, 5) }]}>
-          {heading}
-        </Text>
-        {subtitle ? (
-          <Text style={[styles.subtitle, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>
-            {subtitle}
-          </Text>
-        ) : null}
+        <View style={styles.headingRow}>
+          <View style={styles.headingCopy}>
+            <Text style={[styles.title, { fontSize: type.prominentTitle, lineHeight: leading(type.prominentTitle, 5) }]}>
+              {heading}
+            </Text>
+            {subtitle ? (
+              <Text style={[styles.subtitle, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>
+                {subtitle}
+              </Text>
+            ) : null}
+          </View>
+          {action}
+        </View>
       </View>
     </View>
   );
@@ -204,6 +214,8 @@ const styles = StyleSheet.create({
     borderTopColor: palette.line,
     paddingTop: 12,
   },
+  headingRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  headingCopy: { flex: 1, gap: 4 },
   meta: {
     color: palette.accentDark,
     fontWeight: '800',

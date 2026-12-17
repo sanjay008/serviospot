@@ -89,7 +89,7 @@ export default function CustomerTabsLayout() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={tx('Start a new request')}
-              onPress={() => requireLogin('/customer/choose-vendor', () => { resetDraft(); router.push('/customer/choose-vendor' as any); })}
+              onPress={() => requireLogin('/customer/request', () => { resetDraft(); router.push({ pathname: '/customer/request', params: { fresh: String(Date.now()) } } as any); })}
               android_ripple={{ color: 'transparent' }}
               style={[props.style, styles.createTab]}>
               <View style={styles.createButton}><TabIcon name="plus" color="#FFFFFF" size={27} /></View>

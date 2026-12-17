@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -9,14 +10,20 @@ import { leading, useType } from '@/hooks/use-type';
 export const authButton = { borderRadius: 28 };
 
 export function AuthScreen({ children, back, scroll = true }: { children: React.ReactNode; back?: boolean; scroll?: boolean }) {
+  const ui = useUiText();
   return (
-    <Screen canvas={palette.surface} scroll={scroll} style={scroll ? undefined : styles.center}>
-      {back ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.back}>
-          <Icon name="back" color={palette.ink} size={18} />
-        </Pressable>
-      ) : null}
+    <Screen canvas={palette.surface} scroll={scroll} style={[styles.surface, !scroll && styles.center]}>
+      <View style={styles.topbar}>
+        {back ? <Pressable accessibilityRole="button" accessibilityLabel={ui('Go back')} onPress={() => router.canGoBack() ? router.back() : router.replace('/')} style={styles.back}><Icon name="back" color={palette.ink} size={18} /></Pressable> : <View style={styles.backSpacer} />}
+        <View style={styles.brandInline}><View style={styles.brandIcon}><Icon name="pin" color={palette.white} size={17} /></View><Text style={styles.brandInlineText}>ServioSpot</Text></View>
+        <View style={styles.backSpacer} />
+      </View>
       {children}
+      <View style={styles.legalLinks}>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/account-terms' as never)}><Text style={styles.legalText}>{ui('Terms & Conditions')}</Text></Pressable>
+        <Text style={styles.legalDot}>·</Text>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/privacy-policy' as never)}><Text style={styles.legalText}>{ui('Privacy Policy')}</Text></Pressable>
+      </View>
     </Screen>
   );
 }
@@ -54,8 +61,17 @@ export function AuthLink({ before, action, onPress }: { before: string; action: 
 }
 
 const styles = StyleSheet.create({
+  surface: { backgroundColor: palette.surface },
   center: { flex: 1, justifyContent: 'center' },
-  back: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.bg },
+  topbar: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  back: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.bg },
+  backSpacer: { width: 36, height: 36 },
+  brandInline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brandIcon: { width: 28, height: 28, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accent },
+  brandInlineText: { color: palette.ink, fontSize: 16, fontWeight: '800' },
+  legalLinks: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  legalText: { color: palette.muted, fontSize: 12, fontWeight: '600' },
+  legalDot: { color: palette.mutedSoft },
   brand: { alignItems: 'center', gap: 8, paddingTop: 36, paddingBottom: 12 },
   word: { fontWeight: '700', color: palette.ink },
   titles: { gap: 4, paddingTop: 12, paddingBottom: 8 },

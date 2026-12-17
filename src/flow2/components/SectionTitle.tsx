@@ -3,11 +3,13 @@ import { StyleSheet, Text, View } from 'react-native';
 import { palette, radius, spacing } from '@/flow2/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
 
-export function SectionTitle({ title, subtitle }: { title: string; subtitle?: string }) {
+export function SectionTitle({ title, subtitle, required = false }: { title: string; subtitle?: string; required?: boolean }) {
   const type = useType();
   return (
     <View style={styles.wrap}>
-      <Text style={[styles.title, { fontSize: type.sectionTitle, lineHeight: leading(type.sectionTitle, 5) }]}>{title}</Text>
+      <Text style={[styles.title, { fontSize: type.sectionTitle, lineHeight: leading(type.sectionTitle, 5) }]}>
+        {title}{required ? <Text style={styles.required}> *</Text> : null}
+      </Text>
       {subtitle ? (
         <Text style={[styles.subtitle, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>{subtitle}</Text>
       ) : null}
@@ -37,6 +39,7 @@ export function Pill({
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xxs, marginTop: spacing.xxs },
   title: { fontWeight: '800', color: palette.ink, letterSpacing: -0.2 },
+  required: { color: palette.danger, fontWeight: '800' },
   subtitle: { color: palette.muted, fontWeight: '500' },
   pill: {
     alignSelf: 'flex-start',

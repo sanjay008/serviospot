@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { API_ENABLED, useGetRequestProposalComparisonQuery } from '@/api';
 import { recordOf, rowsOf } from '@/api/mappers';
 import { type ApiRecord } from '@/api/types';
@@ -9,14 +10,15 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 export default function CompareScreen() {
+  const ui = useUiText();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const query = useGetRequestProposalComparisonQuery(id, { skip: !API_ENABLED || !id });
   const root = recordOf(query.data, 'comparison');
   const rows = rowsOf(query.data);
   const data = root && root !== query.data ? root : null;
-  return <Screen loading={query.isLoading} refreshing={query.isFetching && !query.isLoading} onRefresh={() => { void query.refetch(); }} header={<Header title="Compare proposals" back />}>
-    {!API_ENABLED ? <EmptyState icon="compare" title="API unavailable" body="Connect to the API to load proposal comparison." /> : null}
-    {API_ENABLED && !query.isLoading && !data && !rows.length ? <EmptyState icon="compare" title="Nothing to compare" body="The server returned no comparison." action="Back" onAction={() => router.back()} /> : null}
+  return <Screen loading={query.isLoading} refreshing={query.isFetching && !query.isLoading} onRefresh={() => { void query.refetch(); }} header={<Header title={ui('Compare proposals')} back />}>
+    {!API_ENABLED ? <EmptyState icon="compare" title={ui('API unavailable')} body={ui('Connect to the API to load proposal comparison.')} /> : null}
+    {API_ENABLED && !query.isLoading && !data && !rows.length ? <EmptyState icon="compare" title={ui('Nothing to compare')} body={ui('The server returned no comparison.')} action={ui('Back')} onAction={() => router.back()} /> : null}
     {data ? <ApiRows data={data} /> : null}
     {rows.map((row, index) => <ApiRows key={String(row.proposal_id ?? row.id ?? index)} data={row} />)}
   </Screen>;

@@ -1,3 +1,6 @@
+import { currentLanguage } from '@/localization/i18n';
+import { phrase } from '@/localization/phrase';
+import { useUiText } from '@/localization/useUiText';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -24,10 +27,11 @@ import { leading, useType } from '@/hooks/use-type';
 import { useApp as useSession } from '@/state/store';
 
 export default function VendorLeadsScreen() {
+  const ui = useUiText();
   const { t, lang } = useApp();
   const tx = (en: string) => t({ en, nl: en });
   const { session, restored } = useSession();
-  const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider';
+  const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
   const { view: routeView } = useLocalSearchParams<{ view?: string | string[] }>();
   const requestedView = Array.isArray(routeView) ? routeView[0] : routeView;
   const view = requestedView === 'proposals' ? 'proposals' : 'requests';
@@ -54,7 +58,7 @@ export default function VendorLeadsScreen() {
   const proposalCount = view === 'proposals' && sentQuery.isSuccess ? proposals.length : leads.filter(isSent).length;
 
   const onWithdraw = async (proposalId: string) => {
-    if (!proposalId) return;
+    if (!enabled || !proposalId) return;
     setNotice('');
     setError('');
     setWithdrawingId(proposalId);
@@ -94,14 +98,14 @@ export default function VendorLeadsScreen() {
       onRefresh={enabled ? refresh : undefined}
       header={<Header title={t(b('Requests', 'Requests'))} subtitle={t(b('Requests and your sent proposals', 'Requests and your sent proposals'))} />}>
       <View style={styles.switcher}>
-        <Button label={`Incoming (${incoming.length})`} variant={view === 'requests' ? 'primary' : 'secondary'} onPress={() => router.setParams({ view: 'requests' })} style={styles.switchButton} labelStyle={{ fontSize: type.caption, lineHeight: leading(type.caption, 4) }} />
-        <Button label={`Proposals (${proposalCount})`} variant={view === 'proposals' ? 'primary' : 'secondary'} onPress={() => router.setParams({ view: 'proposals' })} style={styles.switchButton} labelStyle={{ fontSize: type.caption, lineHeight: leading(type.caption, 4) }} />
+        <Button label={`${ui('Incoming')} (${incoming.length})`} variant={view === 'requests' ? 'primary' : 'secondary'} onPress={() => router.setParams({ view: 'requests' })} style={styles.switchButton} labelStyle={{ fontSize: type.caption, lineHeight: leading(type.caption, 4) }} />
+        <Button label={`${ui('Proposals')} (${proposalCount})`} variant={view === 'proposals' ? 'primary' : 'secondary'} onPress={() => router.setParams({ view: 'proposals' })} style={styles.switchButton} labelStyle={{ fontSize: type.caption, lineHeight: leading(type.caption, 4) }} />
       </View>
 
       {view === 'requests' ? (
         <>
           {!enabled ? <EmptyState icon="inbox" title={tx('Vendor API unavailable')} body={tx('Sign in as a vendor and enable the API to load server requests.')} /> : null}
-          {query.isError ? <Text>Could not load requests from the server.</Text> : null}
+          {query.isError ? <Text>{ui('Could not load requests from the server.')}</Text> : null}
           {query.isSuccess && incoming.length === 0 ? <EmptyState icon="inbox" title={t(b('Geen aanvragen', 'No requests'))} body={t(b('De server heeft geen aanvragen teruggegeven.', 'The server returned no requests.'))} /> : null}
           {query.isSuccess ? incoming.map((lead) => <ApiLeadCard key={rowId(lead)} lead={lead} lang={lang} />) : null}
         </>
@@ -111,7 +115,7 @@ export default function VendorLeadsScreen() {
           {notice ? <Notice tone="success" body={notice} /> : null}
           {error ? <Notice tone="error" body={error} /> : null}
           {!enabled ? <EmptyState icon="send" title={tx('Vendor API unavailable')} body={tx('Sign in as a vendor and enable the API to load proposals.')} /> : null}
-          {sentQuery.isError ? <Notice tone="error" body="Could not load proposals from the server." /> : null}
+          {sentQuery.isError ? <Notice tone="error" body={ui('Could not load proposals from the server.')} /> : null}
           {sentQuery.isSuccess && proposals.length === 0 ? <EmptyState icon="send" title={t(b('Nog geen voorstellen', 'No proposals yet'))} body={t(b('De server heeft geen voorstellen teruggegeven.', 'The server returned no proposals.'))} /> : null}
           {sentQuery.isSuccess ? proposals.map((lead) => (
             <SentProposalCard
@@ -216,7 +220,7 @@ function ApiLeadCard({ lead, lang }: { lead: ApiRecord; lang: Lang }) {
 function proposalTitle(row: ApiRecord) {
   const request = row.request && typeof row.request === 'object' ? row.request as ApiRecord : row;
   const id = String(row.lead_id ?? row.id ?? row.request_id ?? '');
-  return textOf(row, 'reference', 'request_reference') || textOf(request, 'event_type', 'occasion') || `Request ${id}`;
+  return textOf(row, 'reference', 'request_reference') || textOf(request, 'event_type', 'occasion') || `${phrase('Request', currentLanguage())} ${id}`;
 }
 
 function answerOf(...records: (ApiRecord | null | undefined)[]) {
@@ -246,6 +250,7 @@ function answerTone(answer: ReturnType<typeof answerOf>): 'good' | 'bad' | 'warn
 }
 
 function CustomerAnswer({ proposalId, title }: { proposalId: string; title: string }) {
+  const ui = useUiText();
   const type = useType();
   const query = useGetProposalQuery(proposalId, { skip: !proposalId });
   const detail = recordOf(query.data, 'proposal');
@@ -256,15 +261,16 @@ function CustomerAnswer({ proposalId, title }: { proposalId: string; title: stri
       <View style={styles.head}>
         <View style={styles.headText}>
           <Text style={[styles.ref, { fontSize: type.cardTitle }]} numberOfLines={2}>{title}</Text>
-          <Text style={[styles.provider, { fontSize: type.caption }]}>Customer answer</Text>
+          <Text style={[styles.provider, { fontSize: type.caption }]}>{ui('Customer answer')}</Text>
         </View>
-        <Badge label={answerLabel(answer)} tone={answerTone(answer)} />
+        <Badge label={ui(answerLabel(answer))} tone={answerTone(answer)} />
       </View>
     </View>
   );
 }
 
 function SentProposalCard({ row, withdrawing, onWithdraw }: { row: ApiRecord; withdrawing: boolean; onWithdraw: (proposalId: string) => void }) {
+  const ui = useUiText();
   const { t } = useApp();
   const tx = (en: string) => t({ en, nl: en });
   const type = useType();
@@ -287,11 +293,11 @@ function SentProposalCard({ row, withdrawing, onWithdraw }: { row: ApiRecord; wi
           <Text style={[styles.ref, { fontSize: type.cardTitle }]} numberOfLines={2}>{title}</Text>
           <Text style={[styles.provider, { fontSize: type.caption }]} numberOfLines={1}>{reference}</Text>
         </View>
-        <Badge label={answerLabel(answer)} tone={answerTone(answer)} />
+        <Badge label={ui(answerLabel(answer))} tone={answerTone(answer)} />
       </View>
       {Number.isFinite(total) ? <Text style={[styles.metaText, { fontSize: type.caption }]}>{euro(total)}</Text> : null}
-      {answer === 'interested' || answer === 'rejected' ? <Text style={[styles.answer, { fontSize: type.caption }]}>{answer === 'interested' ? 'The customer is interested in this proposal.' : 'The customer rejected this proposal.'}</Text> : <Text style={[styles.metaText, { fontSize: type.caption }]}>Waiting for the customer’s answer.</Text>}
-      {proposalQuery.isError ? <Text style={[styles.metaText, { fontSize: type.caption }]}>{textOf(proposalQuery.error as ApiRecord, 'message') || 'Could not load the customer answer.'}</Text> : null}
+      {answer === 'interested' || answer === 'rejected' ? <Text style={[styles.answer, { fontSize: type.caption }]}>{answer === 'interested' ? ui('The customer is interested in this proposal.') : ui('The customer rejected this proposal.')}</Text> : <Text style={[styles.metaText, { fontSize: type.caption }]}>{ui('Waiting for the customer’s answer.')}</Text>}
+      {proposalQuery.isError ? <Text style={[styles.metaText, { fontSize: type.caption }]}>{textOf(proposalQuery.error as ApiRecord, 'message') || ui('Could not load the customer answer.')}</Text> : null}
       <Button label={tx('View request')} variant="secondary" onPress={() => router.push(`/vendor/lead/${id}` as any)} style={styles.action} />
       {!withdrawn && proposalId ? <Button label={tx('Withdraw proposal')} variant="danger" loading={withdrawing} onPress={() => onWithdraw(proposalId)} /> : null}
     </View>

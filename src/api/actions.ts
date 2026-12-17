@@ -255,7 +255,7 @@ export const apiActions = {
         radius_km: prefs.radiusKm,
       }),
     ),
-  updateMe: (body: { full_name?: string; email?: string; phone?: string; country_code?: string; photo?: string }) =>
+  updateMe: (body: { name?: string; email?: string; phone?: string; country_code?: string; photo?: string }) =>
     call(accountApi.endpoints.updateMe.initiate(body)),
   calendar: (date: string, status: DayStatus) => call(vendorApi.endpoints.saveCalendar.initiate({ date, status })),
   template: (template: ProposalTemplate) => call(vendorApi.endpoints.saveTemplate.initiate({ name: template.name, body: { ...template, id: template.id || undefined } })),

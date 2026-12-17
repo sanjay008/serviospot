@@ -1,3 +1,4 @@
+import { useUiText } from '@/localization/useUiText';
 import { StyleSheet } from 'react-native';
 import { WebView } from 'react-native-webview';
 
@@ -7,8 +8,9 @@ import { Screen } from '@/flow2/components/Screen';
 const PRIVACY_POLICY_URL = 'https://app.erpportaal.nl/api/serviospot/privacy';
 
 export default function PrivacyPolicyScreen() {
+  const ui = useUiText();
   return (
-    <Screen scroll={false} style={styles.screen} header={<Header title="Privacy Policy" back />}>
+    <Screen scroll={false} style={styles.screen} header={<Header title={ui('Privacy Policy')} back />}>
       <WebView
         source={{ uri: PRIVACY_POLICY_URL }}
         style={styles.webView}
