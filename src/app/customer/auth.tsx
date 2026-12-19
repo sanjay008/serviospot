@@ -1,3 +1,4 @@
+import { market, PlaceSetting } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -397,26 +398,18 @@ export default function CustomerAuthScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel={ui('Go back')} onPress={() => router.canGoBack() ? router.back() : router.replace('/')} style={styles.backButton}>
           <Icon name="back" color={palette.ink} size={18} />
         </Pressable>
-        <View style={styles.brandMark}><Icon name="pin" color={palette.white} size={18} /></View>
+        <PlaceSetting />
         <Text style={[styles.brandName, { fontSize: type.secondary }]}>ServioSpot</Text>
       </View>
-      <View style={styles.intro}>
+      <View style={market.hero}>
         <Text style={[styles.title, { fontSize: type.pageTitle }]}>
           {pending ? tx("Enter your code", "Voer je code in") : tx("Welcome to ServioSpot", "Welkom bij ServioSpot")}
         </Text>
-        <Text
-          style={[
-            styles.subtitle,
-            {
-              fontSize: type.secondary,
-              lineHeight: leading(type.secondary, 6),
-            },
-          ]}
-        >
-          {pending
-            ? `${tx("We sent a code to", "We hebben een code gestuurd naar")} ${pending.identity}.`
-            : tx("Use WhatsApp or email. We’ll send a code to log in or create your account.", "Gebruik WhatsApp of e-mail. We sturen je een code om in te loggen of een account aan te maken.")}
-        </Text>
+        {pending ? (
+          <Text style={[styles.subtitle, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>
+            {`${tx("We sent a code to", "We hebben een code gestuurd naar")} ${pending.identity}.`}
+          </Text>
+        ) : null}
       </View>
 
       {!pending ? (
@@ -582,10 +575,10 @@ const styles = StyleSheet.create({
   authBar: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 9 },
   backButton: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.well },
   brandMark: { width: 29, height: 29, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accent },
-  brandName: { color: palette.ink, fontWeight: '800' },
+  brandName: { flexShrink: 1, color: palette.ink, fontWeight: '800' },
   intro: { gap: 5, marginTop: 4, marginBottom: 2 },
-  title: { color: palette.ink, fontWeight: "800" },
-  subtitle: { color: palette.muted, maxWidth: 360 },
+  title: { color: palette.white, letterSpacing: -0.7, fontWeight: "800" },
+  subtitle: { color: palette.mint, maxWidth: 360 },
   accountChoice: { gap: 6 },
   choiceLabel: { color: palette.muted, fontWeight: '700', letterSpacing: 0.6, paddingHorizontal: 2 },
   form: { gap: 12, padding: 14, borderRadius: 16, shadowOpacity: 0, elevation: 0 },

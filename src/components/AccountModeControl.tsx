@@ -26,7 +26,7 @@ export function AccountModeControl({ value, onChange, customerLabel, providerLab
 
   return (
     <View onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)} style={styles.track}>
-      <Animated.View pointerEvents="none" style={[styles.thumb, { transform: [{ translateX: indicator.interpolate({ inputRange: [0, 1], outputRange: [0, Math.max((trackWidth - 8) / 2, 0)] }) }] }]} />
+      <Animated.View pointerEvents="none" style={[styles.thumb, { width: Math.max(0, (trackWidth - 8) / 2), transform: [{ translateX: indicator.interpolate({ inputRange: [0, 1], outputRange: [0, Math.max((trackWidth - 8) / 2, 0)] }) }] }]} />
       <Segment mode="customer" label={customerLabel} selected={value === 'customer'} loading={loadingRole === 'customer'} fontSize={type.small} onPress={() => onChange('customer')} />
       <Segment mode="vendor" label={providerLabel} selected={value === 'vendor'} loading={loadingRole === 'vendor'} fontSize={type.small} onPress={() => onChange('vendor')} />
     </View>
@@ -46,10 +46,10 @@ function Segment({ mode, label, selected, loading, fontSize, onPress }: { mode: 
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', position: 'relative', padding: 4, borderRadius: 14, backgroundColor: palette.well },
-  thumb: { position: 'absolute', left: 4, top: 4, bottom: 4, width: '48%', borderRadius: 11, backgroundColor: palette.accent },
+  track: { flexDirection: 'row', position: 'relative', padding: 4, borderRadius: 30, backgroundColor: palette.well },
+  thumb: { position: 'absolute', left: 4, top: 4, bottom: 4, borderRadius: 26, backgroundColor: palette.accent },
   segment: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, zIndex: 1 },
   segmentInner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
-  segmentLabel: { color: palette.inkSecondary, fontWeight: '700' },
+  segmentLabel: { flexShrink: 1, color: palette.inkSecondary, fontWeight: '700' },
   segmentLabelSelected: { color: palette.white, fontWeight: '800' },
 });

@@ -6,7 +6,7 @@ import { leading, useType } from '@/hooks/use-type';
 export function SectionTitle({ title, subtitle, required = false }: { title: string; subtitle?: string; required?: boolean }) {
   const type = useType();
   return (
-    <View style={styles.wrap}>
+    <View style={styles.wrap} accessibilityRole="header">
       <Text style={[styles.title, { fontSize: type.sectionTitle, lineHeight: leading(type.sectionTitle, 5) }]}>
         {title}{required ? <Text style={styles.required}> *</Text> : null}
       </Text>
@@ -38,7 +38,7 @@ export function Pill({
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xxs, marginTop: spacing.xxs },
-  title: { fontWeight: '800', color: palette.ink, letterSpacing: -0.2 },
+  title: { fontWeight: '800', color: palette.ink, letterSpacing: -0.45 },
   required: { color: palette.danger, fontWeight: '800' },
   subtitle: { color: palette.muted, fontWeight: '500' },
   pill: {

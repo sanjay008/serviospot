@@ -43,8 +43,9 @@ export default function RootLayout() {
             <Flow2Provider>
               <AppOptionsProvider>
                 <AnalyticsScreenTracker />
-                <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.bg } }} />
-                <NotificationSetup />
+                <NotificationSetup>
+                  <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.bg } }} />
+                </NotificationSetup>
                 <InAppUpdateChecker />
                 <RequiredVendorOnboardingModal />
               </AppOptionsProvider>

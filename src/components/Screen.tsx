@@ -1,3 +1,4 @@
+import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -45,7 +46,7 @@ export function Screen({
       contentContainerStyle={{ paddingBottom: bottom, flexGrow: 1 }}
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="interactive"
+      keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
       showsVerticalScrollIndicator={false}
       alwaysBounceVertical={!!(refresh || onRefresh)}
       refreshControl={
@@ -60,12 +61,12 @@ export function Screen({
   );
 
   return (
-    <KeyboardAvoidingView style={[styles.flex, { backgroundColor: canvas ?? palette.surface }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={[styles.flex, { backgroundColor: canvas ?? palette.surface, paddingTop: insets.top }]}>
+    <KeyboardAvoidingView style={[styles.flex, { backgroundColor: canvas ?? palette.bg }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={[styles.flex, { backgroundColor: canvas ?? palette.bg, paddingTop: insets.top }]}>
         {header ? <View style={frame}>{header}</View> : null}
         {body}
         {footer ? (
-          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+          <View style={[market.dock, { paddingBottom: Math.max(insets.bottom, 12) }]}>
             <View style={[frame, { paddingHorizontal: gutter }]}>{footer}</View>
           </View>
         ) : null}
@@ -77,7 +78,7 @@ export function Screen({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   body: { backgroundColor: palette.bg },
-  content: { gap: 12 },
+  content: { gap: 16 },
   loader: { alignItems: 'center', justifyContent: 'center' },
   footer: { paddingTop: 12, backgroundColor: palette.surface, borderTopWidth: 1, borderTopColor: palette.line },
 });

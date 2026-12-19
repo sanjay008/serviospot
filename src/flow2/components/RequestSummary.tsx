@@ -12,10 +12,11 @@ import { useType } from '@/hooks/use-type';
 
 function Row({ label, value }: { label: string; value: string }) {
   const type = useType();
+  const stack = String(value ?? '').length > 24 || label.length > 24;
   return (
-    <View style={styles.row}>
-      <Text style={[styles.label, { fontSize: type.secondary }]}>{label}</Text>
-      <Text style={[styles.value, { fontSize: type.secondary }]}>{value}</Text>
+    <View style={[styles.row, stack && { flexDirection: 'column', gap: 5 }]}>
+      <Text style={[styles.label, stack && { flex: 0 }, { fontSize: type.secondary }]}>{label}</Text>
+      <Text style={[styles.value, stack && { flex: 0, textAlign: 'auto' }, { fontSize: type.secondary }]}>{value}</Text>
     </View>
   );
 }
@@ -36,6 +37,7 @@ export function RequestSummary({ request }: { request: RequestDraft }) {
         <Row label={t(b('Evenementnaam', 'Event name'))} value={request.eventName || '—'} />
         <Row label={t(b('Aantal personen', 'Guests'))} value={pluralGuests(request.guests, lang)} />
         <Row label={t(b('Datum', 'Date'))} value={dateLong(request.date, lang)} />
+        {request.address ? <Row label={t(b('Adres', 'Address'))} value={request.address} /> : null}
         <Row label={t(b('Stad', 'City'))} value={`${request.city} ${request.postcode}`} />
         <Row label={t(b('Locatie', 'Location'))} value={request.venueType === 'venue' ? request.venueName || labelOf(lists.venueTypes, 'venue', lang) : labelOf(lists.venueTypes, request.venueType, lang)} />
         <Row label={t(b('Binnen / buiten', 'Indoor / outdoor'))} value={labelOf(lists.settings, request.setting, lang)} />
@@ -52,8 +54,8 @@ export function RequestSummary({ request }: { request: RequestDraft }) {
 
       <Card>
         <SectionTitle title={t(b('Keuken en gerechten', 'Cuisine and dishes'))} subtitle={`${lists.counts.reduce((sum, field) => sum + Number(request.counts[field.key] || 0), 0)} ${t(b('verschillende gerechten', 'distinct dishes'))}`} />
-        <Row label={t(b('Keuken', 'Cuisine'))} value={labelOf(lists.cuisines, request.cuisine, lang)} />
-        {request.cuisine === 'surinamese' ? <Row label={t(b('Stijl', 'Style'))} value={labelOf(lists.cuisineStyles, request.cuisineStyle, lang)} /> : null}
+        <Row label={t(b('Keukenregio', 'Cuisine region'))} value={labelOf(lists.cuisineRegions, request.cuisineRegion, lang)} />
+        <Row label={t(b('Keuken', 'Cuisine'))} value={labelOf(lists.cuisineRegions.flatMap((region) => region.cuisines), request.cuisine, lang)} />
         <Row label={t(b('Vegetarisch', 'Vegetarian'))} value={vegetarianLabel} />
         <Row label={t(b('Serveervorm', 'Serving format'))} value={labelOf(lists.formats, request.format, lang)} />
         {visibleCounts.map((field) => (
@@ -86,7 +88,7 @@ export function RequestSummary({ request }: { request: RequestDraft }) {
 
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 4 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line },
   label: { flex: 1, color: palette.muted },
   value: { flex: 1, fontWeight: '600', color: palette.ink, textAlign: 'right' },
 });

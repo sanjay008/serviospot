@@ -1,3 +1,4 @@
+import { market, PlaceSetting } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -12,10 +13,10 @@ export const authButton = { borderRadius: 28 };
 export function AuthScreen({ children, back, scroll = true }: { children: React.ReactNode; back?: boolean; scroll?: boolean }) {
   const ui = useUiText();
   return (
-    <Screen canvas={palette.surface} scroll={scroll} style={[styles.surface, !scroll && styles.center]}>
+    <Screen canvas={palette.bg} scroll={scroll} style={[styles.surface, !scroll && styles.center]}>
       <View style={styles.topbar}>
         {back ? <Pressable accessibilityRole="button" accessibilityLabel={ui('Go back')} onPress={() => router.canGoBack() ? router.back() : router.replace('/')} style={styles.back}><Icon name="back" color={palette.ink} size={18} /></Pressable> : <View style={styles.backSpacer} />}
-        <View style={styles.brandInline}><View style={styles.brandIcon}><Icon name="pin" color={palette.white} size={17} /></View><Text style={styles.brandInlineText}>ServioSpot</Text></View>
+        <View style={styles.brandInline}><PlaceSetting /><Text style={styles.brandInlineText}>ServioSpot</Text></View>
         <View style={styles.backSpacer} />
       </View>
       {children}
@@ -42,7 +43,7 @@ export function AuthBrand({ subtitle }: { subtitle: string }) {
 export function AuthTitle({ title, subtitle }: { title: string; subtitle: string }) {
   const type = useType();
   return (
-    <View style={styles.titles}>
+    <View style={market.hero}>
       <Text style={[styles.title, { fontSize: type.pageTitle }]}>{title}</Text>
       <Text style={[styles.tag, styles.tagLeft, { fontSize: type.body, lineHeight: leading(type.body, 6) }]}>{subtitle}</Text>
     </View>
@@ -61,23 +62,23 @@ export function AuthLink({ before, action, onPress }: { before: string; action: 
 }
 
 const styles = StyleSheet.create({
-  surface: { backgroundColor: palette.surface },
+  surface: { backgroundColor: palette.bg, width: '100%', maxWidth: 560, alignSelf: 'center', gap: 16 },
   center: { flex: 1, justifyContent: 'center' },
   topbar: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   back: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.bg },
   backSpacer: { width: 36, height: 36 },
-  brandInline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brandInline: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandIcon: { width: 28, height: 28, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accent },
-  brandInlineText: { color: palette.ink, fontSize: 16, fontWeight: '800' },
-  legalLinks: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  brandInlineText: { flexShrink: 1, color: palette.ink, fontSize: 16, fontWeight: '800' },
+  legalLinks: { flexWrap: 'wrap', minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
   legalText: { color: palette.muted, fontSize: 12, fontWeight: '600' },
   legalDot: { color: palette.mutedSoft },
   brand: { alignItems: 'center', gap: 8, paddingTop: 36, paddingBottom: 12 },
   word: { fontWeight: '700', color: palette.ink },
   titles: { gap: 4, paddingTop: 12, paddingBottom: 8 },
-  title: { fontWeight: '700', color: palette.ink },
+  title: { fontWeight: '800', color: palette.white, letterSpacing: -0.8 },
   tag: { color: palette.muted, textAlign: 'center' },
-  tagLeft: { textAlign: 'left' },
+  tagLeft: { textAlign: 'left', color: palette.mint },
   linkHit: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   link: { color: palette.muted, textAlign: 'center' },
   linkStrong: { color: palette.accentDark, fontWeight: '700' },

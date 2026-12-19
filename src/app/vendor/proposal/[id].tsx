@@ -1,5 +1,5 @@
 import { useUiText } from '@/localization/useUiText';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -10,6 +10,8 @@ import { EmptyState } from '@/flow2/components/EmptyState';
 import { Field } from '@/flow2/components/Field';
 import { Header } from '@/flow2/components/Header';
 import { Icon } from '@/flow2/components/Icon';
+import { parseEuro } from '@/data/format';
+import { DateField } from '@/flow2/components/DateField';
 import { Input } from '@/flow2/components/Input';
 import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
@@ -22,7 +24,7 @@ import { b, labelOf } from '@/flow2/data/options';
 import type { Availability } from '@/flow2/data/types';
 import { useApp } from '@/flow2/state/app';
 import { API_ENABLED, useGetLeadQuery, useSaveAvailabilityMutation, useSaveProposalMutation, type ApiRecord } from '@/api';
-import { recordOf, textOf } from '@/api/mappers';
+import { leadResponseAccess, recordOf, textOf } from '@/api/mappers';
 import { useApp as useSession } from '@/state/store';
 
 export default function VendorProposalBuilderScreen() {
@@ -62,6 +64,11 @@ export default function VendorProposalBuilderScreen() {
     );
   }
 
+  if (!sent && !leadResponseAccess(lead).allowed) {
+    return <Redirect href={{ pathname: '/vendor/lead/[id]', params: { id } }} />;
+  }
+
+  const depositCents = parseEuro(deposit);
   const total = [foodPrice, staffPrice, materialPrice, travelPrice].reduce((sum, value) => sum + (Number(value) || 0), 0);
   const perGuest = guestCount ? Math.round((total / guestCount) * 100) / 100 : 0;
 
@@ -84,7 +91,7 @@ export default function VendorProposalBuilderScreen() {
             other_cents: 0,
             discount_cents: 0,
             expires_at: validUntil || undefined,
-            details: { deposit_cents: Math.round((Number(deposit) || 0) * 100), availability },
+            details: { deposit_cents: depositCents, availability },
           }).unwrap();
         }
       } catch {
@@ -106,7 +113,7 @@ export default function VendorProposalBuilderScreen() {
             <Text style={[styles.doneTitle, { fontSize: type.sectionTitle }]}>{t(b('Voorstel verzonden', 'Proposal sent'))}</Text>
           </View>
           <Text style={[styles.doneText, { fontSize: type.secondary, lineHeight: leading(type.secondary, 7) }]}>
-            {t(b('All-inprijs', 'All-in price'))}: {money(total, lang)} · {money(perGuest, lang)} {t(b('p.p.', 'p.p.'))} · {t(b('borg', 'deposit'))} {money(Number(deposit) || 0, lang)}
+            {t(b('All-inprijs', 'All-in price'))}: {money(total, lang)} · {money(perGuest, lang)} {t(b('p.p.', 'p.p.'))} · {t(b('borg', 'deposit'))} {money(depositCents / 100, lang)}
           </Text>
           <Notice tone="accent" body={t(b('Nooit een verstuurd voorstel stilzwijgend wijzigen. Een inhoudelijke wijziging maakt een nieuwe versie.', 'Never silently edit a sent proposal. A material change creates a new version.'))} />
           <Button label={t(b('Ga naar voorstellen', 'Go to proposals'))} onPress={() => router.replace({ pathname: '/vendor/leads', params: { view: 'proposals' } } as any)} />
@@ -120,8 +127,7 @@ export default function VendorProposalBuilderScreen() {
       liftFooter={false}
       refreshing={leadQuery.isFetching && !leadQuery.isLoading}
       onRefresh={() => { void leadQuery.refetch(); }}
-      header={<Header title={t(b('Voorstel maken', 'Compose proposal'))} subtitle={textOf(request, 'event_type', 'occasion') || ui('Customer request')} back />}
-      footer={<Button label={t(b('Voorstel versturen', 'Send proposal'))} loading={saveProposalState.isLoading} onPress={send} />}>
+      header={<Header title={t(b('Voorstel maken', 'Compose proposal'))} subtitle={textOf(request, 'event_type', 'occasion') || ui('Customer request')} back />}>
       <Card>
         <SectionTitle title={t(b('Beschikbaarheid', 'Availability'))} />
         <Field>
@@ -157,19 +163,19 @@ export default function VendorProposalBuilderScreen() {
 
       <Card>
         <Input label={t(b('Terugbetaalbare borg (€), apart', 'Refundable deposit (€), separate'))} value={deposit} onChangeText={setDeposit} keyboardType="numeric" />
-        <Input label={t(b('Geldig tot', 'Valid until'))} value={validUntil} onChangeText={setValidUntil} autoCapitalize="none" hint={t(b('Formaat: JJJJ-MM-DD', 'Format: YYYY-MM-DD'))} />
+        <DateField label={t(b('Geldig tot', 'Valid until'))} value={validUntil} onChange={setValidUntil} />
       </Card>
 
-      <Notice tone="warning" body={t(b('Onopgeloste allergie- of veiligheidseis blokkeert doorgaan. Onbekend is geen garantie.', 'An unresolved allergy or safety requirement blocks continuing. Unknown is not a guarantee.'))} />
       {error ? <Notice tone="error" body={error} /> : null}
+      <Button label={t(b('Voorstel versturen', 'Send proposal'))} loading={saveProposalState.isLoading} onPress={send} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 6 },
-  totalLabel: { fontWeight: '700', color: palette.ink },
-  totalValue: { fontWeight: '800', color: palette.accentDark },
+  totalRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', alignItems: 'center', padding: 16, borderRadius: 18, backgroundColor: palette.ink },
+  totalLabel: { fontWeight: '700', color: palette.white },
+  totalValue: { fontWeight: '800', color: palette.saffron },
   doneHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   doneIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
   doneTitle: { fontWeight: '800', color: palette.ink },

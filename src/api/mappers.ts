@@ -82,6 +82,27 @@ export function recordOf(data: unknown, ...keys: string[]): R | null {
   return base;
 }
 
+export function vendorNames(profileData: unknown, onboardingData: unknown) {
+  const profile = recordOf(profileData, 'profile', 'vendor', 'provider', 'vendor_profile');
+  const onboarding = recordOf(onboardingData, 'onboarding', 'vendor_onboarding');
+  const sources = [profile, recordOf(profileData), onboarding, recordOf(onboardingData)];
+  function first(records: (R | null)[], ...keys: string[]) {
+    for (const record of records) {
+      for (const key of keys) {
+        const value = record?.[key];
+        if (typeof value === 'string' && value.trim()) return value.trim();
+      }
+    }
+    return '';
+  }
+  return {
+    company: first(sources, 'business_name', 'company_name', 'company')
+      || first(sources, 'legal_name', 'registered_name', 'company_legal_name'),
+    profileName: first([profile], 'profile_name', 'public_name', 'name')
+      || first(sources, 'profile_name', 'public_name'),
+  };
+}
+
 export function textOf(r: R | null, ...keys: string[]) {
   return r ? str(r, ...keys) : undefined;
 }
@@ -343,6 +364,22 @@ export function toRequest(r: R): QuoteRequest {
   };
 }
 
+export function proposalDepositCents(proposal: R | null): number | null {
+  if (!proposal) return null;
+  let details = proposal.details;
+  if (typeof details === 'string') {
+    try {
+      details = JSON.parse(details);
+    } catch {
+      details = null;
+    }
+  }
+  const value = recordOf(details)?.deposit_cents ?? proposal.deposit_cents;
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
+  const cents = Number(value);
+  return Number.isSafeInteger(cents) && cents >= 0 ? cents : null;
+}
+
 export function toProposal(r: R, requestId?: string): Proposal {
   return {
     id: id(r, 'proposal_id'),
@@ -374,17 +411,75 @@ export function toProposal(r: R, requestId?: string): Proposal {
 
 const LEAD_STATUSES = ['invited', 'viewed', 'available', 'partial', 'maybe', 'unavailable', 'proposal_draft', 'proposal_submitted', 'continued', 'not_selected', 'expired', 'withdrawn'] as const;
 
+export function leadCustomerName(lead: ApiRecord) {
+  return leadResponseAccess(lead).preview ? 'ServioSpot customer' : customerNameOf(lead);
+}
+
+function customerNameOf(lead: ApiRecord) {
+  const request = nested(lead, 'request', 'quote_request');
+  const sources = [request, lead];
+  const customers = sources.flatMap((row) => {
+    if (!row) return [];
+    const user = recordOf(row.user);
+    return [recordOf(row.customer), user && (!user.role || user.role === 'customer') ? user : null];
+  });
+  const candidates = [
+    ...customers.map((customer) => customer?.full_name),
+    ...sources.map((row) => row?.customer_full_name),
+    ...customers.map((customer) => [customer?.first_name, customer?.last_name].filter(Boolean).join(' ')),
+    ...customers.map((customer) => customer?.name),
+    ...sources.map((row) => row?.customer_name),
+    ...customers.map((customer) => customer?.customer_name),
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate !== 'string') continue;
+    const name = candidate.trim().replace(/\s+/g, ' ');
+    if (name === '[redacted]' || !/\p{L}/u.test(name) || name.includes('@') || /^(?:serviospot )?(?:customer|klant)$|^(?:null|undefined)$/i.test(name)) continue;
+    return name;
+  }
+  return '';
+}
+
+export function leadCustomerDetails(lead: ApiRecord) {
+  const request = nested(lead, 'request', 'quote_request');
+  if (leadResponseAccess(lead).preview) {
+    return { name: 'ServioSpot customer', released: false };
+  }
+  const name = customerNameOf(lead);
+  const released = bool(lead, 'contact_released') === true;
+  const customer = nested(lead, 'customer', 'contact') ?? (request && nested(request, 'customer', 'contact'));
+  const user = nested(lead, 'user');
+  const contact = customer ?? (user?.role === 'customer' ? user : null);
+  const rawPhone = textOf(contact, 'phone', 'phone_number', 'customer_phone') || textOf(lead, 'customer_phone') || textOf(request, 'customer_phone');
+  const code = (textOf(contact, 'country_code') || textOf(lead, 'customer_country_code'))?.replace(/\D/g, '');
+  const phone = code && rawPhone && !rawPhone.startsWith('+')
+    ? '+' + (rawPhone.startsWith(code) ? rawPhone : code + rawPhone)
+    : rawPhone;
+  const email = textOf(contact, 'email', 'customer_email') || textOf(lead, 'customer_email') || textOf(request, 'customer_email');
+  return { name: name || textOf(contact, 'contact_name') || '', released, phone, countryCode: code ? '+' + code : undefined, email, photo: textOf(contact, 'photo') };
+}
+
+export function leadResponseAccess(lead: ApiRecord) {
+  const request = nested(lead, 'request', 'quote_request');
+  const masked = bool(lead, 'is_masked');
+  const canRespond = bool(lead, 'can_respond');
+  // A full request can remain readable after the response window closes.
+  const preview = masked === true || (request != null && bool(request, 'is_masked') === true)
+    || bool(lead, 'upgrade_required') === true || (masked === undefined && canRespond === false);
+  return { preview, allowed: !preview && canRespond !== false };
+}
+
 export function toLead(r: R): Lead {
   const request = nested(r, 'request', 'quote_request') ?? r;
-  const customer = nested(r, 'customer', 'user') ?? r;
+  const customer = leadCustomerDetails(r);
   const completeness = str(r, 'completeness')?.toLowerCase();
   return {
     id: id(r, 'lead_id'),
     status: oneOf(str(r, 'lead_status', 'status'), LEAD_STATUSES, 'invited'),
-    customerName: str(customer, 'customer_name', 'full_name', 'name') ?? '',
-    customerPhone: str(customer, 'customer_phone', 'phone') ?? '',
-    customerEmail: str(customer, 'customer_email', 'email') ?? '',
-    contactReleased: bool(r, 'contact_released') ?? false,
+    customerName: customer.name,
+    customerPhone: customer.phone ?? '',
+    customerEmail: customer.email ?? '',
+    contactReleased: customer.released,
     request: toRequest(request),
     quality: {
       phoneVerified: bool(r, 'phone_verified') ?? false,

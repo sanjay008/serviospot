@@ -1,3 +1,4 @@
+import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { API_ENABLED, useGetRequestProposalComparisonQuery } from '@/api';
 import { recordOf, rowsOf } from '@/api/mappers';
@@ -23,5 +24,5 @@ export default function CompareScreen() {
     {rows.map((row, index) => <ApiRows key={String(row.proposal_id ?? row.id ?? index)} data={row} />)}
   </Screen>;
 }
-function ApiRows({ data }: { data: ApiRecord }) { const fields = Object.entries(data).filter(([, v]) => v == null || ['string', 'number', 'boolean'].includes(typeof v)); return <View style={styles.card}>{fields.map(([k, v]) => <View key={k} style={styles.row}><Text style={styles.key}>{k.replaceAll('_', ' ')}</Text><Text style={styles.value}>{v == null ? '' : String(v)}</Text></View>)}</View>; }
+function ApiRows({ data }: { data: ApiRecord }) { const fields = Object.entries(data).filter(([, v]) => v == null || ['string', 'number', 'boolean'].includes(typeof v)); return <View style={[styles.card, market.panel]}>{fields.map(([k, v]) => <View key={k} style={styles.row}><Text style={styles.key}>{k.replaceAll('_', ' ')}</Text><Text style={styles.value}>{v == null ? '' : String(v)}</Text></View>)}</View>; }
 const styles = StyleSheet.create({ card: { padding: 14, gap: 12, borderRadius: 16, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line }, row: { gap: 3 }, key: { color: palette.muted, textTransform: 'capitalize' }, value: { color: palette.ink, fontWeight: '700' } });

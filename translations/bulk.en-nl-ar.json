@@ -1,4 +1,59 @@
 {
+  "Allow notifications?": {
+    "en": "Allow notifications?",
+    "nl": "Meldingen toestaan?",
+    "ar": "هل تسمح بالإشعارات؟"
+  },
+  "Allow": {
+    "en": "Allow",
+    "nl": "Toestaan",
+    "ar": "سماح"
+  },
+  "Turn on push, email and all notification categories?": {
+    "en": "Turn on push, email and all notification categories?",
+    "nl": "Pushmeldingen, e-mail en alle meldingscategorieën inschakelen?",
+    "ar": "هل تريد تفعيل الإشعارات والبريد الإلكتروني وجميع فئات الإشعارات؟"
+  },
+  "Delivery methods": {
+    "en": "Delivery methods",
+    "nl": "Hoe je meldingen ontvangt",
+    "ar": "طرق تلقّي الإشعارات"
+  },
+  "Notification categories": {
+    "en": "Notification categories",
+    "nl": "Soorten meldingen",
+    "ar": "فئات الإشعارات"
+  },
+  "Open phone settings": {
+    "en": "Open phone settings",
+    "nl": "Open telefooninstellingen",
+    "ar": "فتح إعدادات الهاتف"
+  },
+  "Sign in to manage notifications.": {
+    "en": "Sign in to manage notifications.",
+    "nl": "Log in om je meldingen te beheren.",
+    "ar": "سجّل الدخول لإدارة الإشعارات."
+  },
+  "Could not load notification settings.": {
+    "en": "Could not load notification settings.",
+    "nl": "Kan de meldingsinstellingen niet laden.",
+    "ar": "تعذّر تحميل إعدادات الإشعارات."
+  },
+  "Could not save notification settings. Please try again.": {
+    "en": "Could not save notification settings. Please try again.",
+    "nl": "Kan de meldingsinstellingen niet opslaan. Probeer opnieuw.",
+    "ar": "تعذّر حفظ إعدادات الإشعارات. حاول مرة أخرى."
+  },
+  "Could not verify notification settings. Please try again.": {
+    "en": "Could not verify notification settings. Please try again.",
+    "nl": "Kan de meldingsinstellingen niet controleren. Probeer opnieuw.",
+    "ar": "تعذّر التحقق من إعدادات الإشعارات. حاول مرة أخرى."
+  },
+  "Push notifications are blocked in phone settings.": {
+    "en": "Push notifications are blocked in phone settings.",
+    "nl": "Pushmeldingen zijn geblokkeerd in je telefooninstellingen.",
+    "ar": "الإشعارات محظورة في إعدادات الهاتف."
+  },
   "Login required": {
     "en": "Login required",
     "nl": "Inloggen vereist",

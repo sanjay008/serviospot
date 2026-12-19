@@ -1,3 +1,4 @@
+import { market } from '@/components/MarketDesign';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -8,6 +9,8 @@ import { recordOf } from '@/api/mappers';
 import type { ApiRecord } from '@/api/types';
 import { Button } from '@/flow2/components/Button';
 import { Card } from '@/flow2/components/Card';
+import { addressCoordinates } from '@/flow2/data/googlePlaces';
+import { AddressAutocomplete } from '@/flow2/components/AddressAutocomplete';
 import { DateField } from '@/flow2/components/DateField';
 import { Header } from '@/flow2/components/Header';
 import { Input } from '@/flow2/components/Input';
@@ -18,6 +21,7 @@ import { Screen } from '@/flow2/components/Screen';
 import { SectionTitle } from '@/flow2/components/SectionTitle';
 import { SelectField } from '@/flow2/components/SelectField';
 import { Stepper } from '@/flow2/components/Stepper';
+import { TimeField } from '@/flow2/components/TimeField';
 import { palette } from '@/flow2/constants/theme';
 import { useAppOptions } from '@/flow2/data/appOptions';
 import { b, emptyCounts, optionText } from '@/flow2/data/options';
@@ -27,6 +31,17 @@ import { leading, useType } from '@/hooks/use-type';
 import { useApp as useSession } from '@/state/store';
 
 type Option = { value: string; label: Bilingual };
+
+function isValidRequestDate(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [, year, month, day] = match.map(Number);
+  const date = new Date(year, month - 1, day);
+  date.setHours(0, 0, 0, 0);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day && date >= today;
+}
 
 function Choice({
   label,
@@ -57,6 +72,12 @@ function Choice({
 }
 
 export default function RequestWizardScreen() {
+  const route = useLocalSearchParams<{ providerId?: string; fresh?: string; requestId?: string }>();
+  const routeKey = route.requestId ? `edit-${route.requestId}` : `new-${route.fresh ?? route.providerId ?? 'request'}`;
+  return <RequestWizard key={routeKey} />;
+}
+
+function RequestWizard() {
   const params = useLocalSearchParams<{ providerId?: string; providerName?: string; fresh?: string; requestId?: string }>();
   const editing = Boolean(params.requestId);
   const { t, lang, draft, patchDraft, patchCount, patchTask, resetDraft, providers } = useApp();
@@ -71,18 +92,21 @@ export default function RequestWizardScreen() {
   const scrollRef = useRef<ScrollView>(null);
   const [draftId, setDraftId] = useState<string | number | null>(null);
   const [error, setError] = useState('');
+  const [dateError, setDateError] = useState('');
+  const [addressFocused, setAddressFocused] = useState(false);
+  const [postcodeError, setPostcodeError] = useState('');
   useEffect(() => {
     const frame = requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: 0, animated: false }));
     return () => cancelAnimationFrame(frame);
   }, [step]);
 
   const provider = providers.find((item) => item.id === params.providerId);
+  const requestCuisineRegion = lists.cuisineRegions.find((region) => region.value === draft.cuisineRegion);
+  const requestCuisines = requestCuisineRegion?.cuisines ?? [];
 
   useEffect(() => {
     if (params.requestId) return;
     resetDraft();
-    setDraftId(null);
-    setStep(0);
     if (params.providerId) patchDraft({ providerId: params.providerId });
   }, [params.providerId, params.fresh, params.requestId, patchDraft, resetDraft]);
 
@@ -114,7 +138,12 @@ export default function RequestWizardScreen() {
   const filled = (value: string) => value.trim() !== '';
   const requestBody = (apiStep: number) => {
     const services = Object.entries(draft.tasks).filter(([, value]) => value === 'yes').map(([key]) => key);
-    const cuisines = [draft.cuisine, draft.cuisine === 'surinamese' ? draft.cuisineStyle : ''].filter(filled);
+    const cuisines = [draft.cuisine].filter(filled);
+    const cuisineStyle = draft.cuisine.startsWith('surinamese_')
+      ? draft.cuisine.slice('surinamese_'.length)
+      : draft.cuisineRegion === 'surinamese' && draft.cuisine === 'surinamese'
+        ? draft.cuisineStyle
+        : '';
     const dietary = [
       filled(draft.vegetarian) ? `vegetarian:${draft.vegetarian}` : '',
       draft.halal === 'yes' ? 'halal' : '',
@@ -130,6 +159,7 @@ export default function RequestWizardScreen() {
       ...(filled(draft.date) ? { event_date: draft.date } : {}),
       ...(filled(draft.start) ? { start_time: draft.start } : {}),
       ...(filled(draft.end) ? { end_time: draft.end } : {}),
+      ...draft.coordinates,
       ...(filled(draft.city) ? { city: draft.city } : {}),
       ...(filled(draft.postcode) ? { postcode: draft.postcode } : {}),
       ...(draft.venueType === 'venue' && filled(draft.venueName) ? { location: draft.venueName } : {}),
@@ -144,9 +174,11 @@ export default function RequestWizardScreen() {
         ? { description: [draft.comments, draft.access, draft.allergies && `Allergies: ${draft.allergies}`, draft.forbidden && `Avoid: ${draft.forbidden}`].filter(Boolean).join('\n') }
         : {}),
       details: {
+        ...(filled(draft.address) ? { address: draft.address.trim() } : {}),
         ...(filled(draft.venueType) ? { venue_type: draft.venueType } : {}),
         ...(filled(draft.occasion) ? { occasion: draft.occasion } : {}),
-        ...(draft.cuisine === 'surinamese' && filled(draft.cuisineStyle) ? { cuisine_style: draft.cuisineStyle } : {}),
+        ...(filled(draft.cuisineRegion) ? { cuisine_region: draft.cuisineRegion } : {}),
+        ...(filled(cuisineStyle) ? { cuisine_style: cuisineStyle } : {}),
         counts: draft.counts,
         ...(filled(draft.format) ? { serving_format: draft.format } : {}),
         ...(filled(draft.staff) ? { staff: draft.staff } : {}),
@@ -168,15 +200,19 @@ export default function RequestWizardScreen() {
     };
   };
 
-  const failureMessage = (failure: unknown, fallback: string) =>
-    failure && typeof failure === 'object' && 'message' in failure && typeof (failure as { message: unknown }).message === 'string'
-      ? (failure as { message: string }).message
-      : fallback;
+  const failureMessage = (_failure: unknown, fallback: string) => fallback;
 
   const next = async () => {
     setError('');
-    if (step === 0 && !filled(draft.postcode)) {
-      setError(t(b('Vul de postcode van het evenement in.', 'Enter the event postcode.')));
+    if (step === 0) {
+      const missingDate = !isValidRequestDate(draft.date);
+      const missingPostcode = !filled(draft.postcode);
+      setDateError(missingDate ? t(b('Vul de datum van het evenement in.', 'Select an event date.')) : '');
+      setPostcodeError(missingPostcode ? t(b('Vul de postcode van het evenement in.', 'Enter the event postcode.')) : '');
+      if (missingDate || missingPostcode) return;
+    }
+    if (step === 1 && (!filled(draft.cuisineRegion) || !filled(draft.cuisine))) {
+      setError(t(b('Kies eerst een keukenregio en daarna een keuken.', 'Choose a cuisine region, then a cuisine.')));
       return;
     }
     if (!API_ENABLED || !session.signedIn || session.mode !== 'customer') {
@@ -257,11 +293,13 @@ export default function RequestWizardScreen() {
   return (
     <Screen
       scrollRef={scrollRef}
+      keyboardScrollExtra={step === 0 && addressFocused ? 280 : 0}
+      liftFooter={false}
       loading={editing && detailsQuery.isLoading}
       header={<Header title={editing ? t(b('Aanvraag bijwerken', 'Update request')) : t(b('Aanvraag', 'Request'))} subtitle={editing ? t(b('Controleer elke stap en sla je wijzigingen op.', 'Check each step, then save your changes.')) : provider?.name || params.providerName || t(b('Matching met passende aanbieders', 'Matching with suitable providers'))} back />}
       footer={
         <View style={styles.footerRow}>
-          <Button label={t(b('Vorige', 'Back'))} variant="secondary" onPress={back} style={styles.footerBtn} />
+          <Button label={t(b('Vorige', 'Back'))} variant="secondary" onPress={back} style={market.backAction} />
           {step < steps.length - 1 ? <Button label={t(b('Volgende', 'Next'))} loading={!editing && saveState.isLoading} onPress={() => void next()} style={styles.footerBtn} /> : <Button label={editing ? t(b('Aanvraag bijwerken', 'Update request')) : t(b('Aanvraag versturen', 'Submit request'))} loading={editing ? updateState.isLoading : submitState.isLoading} onPress={() => void onSubmit()} style={styles.footerBtn} />}
         </View>
       }>
@@ -281,11 +319,27 @@ export default function RequestWizardScreen() {
           <DateField
             label={t(b('Evenementdatum', 'Event date'))}
             value={draft.date}
-            onChange={(value) => patchDraft({ date: value })}
+            onChange={(value) => { setDateError(''); patchDraft({ date: value }); }}
             placeholder={t(b('Nog geen datum', 'No date selected'))}
+            required
+            error={dateError}
           />
-          <Input label={t(b('Evenementstad', 'Event city'))} value={draft.city} onChangeText={(value) => patchDraft({ city: value })} autoCapitalize="words" />
-          <Input label={t(b('Postcode', 'Postcode'))} value={draft.postcode} onChangeText={(value) => patchDraft({ postcode: value })} placeholder={t(b('bijv. 1012 AB', 'e.g. 1012 AB'))} autoCapitalize="characters" required />
+          <View style={styles.addressField}>
+            <AddressAutocomplete
+              label={t(b('Adres', 'Address'))}
+              placeholder={t(b('Zoek een adres', 'Search for an address'))}
+              language={lang}
+              value={draft.address}
+              onFocusChange={setAddressFocused}
+              onChangeText={(address) => patchDraft({ address, coordinates: undefined })}
+              onSelect={({ street, houseNumber, city, postcode, coordinates }) => {
+                setPostcodeError('');
+                patchDraft({ address: [street, houseNumber].filter(Boolean).join(' '), city, postcode, coordinates });
+              }}
+            />
+          </View>
+          <Input label={t(b('Stad', 'City'))} value={draft.city} onChangeText={(value) => patchDraft({ city: value, coordinates: undefined })} autoCapitalize="words" />
+          <Input label={t(b('Postcode', 'Postcode'))} value={draft.postcode} onChangeText={(value) => { if (filled(value)) setPostcodeError(''); patchDraft({ postcode: value, coordinates: undefined }); }} placeholder={t(b('bijv. 1012 AB', 'e.g. 1012 AB'))} autoCapitalize="characters" required error={postcodeError} />
           <Choice label={t(b('Evenementlocatie', 'Event location'))} options={lists.venueTypes} value={draft.venueType} onChange={(value) => patchDraft({ venueType: value as RequestDraft['venueType'] })} />
           {draft.venueType === 'venue' ? <Input label={t(b('Naam venue', 'Venue name'))} value={draft.venueName} onChangeText={(value) => patchDraft({ venueName: value })} autoCapitalize="words" /> : null}
           <Choice label={t(b('Binnen / buiten', 'Indoor / outdoor'))} options={lists.settings} value={draft.setting} onChange={(value) => patchDraft({ setting: value as RequestDraft['setting'] })} />
@@ -297,8 +351,8 @@ export default function RequestWizardScreen() {
       {step === 1 ? (
         <>
           <Card>
-            <Choice label={t(b('Soort keuken', 'Cuisine'))} options={lists.cuisines} value={draft.cuisine} onChange={(value) => patchDraft({ cuisine: value })} />
-            {draft.cuisine === 'surinamese' ? <Choice label={t(b('Surinaamse keukenstijl', 'Surinamese cuisine style'))} options={lists.cuisineStyles} value={draft.cuisineStyle} onChange={(value) => patchDraft({ cuisineStyle: value })} /> : null}
+            <Choice label={t(b('Keukenregio', 'Cuisine region'))} options={lists.cuisineRegions} value={draft.cuisineRegion} onChange={(value) => patchDraft({ cuisineRegion: value, cuisine: '', cuisineStyle: '' })} />
+            {draft.cuisineRegion ? <Choice label={t(b('Soort keuken', 'Cuisine'))} options={requestCuisines} value={draft.cuisine} onChange={(value) => patchDraft({ cuisine: value, cuisineStyle: '' })} /> : null}
             <Choice
               label={t(b('Vegetarisch', 'Vegetarian'))}
               options={lists.vegetarians}
@@ -320,7 +374,6 @@ export default function RequestWizardScreen() {
               <Stepper key={field.key} label={optionText(field.label, lang)} value={draft.counts[field.key]} onChange={(value) => patchCount(field.key, value)} min={0} max={50} />
             ))}
           </Card>
-          <Notice tone="info" body={t(b('Elk gerecht telt één keer in één categorie. Specifieke gerechtnamen zijn optioneel in opmerkingen.', 'Each dish counts once in one category. Specific dish names are optional in comments.'))} />
         </>
       ) : null}
 
@@ -332,14 +385,14 @@ export default function RequestWizardScreen() {
           </Card>
           {draft.staff === 'yes' ? (
             <Card>
-              <Input label={t(b('Starttijd catering', 'Catering start time'))} value={draft.start} onChangeText={(value) => patchDraft({ start: value })} placeholder="19:00" autoCapitalize="none" />
-              <Input label={t(b('Eindtijd catering', 'Catering end time'))} value={draft.end} onChangeText={(value) => patchDraft({ end: value })} placeholder="23:00" autoCapitalize="none" />
+              <TimeField label={t(b('Starttijd catering', 'Catering start time'))} value={draft.start} onChange={(value) => patchDraft({ start: value })} placeholder="19:00" />
+              <TimeField label={t(b('Eindtijd catering', 'Catering end time'))} value={draft.end} onChange={(value) => patchDraft({ end: value })} placeholder="23:00" />
               <Input label={t(b('Einddatum catering', 'Catering end date'))} value={draft.endDate} onChangeText={(value) => patchDraft({ endDate: value })} autoCapitalize="none" hint={t(b('Kies een volgende einddatum bij na middernacht.', 'Choose the next day for overnight events.'))} />
             </Card>
           ) : (
             <Card>
               <Choice label={t(b('Bezorgen / ophalen', 'Delivery / pickup'))} options={lists.fulfilments} value={draft.fulfilment} onChange={(value) => patchDraft({ fulfilment: value as RequestDraft['fulfilment'] })} />
-              <Input label={t(b('Bezorg- / ophaaltijd', 'Delivery / pickup time'))} value={draft.handoverTime} onChangeText={(value) => patchDraft({ handoverTime: value })} autoCapitalize="none" />
+              <TimeField label={t(b('Bezorg- / ophaaltijd', 'Delivery / pickup time'))} value={draft.handoverTime} onChange={(value) => patchDraft({ handoverTime: value })} />
             </Card>
           )}
           <Card>
@@ -368,18 +421,18 @@ export default function RequestWizardScreen() {
           <Card>
             <Choice label={t(b('Drank gewenst', 'Drinks requested'))} options={lists.yesNo} value={draft.drinks} onChange={(value) => patchDraft({ drinks: value as RequestDraft['drinks'] })} />
             {draft.drinks === 'yes' ? <Choice label={t(b('Soort drank', 'Drink type'))} options={lists.drinkTypes} value={draft.drinkType} onChange={(value) => patchDraft({ drinkType: value as RequestDraft['drinkType'] })} /> : null}
-            {draft.drinks === 'yes' ? <Input label={t(b('Drankhoeveelheid / pakketwens', 'Drink quantity / package'))} value={draft.drinkQuantity} onChangeText={(value) => patchDraft({ drinkQuantity: value })} /> : null}
+            {editing && draft.drinks === 'yes' ? <Input label={t(b('Drankhoeveelheid / pakketwens', 'Drink quantity / package'))} value={draft.drinkQuantity} onChangeText={(value) => patchDraft({ drinkQuantity: value })} /> : null}
           </Card>
           <Card>
             <Choice label={t(b('Halal vereist', 'Halal required'))} options={lists.yesNo} value={draft.halal} onChange={(value) => patchDraft({ halal: value as RequestDraft['halal'] })} />
             <Choice label={t(b('Veganistische opties vereist', 'Vegan options required'))} options={lists.yesNo} value={draft.vegan} onChange={(value) => patchDraft({ vegan: value as RequestDraft['vegan'] })} />
             <Input label={t(b('Allergieën en kruisbesmettingseisen', 'Allergies and cross-contact requirements'))} value={draft.allergies} onChangeText={(value) => patchDraft({ allergies: value })} multiline />
             <Input label={t(b('Verboden ingrediënten / eiwitten', 'Forbidden ingredients / proteins'))} value={draft.forbidden} onChangeText={(value) => patchDraft({ forbidden: value })} multiline />
-            <Input label={t(b('Overige dieetwensen', 'Other dietary needs'))} value={draft.dietNotes} onChangeText={(value) => patchDraft({ dietNotes: value })} multiline />
+            {editing ? <Input label={t(b('Overige dieetwensen', 'Other dietary needs'))} value={draft.dietNotes} onChangeText={(value) => patchDraft({ dietNotes: value })} multiline /> : null}
           </Card>
           <Card>
             <Input label={t(b('Budget totaal (€ incl. btw), 0 = onbekend', 'Total budget (€ incl. VAT), 0 = unknown'))} value={draft.budget ? String(draft.budget) : ''} onChangeText={(value) => patchDraft({ budget: Number(value.replace(/[^0-9.]/g, '')) || 0 })} keyboardType="numeric" />
-            <Input label={t(b('Opmerkingen / persoonlijke wensen', 'Comments / personal wishes'))} value={draft.comments} onChangeText={(value) => patchDraft({ comments: value })} multiline hint={t(b('Hier mag je specifieke gerechten noemen.', 'You may name specific dishes here.'))} />
+            <Input label={t(b('Opmerkingen / persoonlijke wensen', 'Comments / personal wishes'))} value={draft.comments} onChangeText={(value) => patchDraft({ comments: value })} multiline hint={t(b('Vermeld hier gerechten, drankhoeveelheden of andere dieetwensen.', 'Include specific dishes, drink quantities or other dietary needs.'))} />
           </Card>
         </>
       ) : null}
@@ -444,6 +497,8 @@ function draftPatchFromRequest(record: ApiRecord): Partial<RequestDraft> {
     occasion,
     guests: Number(record.guest_count) || 0,
     date: recordText(record, 'event_date'),
+    coordinates: addressCoordinates(record.lat, record.lng) ?? addressCoordinates(details.lat, details.lng),
+    address: recordText(details, 'address') || recordText(record, 'address'),
     city: recordText(record, 'city'),
     postcode: recordText(record, 'postcode'),
     venueName: recordText(record, 'location'),
@@ -453,7 +508,8 @@ function draftPatchFromRequest(record: ApiRecord): Partial<RequestDraft> {
     allergies,
     forbidden,
     cuisine: cuisines[0] ?? '',
-    cuisineStyle: recordText(details, 'cuisine_style') || cuisines[1] || '',
+    cuisineRegion: recordText(details, 'cuisine_region'),
+    cuisineStyle: recordText(details, 'cuisine_style') || cuisines[0]?.replace(/^surinamese_/, '') || cuisines[1] || '',
     vegetarian: vegetarianRaw === 'full' || vegetarianRaw === 'mixed' || vegetarianRaw === 'no' ? vegetarianRaw : 'no',
     format: format === 'plated' || format === 'bites' ? format : 'buffet',
     counts,
@@ -484,7 +540,7 @@ function draftPatchFromRequest(record: ApiRecord): Partial<RequestDraft> {
 function PressableRow({ checked, onPress, label }: { checked: boolean; onPress: () => void; label: string }) {
   const type = useType();
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={onPress} style={styles.consentRow}>
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={onPress} style={[styles.consentRow, { backgroundColor: checked ? palette.accentSoft : palette.well }]}>
       <View style={[styles.checkbox, checked && styles.checkboxOn]}>{checked ? <Text style={[styles.checkmark, { fontSize: type.body, lineHeight: leading(type.body, 3) }]}>✓</Text> : null}</View>
       <Text style={[styles.consentText, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>{label}</Text>
     </Pressable>
@@ -492,10 +548,11 @@ function PressableRow({ checked, onPress, label }: { checked: boolean; onPress: 
 }
 
 const styles = StyleSheet.create({
+  addressField: { zIndex: 10, elevation: 10 },
   footerRow: { flexDirection: 'row', gap: 10 },
   footerBtn: { flex: 1 },
   countsCard: { paddingVertical: 10 },
-  consentRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  consentRow: { padding: 12, borderRadius: 16, flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   checkbox: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: palette.line, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surface },
   checkboxOn: { backgroundColor: palette.accent, borderColor: palette.accent },
   checkmark: { color: '#fff', fontWeight: '800' },

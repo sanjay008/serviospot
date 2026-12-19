@@ -16,7 +16,7 @@ export function Notice({ tone = 'info', title, body }: { tone?: keyof typeof ton
   const ui = useUiText();
   const type = useType();
   return (
-    <View style={[styles.box, { backgroundColor: color.bg, borderColor: color.border }]}>
+    <View style={[styles.box, { backgroundColor: color.bg, borderColor: color.border, borderStartWidth: 4, borderStartColor: color.fg }]}>
       {title ? (
         <Text style={[styles.title, { color: color.fg, fontSize: type.secondary, lineHeight: leading(type.secondary, 4) }]}>
           {title}

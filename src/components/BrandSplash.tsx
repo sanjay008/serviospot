@@ -5,6 +5,7 @@ import { useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { palette } from '@/constants/theme';
 import { useType } from '@/hooks/use-type';
 
 const SPLASH_MS = 600;
@@ -26,7 +27,6 @@ export function BrandSplash({ onReady, onFinish }: { onReady: () => void; onFini
     <View style={styles.screen} onLayout={ready}>
       <StatusBar style="light" />
       <Image source={require('../../assets/images/welcome-scene.png')} contentFit="cover" style={StyleSheet.absoluteFill} />
-      <View style={styles.tint} />
       <View style={styles.center}>
         <Image source={require('../../assets/images/app-logo.png')} contentFit="contain" style={styles.logo} />
         <Text style={[styles.brand, { fontSize: type.pageTitle, lineHeight: type.pageTitle + 6 }]}>ServioSpot</Text>
@@ -39,10 +39,9 @@ export function BrandSplash({ onReady, onFinish }: { onReady: () => void; onFini
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#7C5BFF', justifyContent: 'flex-end' },
-  tint: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(124, 91, 255, 0.68)' },
-  center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
-  logo: { width: 168, height: 168 },
+  screen: { flex: 1, backgroundColor: palette.ink, justifyContent: 'flex-end' },
+  center: { flex: 1, paddingTop: 32, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
+  logo: { width: 124, maxHeight: '55%', height: 124, borderRadius: 36, marginBottom: 16 },
   brand: { marginTop: 4, color: '#FFFFFF', fontWeight: '700', textAlign: 'center' },
-  tagline: { color: '#FFFFFF', fontWeight: '600', textAlign: 'center' },
+  tagline: { paddingHorizontal: 24, color: '#FFFFFF', fontWeight: '600', textAlign: 'center' },
 });

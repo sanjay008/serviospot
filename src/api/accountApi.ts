@@ -20,7 +20,7 @@ export const accountApi = api.injectEndpoints({
       query: () => ({ path: 'serviospot/verifyEmail' }),
       invalidatesTags: ['Me'],
     }),
-    savePushToken: build.mutation<ApiRecord, { expo_token: string }>({
+    savePushToken: build.mutation<ApiRecord, { expo_token: string; platform: 'android' | 'ios' }>({
       query: (body) => ({ path: 'serviospot/savePushToken', body }),
     }),
     getNotifications: build.query<ApiList, void>({

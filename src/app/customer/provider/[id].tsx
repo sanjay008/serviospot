@@ -23,7 +23,7 @@ import { EmptyState } from '@/flow2/components/EmptyState';
 import { Header } from '@/flow2/components/Header';
 import { Icon } from '@/flow2/components/Icon';
 import { Screen } from '@/flow2/components/Screen';
-import { palette, shadowSoft } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { currentAppOptions, useAppOptions } from '@/flow2/data/appOptions';
 import { dateLong, money } from '@/flow2/data/format';
 import { optionText } from '@/flow2/data/options';
@@ -171,7 +171,7 @@ export default function ProviderDetailScreen() {
 
           <View style={[styles.sheet, { marginHorizontal: gutter, marginTop: showLogo ? -46 : -28, paddingTop: showLogo ? (isCompact ? 58 : 66) : 18 }]}>
             {showLogo ? <LogoMark uri={logo} compact={isCompact} onError={() => setFailedLogoId(id)} /> : null}
-            {name ? <Text style={[styles.providerName, { fontSize: type.sectionTitle }]}>{name}</Text> : null}
+            {name ? <Text style={[styles.providerName, { fontSize: type.pageTitle }]}>{name}</Text> : null}
             <View style={styles.identityRow}>
               {city ? (
                 <View style={styles.metaLine}>
@@ -621,7 +621,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.94)',
-    ...shadowSoft,
   },
   logoWrap: {
     position: 'absolute',
@@ -631,19 +630,17 @@ const styles = StyleSheet.create({
     backgroundColor: palette.white,
     borderWidth: 3,
     borderColor: palette.white,
-    ...shadowSoft,
   },
   sheet: {
-    gap: 8,
+    gap: 12,
     paddingHorizontal: 16,
     paddingBottom: 16,
     borderRadius: 20,
     backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.line,
-    ...shadowSoft,
   },
-  providerName: { color: palette.ink, fontWeight: '700' },
+  providerName: { letterSpacing: -0.7, color: palette.ink, fontWeight: '700' },
   identityRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   metaLine: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   metaText: { color: palette.inkSecondary, fontWeight: '600' },
@@ -661,9 +658,9 @@ const styles = StyleSheet.create({
   factLabel: { flex: 0.9, color: palette.muted, fontWeight: '600' },
   factValue: { flex: 1.1, color: palette.ink, fontWeight: '600', textAlign: 'right' },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionTitle: { color: palette.ink, fontWeight: '700' },
+  sectionTitle: { flex: 1, marginEnd: 8, color: palette.ink, fontWeight: '700' },
   sectionCount: { minWidth: 28, textAlign: 'center', paddingHorizontal: 8, paddingVertical: 4, overflow: 'hidden', borderRadius: 999, backgroundColor: palette.accentSoft, color: palette.accentDark, fontWeight: '800' },
-  offeringCard: { overflow: 'hidden', borderRadius: 20, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface, ...shadowSoft },
+  offeringCard: { overflow: 'hidden', borderRadius: radius.xl, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface },
   offeringCardWide: { flexDirection: 'row' },
   offeringImage: { width: '100%', height: 176, backgroundColor: palette.well },
   offeringImageWide: { width: 230, height: '100%', minHeight: 180, backgroundColor: palette.well },

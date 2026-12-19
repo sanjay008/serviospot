@@ -60,6 +60,6 @@ export function RoleSwitch() {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 7, padding: 12, borderRadius: 16, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
+  card: { gap: 8 },
   title: { color: palette.muted, fontWeight: '700', letterSpacing: 0.7, paddingHorizontal: 2 },
 });

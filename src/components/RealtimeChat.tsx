@@ -98,7 +98,7 @@ export function RealtimeChat({ conversationId, role, recipient }: Props) {
     return (
       <View style={[styles.messageRow, mine ? styles.mineRow : styles.theirsRow]}>
         <View style={[styles.bubble, mine ? styles.mineBubble : styles.theirsBubble]}>
-          {item.text ? <Text style={[styles.messageText, { fontSize: type.body, lineHeight: leading(type.body, 6) }]}>{item.text}</Text> : null}
+          {item.text ? <Text style={[styles.messageText, mine && { color: palette.white }, { fontSize: type.body, lineHeight: leading(type.body, 6) }]}>{item.text}</Text> : null}
           <Text style={[styles.time, { fontSize: type.micro }, mine ? styles.mineTime : styles.theirsTime]}>
             {date.toLocaleTimeString(currentLocale(), { hour: 'numeric', minute: '2-digit' })}
           </Text>
@@ -171,16 +171,16 @@ const styles = StyleSheet.create({
   messageRow: { width: '100%', marginVertical: 4 },
   mineRow: { alignItems: 'flex-end' },
   theirsRow: { alignItems: 'flex-start' },
-  bubble: { maxWidth: '84%', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8 },
-  mineBubble: { backgroundColor: palette.accentSoft, borderBottomRightRadius: 5 },
+  bubble: { maxWidth: '84%', borderRadius: 20, paddingHorizontal: 15, paddingVertical: 11 },
+  mineBubble: { backgroundColor: palette.accentDark, borderBottomRightRadius: 5 },
   theirsBubble: { backgroundColor: '#FFFFFF', borderBottomLeftRadius: 5 },
   messageText: { color: palette.ink },
   time: { alignSelf: 'flex-end', marginTop: 3 },
-  mineTime: { color: palette.accentDark },
+  mineTime: { color: palette.mint },
   theirsTime: { color: palette.muted },
   blocked: { color: palette.muted, backgroundColor: '#FFFFFF', paddingHorizontal: 14, paddingTop: 8 },
   error: { color: palette.danger, backgroundColor: '#FFFFFF', paddingHorizontal: 14, paddingTop: 6 },
-  toolbar: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, borderTopColor: palette.line, borderTopWidth: 1, backgroundColor: '#FFFFFF', paddingHorizontal: 10, paddingVertical: 8 },
+  toolbar: { borderTopLeftRadius: 22, borderTopRightRadius: 22, flexDirection: 'row', alignItems: 'flex-end', gap: 8, borderTopColor: palette.line, borderTopWidth: 1, backgroundColor: '#FFFFFF', paddingHorizontal: 10, paddingVertical: 8 },
   photoButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accentSoft },
   composer: { flex: 1, minHeight: 42, maxHeight: 110, borderRadius: 22, backgroundColor: palette.well, paddingHorizontal: 15, paddingTop: 10, paddingBottom: 8, color: palette.ink },
   sendButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center' },

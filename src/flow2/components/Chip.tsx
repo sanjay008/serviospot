@@ -14,7 +14,7 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
       style={({ pressed }) => [styles.chip, selected && styles.on, pressed && !selected && styles.pressed]}>
-      <Text style={[styles.text, selected && styles.onText, { fontSize: type.secondary }]}>{label}</Text>
+      <Text style={[styles.text, selected && styles.onText, { fontSize: type.secondary }]}>{selected ? '✓  ' : ''}{label}</Text>
     </Pressable>
   );
 }
@@ -62,19 +62,19 @@ export function ChipSingle<T extends string>({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
-    minHeight: 40,
+    minHeight: 44,
     maxWidth: '100%',
     borderRadius: radius.full,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: palette.well,
+    backgroundColor: palette.surface,
     borderWidth: 1.5,
     borderColor: palette.line,
   },
   on: {
-    backgroundColor: palette.accent,
+    backgroundColor: palette.accentSoft,
     borderColor: palette.accent,
   },
   pressed: {
@@ -82,5 +82,5 @@ const styles = StyleSheet.create({
     borderColor: palette.accentMid,
   },
   text: { color: palette.inkSecondary, fontWeight: '600', textAlign: 'center' },
-  onText: { color: palette.white },
+  onText: { fontWeight: '700', color: palette.accentDark },
 });

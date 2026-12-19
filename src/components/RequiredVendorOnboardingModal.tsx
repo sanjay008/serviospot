@@ -1,3 +1,4 @@
+import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { router, useSegments } from 'expo-router';
 import { useState } from 'react';
@@ -36,7 +37,7 @@ export function RequiredVendorOnboardingModal() {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => {}}>
       <View style={[styles.overlay, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
-        <View style={styles.card}>
+        <View style={[styles.card, market.dialog]}>
           <Pressable accessibilityRole="button" accessibilityLabel={ui('Close and switch to customer')} accessibilityState={{ disabled: !!pendingRole }} disabled={!!pendingRole} onPress={() => void returnToCustomer()} style={styles.closeButton}>
             <Icon name="close" color={palette.inkSecondary} size={18} />
           </Pressable>

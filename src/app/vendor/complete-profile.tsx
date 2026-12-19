@@ -1,3 +1,5 @@
+import { subscriptionPlan } from '@/payments/planCards';
+import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
@@ -89,7 +91,7 @@ function ProfileDropdown({ title, summary, placeholder, children, error, contain
   return (
     <View ref={containerRef} collapsable={!containerRef} style={styles.dropdownField}>
       <Text style={[styles.dropdownLabel, { fontSize: type.label }]}>{title}</Text>
-      <View style={[styles.dropdown, expanded && styles.dropdownOpen, error && styles.invalid]}>
+      <View style={[styles.dropdown, market.field, expanded && styles.dropdownOpen, error && styles.invalid]}>
         <Pressable
           style={styles.dropdownHeader}
           accessibilityRole="button"
@@ -655,7 +657,7 @@ export default function CompleteProfileScreen() {
       ))}
       <Modal visible={!!paidPlan} transparent animationType="fade" onRequestClose={() => clearMollieSuccess()}>
         <View style={styles.popupBackdrop}>
-          <View style={styles.popupCard}>
+          <View style={[styles.popupCard, market.dialog]}>
             <View style={styles.checkWrap}><Icon name="check" color={palette.mintDark} size={34} /></View>
             <Text style={[styles.popupTitle, { fontSize: type.screenTitle }]}>{tx('Payment successful')}</Text>
             <Text style={[styles.popupPlan, { fontSize: type.sectionTitle }]}>{paidPlan}</Text>
@@ -665,19 +667,6 @@ export default function CompleteProfileScreen() {
       </Modal>
     </Screen>
   );
-}
-
-function subscriptionPlan(data: unknown) {
-  if (typeof data === 'string') return knownPlan(data);
-  const record = data && typeof data === 'object' && !Array.isArray(data) ? data as Record<string, unknown> : null;
-  const direct = knownPlan(textOf(record, 'code', 'plan'));
-  if (direct) return direct;
-  return knownPlan(textOf(recordOf(data, 'subscription'), 'code', 'plan'));
-}
-
-function knownPlan(value?: string) {
-  const code = value?.trim().toLowerCase();
-  return code === 'free' || code === 'gold' || code === 'platinum' ? code : '';
 }
 
 function ProfileStep({

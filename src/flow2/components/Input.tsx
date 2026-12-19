@@ -1,8 +1,9 @@
+import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 
-import { control, palette, radius, spacing } from '@/flow2/constants/theme';
+import { control, palette, spacing } from '@/flow2/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
 
 export function Input({
@@ -46,7 +47,7 @@ export function Input({
       {label || rightAction ? (
         <View style={styles.labelRow}>
           {label ? (
-            <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>
+            <Text numberOfLines={1} style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>
               {label}
               {required ? <Text style={styles.required}> *</Text> : null}
               {optionalLabel ? <Text style={styles.optional}> · {optionalLabel}</Text> : null}
@@ -104,15 +105,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     minHeight: 18,
   },
-  label: { fontWeight: '600', color: palette.inkSecondary },
+  label: { fontWeight: '700', color: palette.ink },
   required: { color: palette.danger, fontWeight: '800' },
   optional: { color: palette.muted, fontWeight: '500' },
   input: {
-    minHeight: control.height,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: palette.line,
-    backgroundColor: palette.surface,
+    ...market.field,
     paddingHorizontal: spacing.lg,
     color: palette.ink,
     includeFontPadding: false,

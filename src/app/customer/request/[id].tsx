@@ -1,3 +1,4 @@
+import { market } from '@/components/MarketDesign';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -12,10 +13,10 @@ import {
   useGetRequestDetailsQuery,
   useUpdateRequestMutation,
 } from '@/api';
-import { recordOf, rowsOf } from '@/api/mappers';
+import { euro } from '@/data/format';
+import { proposalDepositCents, recordOf, rowsOf } from '@/api/mappers';
 import type { ApiRecord } from '@/api/types';
 import { RequestBrief, readableStatus, requestGuestLabel, requestReference, requestStatus } from '@/components/RequestBrief';
-import { INDICATIVE } from '@/constants/copy';
 import { Badge } from '@/flow2/components/Badge';
 import { Button } from '@/flow2/components/Button';
 import { EmptyState } from '@/flow2/components/EmptyState';
@@ -176,6 +177,7 @@ export default function RequestDetailScreen() {
             </Text>
             {proposals.map((proposal, index) => {
               const proposalId = String(proposal.proposal_id ?? proposal.id ?? '');
+              const deposit = proposalDepositCents(proposal);
               const name = proposalText(proposal, 'provider_name', 'business_name', 'name');
               return (
                 <Pressable
@@ -186,20 +188,15 @@ export default function RequestDetailScreen() {
                   style={styles.proposalRow}>
                   <View style={styles.proposalCopy}>
                     <Text style={[styles.proposalName, { fontSize: type.body }]}>{name || t(b('Voorstel', 'Proposal'))}</Text>
+                    {deposit != null ? (
+                      <Text style={[styles.note, { fontSize: type.caption }]}>{t(b('Terugbetaalbare borg', 'Refundable deposit'))} · {euro(deposit)}</Text>
+                    ) : null}
                   </View>
                   {proposalId ? <Icon name="chevron" color={palette.muted} size={16} /> : null}
                 </Pressable>
               );
             })}
           </Section>
-
-          <View style={styles.info}>
-            <Icon name="info" color={palette.info} size={16} />
-            <Text style={[styles.infoText, { fontSize: type.caption, lineHeight: leading(type.caption, 5) }]}>{t(b(
-              'De getoonde prijs is een indicatie op basis van de informatie die nu is opgegeven. Persoonlijke wensen, definitieve hoeveelheden, locatie, personeel, timing, materialen, belastingen, reiskosten en andere details kunnen de eindprijs beïnvloeden. De definitieve omvang en prijs worden rechtstreeks tussen klant en aanbieder afgesproken.',
-              INDICATIVE,
-            ))}</Text>
-          </View>
 
           {notice ? <Notice tone="success" body={notice} /> : null}
           {error ? <Notice tone="error" body={error} /> : null}
@@ -270,7 +267,7 @@ function SheetFrame({ visible, title, onClose, children }: { visible: boolean; t
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <KeyboardAvoidingView style={styles.sheetHost} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, spacing.lg), maxWidth: width >= 768 ? 560 : undefined, width: width >= 768 ? 560 : undefined }]}>
+      <View style={[styles.sheet, market.sheet, { paddingBottom: Math.max(insets.bottom, spacing.lg), maxWidth: width >= 768 ? 560 : width, width: '100%' }]}>
         <View style={styles.handle} />
         <Text style={[styles.sheetTitle, { fontSize: type.sectionTitle }]}>{title}</Text>
         <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={styles.sheetBody} showsVerticalScrollIndicator={false}>
@@ -304,7 +301,7 @@ function proposalText(record: ApiRecord, ...keys: string[]) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const type = useType();
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, market.panel]}>
       <Text style={[styles.section, { fontSize: type.secondary }]}>{title}</Text>
       {children}
     </View>
@@ -364,14 +361,6 @@ const styles = StyleSheet.create({
   },
   proposalCopy: { flex: 1, minWidth: 0 },
   proposalName: { color: palette.ink, fontWeight: '600' },
-  info: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: palette.infoSoft,
-  },
-  infoText: { flex: 1, color: palette.inkSecondary, fontWeight: '400' },
   action: {
     minHeight: 48,
     borderRadius: radius.md,

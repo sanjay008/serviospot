@@ -1,5 +1,16 @@
 export type AddressPrediction = { placeId: string; description: string; mainText?: string };
-export type PlaceAddress = { street: string; houseNumber: string; postcode: string; city: string };
+export type AddressCoordinates = { lat: number; lng: number };
+
+export function addressCoordinates(latitude: unknown, longitude: unknown): AddressCoordinates | undefined {
+  const numberOf = (value: unknown) =>
+    typeof value === 'number' || (typeof value === 'string' && value.trim()) ? Number(value) : NaN;
+  const lat = numberOf(latitude);
+  const lng = numberOf(longitude);
+  if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return undefined;
+  return { lat, lng };
+}
+
+export type PlaceAddress = { coordinates?: AddressCoordinates; street: string; houseNumber: string; postcode: string; city: string };
 
 const API_KEY = process.env.EXPO_PUBLIC_GOOGLE_PLACES_API_KEY?.trim();
 const API_ROOT = 'https://places.googleapis.com/v1';
@@ -69,13 +80,14 @@ export async function getPlaceAddress(placeId: string, language: string): Promis
   const response = await fetch(`${API_ROOT}/places/${encodeURIComponent(placeId)}?languageCode=${language}&regionCode=nl`, {
     headers: {
       'X-Goog-Api-Key': API_KEY,
-      'X-Goog-FieldMask': 'addressComponents,formattedAddress',
+      'X-Goog-FieldMask': 'addressComponents,formattedAddress,location',
     },
   });
   if (!response.ok) throw new Error(`Place details failed (${response.status})`);
   const payload = await response.json() as {
     addressComponents?: { longText?: string; shortText?: string; types?: string[] }[];
     formattedAddress?: string;
+    location?: { latitude?: number; longitude?: number };
   };
   const component = (type: string) => payload.addressComponents?.find((item) => item.types?.includes(type))?.longText ?? '';
   const formattedAddress = payload.formattedAddress ?? '';
@@ -97,6 +109,7 @@ export async function getPlaceAddress(placeId: string, language: string): Promis
     .replace(/[\d,]/g, ' ')
     .trim();
   return {
+    coordinates: addressCoordinates(payload.location?.latitude, payload.location?.longitude),
     street: street.trim(),
     houseNumber: houseNumber.trim(),
     postcode,

@@ -1,3 +1,4 @@
+import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import type { Ref } from 'react';
 import { useEffect, useRef, useState } from 'react';
@@ -138,13 +139,13 @@ export function Screen({
 
   return (
     <KeyboardAvoidingView
-      style={[styles.flex, { backgroundColor: canvas ?? palette.surface }]}
+      style={[styles.flex, { backgroundColor: canvas ?? palette.bg }]}
       behavior={liftFooter ? (Platform.OS === 'ios' ? 'padding' : 'height') : undefined}>
-      <View style={[styles.flex, { backgroundColor: canvas ?? palette.surface, paddingTop: insets.top }]}>
+      <View style={[styles.flex, { backgroundColor: canvas ?? palette.bg, paddingTop: insets.top }]}>
         {header ? <View style={frame}>{header}</View> : null}
         {body}
         {showFooter ? (
-          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+          <View style={[market.dock, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
             <View style={[frame, { paddingHorizontal: gutter }]}>{footer}</View>
           </View>
         ) : null}

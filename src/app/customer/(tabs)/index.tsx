@@ -1,3 +1,4 @@
+import { market, PlaceSetting } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -16,7 +17,8 @@ import { Icon } from '@/flow2/components/Icon';
 import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
 import { palette, spacing } from '@/flow2/constants/theme';
-import { b } from '@/flow2/data/options';
+import { useAppOptions } from '@/flow2/data/appOptions';
+import { b, optionText } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
 import { useType } from '@/hooks/use-type';
 import { useApp as useSession } from '@/state/store';
@@ -35,11 +37,14 @@ export default function CustomerHomeScreen() {
   const filters = { ...(query.trim() ? { q: query.trim() } : {}), ...(cuisine !== 'all' ? { category: cuisine } : {}) };
   const searchQuery = useSearchProvidersQuery(filters, { skip: !API_ENABLED || Object.keys(filters).length === 0 });
   const providersQuery = useGetProvidersQuery(undefined, { skip: !API_ENABLED || Object.keys(filters).length > 0 });
-  const providerRows = rowsOf(Object.keys(filters).length ? searchQuery.data : providersQuery.data);
+  const resultsQuery = hasActiveFilters ? searchQuery : providersQuery;
+  const { cuisineRegions } = useAppOptions();
+  const labels = useMemo(() => new Map(cuisineRegions.flatMap((region) =>
+    region.cuisines.map((item) => [item.value, optionText(item.label, lang)] as const)
+  )), [cuisineRegions, lang]);
   const isLoading = (Object.keys(filters).length ? searchQuery : providersQuery).isLoading;
   const isFetching = (Object.keys(filters).length ? searchQuery : providersQuery).isFetching;
   const categoryRows = rowsOf(categoriesQuery.data);
-  const resultsQuery = Object.keys(filters).length ? searchQuery : providersQuery;
   const favoritesQuery = useGetFavoritesQuery(undefined, { skip: !signedIn });
   const [saveFavorite, saveState] = useSaveFavoriteMutation();
   const [deleteFavorite, deleteState] = useDeleteFavoriteMutation();
@@ -55,7 +60,7 @@ export default function CustomerHomeScreen() {
     setFiltersOpen(true);
   };
 
-  const filtered = useMemo(() => providerRows.map((row) => mapProvider(row, lang)).filter((provider) => provider.id), [lang, providerRows]);
+  const filtered = useMemo(() => rowsOf(resultsQuery.data).map((row) => mapProvider(row, lang, labels)).filter((provider) => provider.id), [lang, resultsQuery.data, labels]);
 
   const toggleFavorite = async (providerId: string) => {
     if (!signedIn) return;
@@ -76,7 +81,12 @@ export default function CustomerHomeScreen() {
 
   return (
     <Screen scroll={false} bottomInset={0} canvas={palette.bg} loading={isLoading} style={styles.screen}>
-      <View style={styles.searchRow}>
+      <View style={[market.hero, styles.discovery]}>
+        <View style={styles.brandRow}>
+          <PlaceSetting />
+          <Text style={[styles.wordmark, { fontSize: type.sectionTitle }]}>ServioSpot</Text>
+        </View>
+        <View style={styles.searchRow}>
         <View style={styles.searchBox}>
           <Icon name="search" color={palette.muted} size={19} />
           <TextInput
@@ -84,15 +94,17 @@ export default function CustomerHomeScreen() {
             onChangeText={setQuery}
             placeholder={t(b('Zoek cateraar, keuken of stad', 'Search caterer, cuisine or city'))}
             placeholderTextColor={palette.muted}
-            style={[styles.searchInput, { fontSize: type.secondary, lineHeight: type.secondary + 5 }]}
+            style={[styles.searchInput, { fontSize: type.label, lineHeight: type.label + 5 }]}
             returnKeyType="search"
             autoCorrect={false}
           />
           {query ? <Pressable accessibilityRole="button" accessibilityLabel={t(b('Wissen', 'Clear'))} onPress={() => setQuery('')}><Icon name="close" color={palette.muted} size={18} /></Pressable> : null}
         </View>
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: filtersOpen }} onPress={toggleFilters} style={[styles.filterButton, filtersOpen && styles.filterButtonActive]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t(b('Filter op keuken', 'Filter by cuisine'))} accessibilityState={{ expanded: filtersOpen }} onPress={toggleFilters} style={[styles.filterButton, filtersOpen && styles.filterButtonActive]}>
           <Icon name="filter" color={filtersOpen ? '#FFFFFF' : palette.accentDark} size={19} />
         </Pressable>
+      </View>
+
       </View>
 
       {filtersOpen ? (
@@ -122,7 +134,7 @@ export default function CustomerHomeScreen() {
           refreshControl={<RefreshControl refreshing={isFetching && !isLoading} onRefresh={() => { void resultsQuery.refetch(); void categoriesQuery.refetch(); if (signedIn) void favoritesQuery.refetch(); }} tintColor={palette.accent} colors={[palette.accent]} />}
           ListHeaderComponent={
             <View style={styles.resultsHeading}>
-              <Text style={[styles.resultsTitle, { fontSize: type.sectionTitle, lineHeight: type.sectionTitle + 5 }]}>{t(b('Beschikbare cateraars', 'Available caterers'))}</Text>
+              <Text style={[styles.resultsTitle, { fontSize: type.cardTitle, lineHeight: type.cardTitle + 4 }]}>{t(b('Beschikbare cateraars', 'Available caterers'))}</Text>
               <Text style={[styles.count, { fontSize: type.small }]}>{filtered.length}</Text>
             </View>
           }
@@ -159,7 +171,22 @@ function CuisineChip({ label, selected, onPress }: { label: string; selected: bo
   );
 }
 
-function mapProvider(row: ApiRecord, lang: Lang): CatererCardModel {
+function specialtiesOf(row: ApiRecord, lang: Lang, labels: Map<string, string>) {
+  for (const field of ['cuisines', 'cuisine_types', 'cuisine', 'categories', 'category_name']) {
+    const raw = row[field];
+    const items = Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(',') : [];
+    const names = items.map((item) => {
+      const value = typeof item === 'string' ? item : item && typeof item === 'object'
+        ? textOf(item, `label_${lang}`, 'label', 'name', 'title', 'code') : '';
+      const key = present(value);
+      if (!key || !/\p{L}/u.test(key) || /^[{[]/.test(key)) return '';
+      return labels.get(key) || key.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
+    }).filter(Boolean);
+    if (names.length) return [...new Set(names)].slice(0, 2).join(' · ');
+  }
+}
+
+function mapProvider(row: ApiRecord, lang: Lang, labels: Map<string, string>): CatererCardModel {
   const logo = media(textOf(row, 'logo'));
   const photo = media(textOf(row, 'photo'));
   const cents = centsOf(row, 'from_price_cents') ?? centsOf(row, 'starting_price_cents');
@@ -168,9 +195,11 @@ function mapProvider(row: ApiRecord, lang: Lang): CatererCardModel {
     id: String(row.provider_id ?? row.id ?? ''),
     name: providerName(row) || (lang === 'nl' ? 'Cateraar' : lang === 'ar' ? 'متعهد طعام' : 'Caterer'),
     city: present(textOf(row, 'city')),
+    specialties: specialtiesOf(row, lang, labels),
     image: logo || photo,
     imageKind: logo ? 'logo' : photo ? 'photo' : undefined,
     reviewCount: Number.isFinite(count) && count > 0 ? count : 0,
+    rating: positiveDecimal(row.average_rating ?? row.avg_rating ?? row.rating),
     verified: row.verified === true || row.verified === 1 || row.verified === '1' || row.verified === 'true',
     price: cents == null ? undefined : formatCents(cents, present(textOf(row, 'currency')), lang),
     guests: guestRange(row, lang),
@@ -237,15 +266,24 @@ function positive(value: unknown) {
   return Number.isFinite(count) && count > 0 ? count : undefined;
 }
 
+function positiveDecimal(value: unknown) {
+  if (value == null || value === '') return undefined;
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? number : undefined;
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1, paddingTop: spacing.sm, gap: spacing.sm },
   list: { flex: 1 },
   listContent: { paddingBottom: spacing.sm },
-  separator: { height: 8 },
+  separator: { height: 10 },
+  discovery: { padding: 12, gap: 8, borderRadius: 20 },
+  brandRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
+  wordmark: { flexShrink: 1, fontWeight: '800', color: palette.white, letterSpacing: -0.7 },
   searchRow: { flexDirection: 'row', gap: 10, paddingBottom: 2 },
   loadError: { gap: 12 },
   searchBox: {
-    height: 48,
+    minHeight: 48,
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -267,7 +305,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: palette.line,
   },
-  filterButtonActive: { backgroundColor: palette.accent, borderColor: palette.accent },
+  filterButtonActive: { backgroundColor: palette.accent, borderColor: palette.mint },
   filterPanel: {
     gap: 12,
     backgroundColor: palette.surface,

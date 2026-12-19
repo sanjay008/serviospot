@@ -1,19 +1,22 @@
+import { market } from '@/components/MarketDesign';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/flow2/components/Icon';
-import { palette, radius, spacing } from '@/flow2/constants/theme';
+import { palette } from '@/flow2/constants/theme';
 import { b } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
-import { leading, useType } from '@/hooks/use-type';
+import { useType } from '@/hooks/use-type';
 
 export type CatererCardModel = {
   id: string;
   name: string;
   city?: string;
+  specialties?: string;
   image?: string;
   imageKind?: 'logo' | 'photo';
+  rating?: number;
   reviewCount: number;
   verified: boolean;
   price?: string;
@@ -33,67 +36,67 @@ export function CatererCard({
 }) {
   const { t } = useApp();
   const type = useType();
-  const [imageFailed, setImageFailed] = useState(false);
-  const showImage = Boolean(caterer.image) && !imageFailed;
+  const [failedUri, setFailedUri] = useState<string>();
+  const photo = caterer.imageKind === 'photo';
+  const caption = { fontSize: type.caption, lineHeight: type.caption + 4 };
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
       <View style={styles.top}>
-        <View style={styles.image}>
-          {showImage ? (
-            <Image
-              source={{ uri: caterer.image }}
-              style={styles.imageFill}
-              contentFit={caterer.imageKind === 'photo' ? 'cover' : 'contain'}
-              transition={120}
-              onError={() => setImageFailed(true)}
-              accessibilityLabel={caterer.name}
-            />
+        <View style={styles.art}>
+          {caterer.image && failedUri !== caterer.image ? (
+            <Image source={{ uri: caterer.image }} contentFit={photo ? 'cover' : 'contain'}
+              style={photo ? StyleSheet.absoluteFill : styles.logo} transition={120}
+              onError={() => setFailedUri(caterer.image)} accessibilityLabel={caterer.name} />
           ) : (
-            <Icon name="chef" color={palette.accentDark} size={32} />
+            <Icon name="photo" size={28} color={palette.mutedSoft} />
           )}
         </View>
         <View style={styles.copy}>
-          <View style={styles.nameRow}>
-            <View style={styles.nameWrap}>
-              <Text style={[styles.name, { fontSize: type.cardTitle, lineHeight: leading(type.cardTitle, 3) }]} numberOfLines={2}>{caterer.name}</Text>
-              {caterer.verified ? <Icon name="verified" color={palette.mintDark} size={15} /> : null}
-            </View>
-            {onFavorite ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={caterer.favorite ? t(b('Favoriet verwijderen', 'Remove favorite')) : t(b('Favoriet opslaan', 'Save favorite'))}
-                disabled={caterer.favoriteBusy}
-                hitSlop={8}
-                onPress={onFavorite}
-                style={styles.heart}>
-                <Icon name="heart" color={caterer.favorite ? palette.danger : palette.muted} size={18} filled={caterer.favorite} />
-              </Pressable>
-            ) : null}
+          <View style={styles.heading}>
+            <Text style={[styles.name, { fontSize: type.body, lineHeight: type.body + 4 }]} numberOfLines={2}>{caterer.name}</Text>
+            {caterer.verified ? <Icon name="verified" color={palette.accent} size={15} /> : null}
           </View>
+          {caterer.specialties ? <Text style={[styles.specialties, caption]} numberOfLines={1}>{caterer.specialties}</Text> : null}
           {caterer.city ? (
             <View style={styles.meta}>
               <Icon name="pin" color={palette.muted} size={13} />
-              <Text style={[styles.metaText, { fontSize: type.caption, lineHeight: leading(type.caption, 3) }]} numberOfLines={1}>{caterer.city}</Text>
+              <Text style={[styles.detail, caption]} numberOfLines={1}>{caterer.city}</Text>
             </View>
           ) : null}
-          <Text style={[styles.metaText, { fontSize: type.caption, lineHeight: leading(type.caption, 3) }]} numberOfLines={1}>
-            {caterer.reviewCount > 0 ? t(b(`${caterer.reviewCount} beoordelingen`, `${caterer.reviewCount} reviews`)) : t(b('Nog geen reviews', 'No reviews yet'))}
-          </Text>
-          {caterer.guests ? (
-            <View style={styles.meta}>
-              <Icon name="people" color={palette.muted} size={13} />
-              <Text style={[styles.metaText, { fontSize: type.caption, lineHeight: leading(type.caption, 3) }]} numberOfLines={1}>{caterer.guests}</Text>
-            </View>
-          ) : null}
+          <View style={styles.facts}>
+            {caterer.rating || caterer.reviewCount ? (
+              <View style={styles.meta}>
+                <Icon name="star" color={palette.gold} size={13} filled />
+                <Text style={[styles.rating, caption]}>
+                  {caterer.rating ? caterer.rating.toFixed(1) : null}
+                  {caterer.reviewCount ? <Text style={styles.detail}>{caterer.rating ? ' ' : ''}({caterer.reviewCount})</Text> : null}
+                </Text>
+              </View>
+            ) : null}
+            {caterer.guests ? (
+              <View style={styles.meta}>
+                <Icon name="people" color={palette.muted} size={14} />
+                <Text style={[styles.detail, caption]}>{caterer.guests}</Text>
+              </View>
+            ) : null}
+          </View>
         </View>
+        {onFavorite ? (
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: caterer.favorite }}
+            accessibilityLabel={caterer.favorite ? t(b('Favoriet verwijderen', 'Remove favorite')) : t(b('Favoriet opslaan', 'Save favorite'))}
+            hitSlop={7} disabled={caterer.favoriteBusy} onPress={onFavorite} style={styles.heart}>
+            <Icon name="heart" color={caterer.favorite ? palette.danger : palette.muted} size={17} filled={caterer.favorite} />
+          </Pressable>
+        ) : null}
       </View>
       <View style={styles.footer}>
-        <View style={styles.priceBlock}>
-          <Text style={[styles.priceLabel, { fontSize: type.small, lineHeight: leading(type.small, 3) }]}>{t(b('Vanaf', 'Starting from'))}</Text>
-          <Text style={[styles.price, { fontSize: type.cardTitle, lineHeight: leading(type.cardTitle, 3) }]} numberOfLines={1}>{caterer.price ?? t(b('Prijs niet vermeld', 'Price not listed'))}</Text>
+        <View style={styles.priceBadge}>
+          <Text style={[styles.price, caption]}>
+            {caterer.price ? <><Text style={styles.from}>{t(b('Vanaf', 'Starting from'))} </Text>{caterer.price}</> : t(b('Op aanvraag', 'On request'))}
+          </Text>
         </View>
-        <View style={styles.view}>
-          <Text style={[styles.viewText, { fontSize: type.caption }]}>{t(b('Bekijk cateraar', 'View caterer'))}</Text>
+        <View style={styles.link}>
+          <Text style={[styles.linkText, caption]}>{t(b('Bekijk cateraar', 'View caterer'))}</Text>
           <Icon name="chevron" color={palette.accentDark} size={14} />
         </View>
       </View>
@@ -102,49 +105,24 @@ export function CatererCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    gap: 10,
-    padding: 12,
-    borderRadius: 20,
-    backgroundColor: palette.surface,
-    borderWidth: 1,
-    borderColor: palette.line,
-    shadowColor: '#241A44',
-    shadowOpacity: 0.045,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 1,
-  },
-  pressed: { borderColor: palette.accentMid },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  image: {
-    width: 78,
-    height: 78,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    backgroundColor: palette.bg,
-  },
-  imageFill: { width: '100%', height: '100%' },
-  copy: { flex: 1, minWidth: 0, gap: 5 },
-  nameRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs },
-  nameWrap: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  name: { flexShrink: 1, color: palette.ink, fontWeight: '600' },
-  heart: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  metaText: { flexShrink: 1, color: palette.muted, fontWeight: '400' },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    paddingTop: 8,
-    borderTopWidth: 0,
-  },
-  priceBlock: { flex: 1, minWidth: 0, gap: 1 },
-  priceLabel: { color: palette.muted, fontWeight: '500' },
-  price: { color: palette.ink, fontWeight: '700' },
-  view: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: palette.accentSoft, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 999 },
-  viewText: { color: palette.accentDark, fontWeight: '700' },
+  card: { ...market.panel, padding: 12, gap: 10, borderRadius: 18 },
+  pressed: { borderColor: palette.accentMid, backgroundColor: palette.surfaceRaised },
+  top: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  art: { width: '25%', maxWidth: 104, aspectRatio: 1, borderRadius: 13, overflow: 'hidden', backgroundColor: palette.well, alignItems: 'center', justifyContent: 'center' },
+  logo: { width: '100%', height: '100%', backgroundColor: palette.surfaceRaised },
+  copy: { flex: 1, minWidth: 0, alignSelf: 'center', gap: 3 },
+  heading: { flexDirection: 'row', gap: 4, alignItems: 'center' },
+  name: { flexShrink: 1, fontWeight: '700', color: palette.ink },
+  specialties: { color: palette.accentDark, fontWeight: '500' },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' },
+  facts: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 10, rowGap: 3 },
+  detail: { flexShrink: 1, color: palette.muted, fontWeight: '400' },
+  rating: { color: palette.ink, fontWeight: '700' },
+  heart: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surfaceRaised, borderRadius: 16 },
+  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, paddingTop: 9, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line },
+  priceBadge: { backgroundColor: palette.accentSoft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, maxWidth: '100%' },
+  price: { color: palette.accentDark, fontWeight: '800' },
+  from: { fontWeight: '500' },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 'auto' },
+  linkText: { color: palette.accentDark, fontWeight: '600', flexShrink: 1 },
 });

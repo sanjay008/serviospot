@@ -139,7 +139,8 @@ export const apiActions = {
   logout: () => call(authApi.endpoints.logout.initiate()),
   verifyEmail: () => call(accountApi.endpoints.verifyEmail.initiate()),
   verifyPhone: (phone: string) => call(accountApi.endpoints.verifyPhone.initiate({ phone })),
-  savePushToken: (token: string) => call(accountApi.endpoints.savePushToken.initiate({ expo_token: token })),
+  savePushToken: (expoToken: string, platform: 'android' | 'ios') =>
+    call(accountApi.endpoints.savePushToken.initiate({ expo_token: expoToken, platform })),
   markRead: (id: string) => call(accountApi.endpoints.markNotificationRead.initiate(id)),
   markAllRead: () => call(accountApi.endpoints.markAllNotificationsRead.initiate()),
   notifySettings: (prefs: NotifyPrefs) =>

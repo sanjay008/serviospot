@@ -1,9 +1,10 @@
+import { market } from '@/components/MarketDesign';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { API_ENABLED, useGetProposalQuery, useSetProposalResponseMutation } from '@/api';
-import { recordOf } from '@/api/mappers';
+import { proposalDepositCents, recordOf } from '@/api/mappers';
 import type { ApiRecord } from '@/api/types';
 import { readableStatus, requestDate, requestGuestLabel, requestStatus } from '@/components/RequestBrief';
 import { euro } from '@/data/format';
@@ -44,6 +45,7 @@ export default function ProposalDetailScreen() {
   const statusKey = String(proposal?.status ?? '').toLowerCase();
   const status = requestStatus(statusKey);
   const photo = text(proposal, 'photo', 'logo', 'image', 'avatar');
+  const deposit = proposalDepositCents(proposal);
   const total = moneyField(proposal, 'total_cents', 'price_cents', 'amount_cents');
   const proposalGuests = numberField(proposal, 'guest_count', 'guests');
   const requestGuests = numberField(request, 'guest_count', 'guests');
@@ -63,7 +65,10 @@ export default function ProposalDetailScreen() {
   const expires = text(proposal, 'expires_at', 'valid_until');
   const responseNote = text(proposal, 'response_note', 'customer_note');
   const respondedAt = text(proposal, 'responded_at', 'response_at');
-  const responded = statusKey === 'interested' || statusKey === 'rejected';
+  const interested = statusKey === 'interested' || text(proposal, 'customer_response', 'response') === 'interested';
+  const responded = interested || statusKey === 'rejected';
+  const shared = boolField(proposal, 'contact_released') || boolField(proposal, 'continued')
+    || ['continued', 'contact', 'contact_released', 'released'].includes(statusKey);
 
   const send = async (response: 'interested' | 'rejected') => {
     setError('');
@@ -92,13 +97,17 @@ export default function ProposalDetailScreen() {
       canvas={palette.bg}
       header={<Header title={t(b('Voorstel', 'Proposal'))} subtitle={providerName} back right={status ? <Badge label={t(status)} tone={status.tone} /> : statusKey ? <Badge label={readableStatus(statusKey)} /> : undefined} />}
       footer={
+        shared ? <Notice tone="accent" body={t(b('Contactgegevens gedeeld', 'Contact details shared'))} /> :
+        interested ? <Notice tone="success" body={t(b('Je interesse is naar de cateraar gestuurd.', 'Your interest was sent to the caterer.'))} /> :
+        proposal && !['rejected', 'withdrawn', 'expired', 'cancelled'].includes(statusKey) ? (
         <View style={styles.footer}>
-          {/* <Button label={t(b('Contact vragen', 'Request contact'))} onPress={() => router.push(`/customer/continue/${proposalId}` as never)} style={styles.action} /> */}
+          <Text style={[styles.meta, { fontSize: type.caption }]}>{t(b('Cateraars met Gold of Platinum die bij je aanvraag passen, kunnen je naam, e-mailadres en telefoonnummer zien.', 'Matching caterers with Gold or Platinum can see your name, email and phone number.'))}</Text>
           <Button label={t(b('Geïnteresseerd', 'Interested'))} variant="outline" loading={responseState.isLoading} onPress={() => void send('interested')} style={styles.action} />
-          <Pressable accessibilityRole="button" onPress={() => setConfirmReject(true)} style={styles.reject}>
+          <Pressable accessibilityRole="button" disabled={responseState.isLoading} onPress={() => setConfirmReject(true)} style={styles.reject}>
             <Text style={[styles.rejectText, { fontSize: type.secondary }]}>{t(b('Voorstel afwijzen', 'Reject proposal'))}</Text>
           </Pressable>
         </View>
+        ) : null
       }>
       {proposal ? (
         <>
@@ -112,12 +121,13 @@ export default function ProposalDetailScreen() {
             </View>
           </View>
 
-          <View style={styles.card}>
+          <View style={[styles.card, market.panel]}>
             <Text style={[styles.section, { fontSize: type.sectionTitle }]}>{t(b('Offerte', 'Quotation'))}</Text>
             {total != null ? <Text style={[styles.total, { fontSize: type.screenTitle }]}>{euro(total)}</Text> : null}
             <Text style={[styles.meta, { fontSize: type.caption }]}>{t(b('Geschatte totaalprijs', 'Estimated total price'))}</Text>
             {proposalGuests != null ? <PriceLine label={t(b('Gasten in voorstel', 'Guests covered'))} value={requestGuestLabel(proposalGuests, lang)} /> : null}
             {perGuest ? <PriceLine label={t(b('Prijs per gast', 'Price per guest'))} value={perGuest} /> : null}
+            {deposit != null ? <PriceLine label={t(b('Terugbetaalbare borg (apart)', 'Refundable deposit (separate)'))} value={euro(deposit)} /> : null}
             {expires ? <PriceLine label={t(b('Geldig tot', 'Valid until'))} value={requestDate(expires, lang)} /> : null}
             {statusKey === 'needs_reconfirm' ? <Notice tone="accent" body={t(b('Dit voorstel moet opnieuw worden bevestigd. De huidige prijs is nog geen definitieve prijs.', 'This proposal needs reconfirmation. The current price is not a final price.'))} /> : null}
             {requestGuests != null && proposalGuests != null && requestGuests !== proposalGuests ? (
@@ -129,7 +139,7 @@ export default function ProposalDetailScreen() {
           </View>
 
           {lines.length > 0 || total != null ? (
-            <View style={styles.card}>
+            <View style={[styles.card, market.panel]}>
               <Text style={[styles.section, { fontSize: type.sectionTitle }]}>{t(b('Prijsopbouw', 'Price breakdown'))}</Text>
               {lines.map((line) => <PriceLine key={line.label} label={line.label} value={line.value} />)}
               {total != null ? <View style={styles.totalRow}><Text style={[styles.totalLabel, { fontSize: type.body }]}>{t(b('Geschat totaal', 'Estimated total'))}</Text><Text style={[styles.totalLabel, { fontSize: type.body }]}>{euro(total)}</Text></View> : null}
@@ -143,7 +153,7 @@ export default function ProposalDetailScreen() {
           {assumptions ? <Copy title={t(b('Voorwaarden', 'Assumptions and conditions'))} body={assumptions} /> : null}
 
           {responded ? (
-            <View style={styles.card}>
+            <View style={[styles.card, market.panel]}>
               <Text style={[styles.section, { fontSize: type.sectionTitle }]}>{t(b('Jouw reactie', 'Your response'))}</Text>
               {status ? <Badge label={t(status)} tone={status.tone} /> : null}
               {respondedAt ? <Text style={[styles.meta, { fontSize: type.caption }]}>{requestDate(respondedAt, lang)}</Text> : null}
@@ -157,7 +167,7 @@ export default function ProposalDetailScreen() {
 
       <Modal visible={confirmReject} transparent animationType="fade" onRequestClose={() => setConfirmReject(false)}>
         <View style={styles.modal}>
-          <View style={styles.dialog}>
+          <View style={[styles.dialog, market.dialog]}>
             <Text style={[styles.section, { fontSize: type.sectionTitle }]}>{t(b('Voorstel afwijzen?', 'Reject this proposal?'))}</Text>
             <Text style={[styles.copy, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>{t(b('De cateraar ziet dat je dit voorstel afwijst.', 'The caterer will see that you rejected this proposal.'))}</Text>
             <Button label={t(b('Afwijzen', 'Reject proposal'))} variant="danger" loading={responseState.isLoading} onPress={() => void send('rejected')} />
@@ -172,7 +182,7 @@ export default function ProposalDetailScreen() {
 function Copy({ title, body }: { title: string; body: string }) {
   const type = useType();
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, market.panel]}>
       <Text style={[styles.section, { fontSize: type.sectionTitle }]}>{title}</Text>
       <Text style={[styles.copy, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>{body}</Text>
     </View>

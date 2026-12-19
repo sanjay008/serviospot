@@ -24,7 +24,7 @@ export function ListRow({
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && onPress ? styles.pressed : null]}>
       {icon ? (
-        <View style={styles.well}>
+        <View style={[styles.well, { borderRadius: 22 }]}>
           <Icon name={icon} color={palette.accent} size={18} />
         </View>
       ) : null}

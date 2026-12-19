@@ -1,10 +1,13 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { LockedContact } from '@/components/LockedContact';
+import { Image } from 'expo-image';
+import { apiMediaUri } from '@/api/media';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, StyleSheet, Text, View } from 'react-native';
 
 import { API_ENABLED, type ApiRecord, useGetLeadQuery, useSaveAvailabilityMutation } from '@/api';
-import { recordOf } from '@/api/mappers';
-import { RequestBrief, readableStatus, requestRecord, requestReference, requestStatus } from '@/components/RequestBrief';
+import { leadCustomerDetails, leadResponseAccess, recordOf } from '@/api/mappers';
+import { VendorRequestBrief, readableStatus, requestRecord, requestReference, requestStatus } from '@/components/RequestBrief';
 import { useApp as useSession } from '@/state/store';
 import { Badge } from '@/flow2/components/Badge';
 import { Button } from '@/flow2/components/Button';
@@ -13,6 +16,8 @@ import { ChipSingle } from '@/flow2/components/Chip';
 import { EmptyState } from '@/flow2/components/EmptyState';
 import { Field } from '@/flow2/components/Field';
 import { Header } from '@/flow2/components/Header';
+import { Icon } from '@/flow2/components/Icon';
+import { useType } from '@/hooks/use-type';
 import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
 import { SectionTitle } from '@/flow2/components/SectionTitle';
@@ -25,19 +30,44 @@ export default function VendorLeadDetailScreen() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const { t, lang } = useApp();
   const lists = useAppOptions();
+  const type = useType();
   const { session, restored } = useSession();
   const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
   const query = useGetLeadQuery(id, { skip: !enabled || !id });
+  const { refetch } = query;
+  useFocusEffect(useCallback(() => {
+    if (!enabled || !id) return;
+    const refresh = () => { void refetch(); };
+    refresh();
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'active') refresh();
+    });
+    return () => listener.remove();
+  }, [enabled, id, refetch]));
   const [saveAvailability, availabilityState] = useSaveAvailabilityMutation();
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
-  const lead = recordOf(query.data, 'lead') as ApiRecord | null;
+  const lead = recordOf(query.currentData, 'lead') as ApiRecord | null;
   const request = requestRecord(lead);
+  useEffect(() => {
+    if (!__DEV__ || !lead || query.isFetching) return;
+    const customer = leadCustomerDetails(lead);
+    console.log('[Vendor contact]', {
+      is_masked: lead.is_masked, upgrade_required: lead.upgrade_required,
+      can_respond: lead.can_respond, contact_released: lead.contact_released,
+      hasEmail: !!customer.email, hasPhone: !!customer.phone,
+      showUpgradeLock: leadResponseAccess(lead).preview,
+    });
+  }, [lead, query.isFetching]);
 
   if (!enabled) return <Screen header={<Header title={t(b('Aanvraagdetails', 'Request Details'))} back />} canvas={palette.bg}><EmptyState icon="inbox" title={t(b('API niet beschikbaar', 'Vendor API unavailable'))} body={t(b('Log in als aanbieder om deze aanvraag te laden.', 'Sign in as a vendor and enable the API to load this request.'))} /></Screen>;
   if (query.isLoading) return <Screen header={<Header title={t(b('Aanvraagdetails', 'Request Details'))} back />} canvas={palette.bg} loading />;
   if (query.isError || !lead || !request) return <Screen header={<Header title={t(b('Aanvraagdetails', 'Request Details'))} back />} canvas={palette.bg}><EmptyState icon="inbox" title={t(b('Aanvraag niet beschikbaar', 'Request unavailable'))} body={t(b('De server gaf deze aanvraag niet terug.', 'The server did not return this request.'))} action={t(b('Terug', 'Back'))} onAction={() => router.back()} /></Screen>;
 
+  const access = leadResponseAccess(lead);
+  const customer = leadCustomerDetails(lead);
+  const photo = apiMediaUri(customer.photo);
+  const missing = t(b('Niet opgegeven', 'Not provided'));
   const leadId = String(lead.lead_id ?? lead.id ?? id);
   const statusKey = String(request.status ?? '').toLowerCase();
   const requestBadge = requestStatus(statusKey);
@@ -67,29 +97,68 @@ export default function VendorLeadDetailScreen() {
           right={requestBadge ? <Badge label={t(requestBadge)} tone={requestBadge.tone} /> : statusKey ? <Badge label={readableStatus(statusKey)} /> : undefined}
         />
       }>
-      <RequestBrief request={request} />
-      <Notice tone="info" body={t(b('Contactgegevens blijven verborgen tot de klant contact deelt.', 'Customer contact details stay hidden until the customer consents to contact release.'))} />
-      <Card>
-        <SectionTitle title={t(b('Jouw beschikbaarheid', 'Your availability'))} subtitle={t(b('Kies een antwoord. Het wordt meteen opgeslagen.', 'Choose an answer and save it to the server.'))} />
-        <Field>
-          <ChipSingle
-            options={lists.leadAvailability.map((item) => item.value)}
-            value={saved || lists.leadAvailability[0]?.value || 'available'}
-            onChange={(value) => { void save(value); }}
-            labelOf={(value) => labelOf(lists.leadAvailability, value, lang)}
-          />
-        </Field>
-        {availabilityState.isLoading ? <Text style={styles.saving}>{t(b('Opslaan…', 'Saving…'))}</Text> : null}
-        {error ? <Notice tone="error" body={error} /> : null}
-      </Card>
-      <View style={styles.actions}>
-        <Button label={t(b('Voorstel maken', 'Compose proposal'))} onPress={() => router.push(`/vendor/proposal/${leadId}` as never)} />
-      </View>
+      {access.preview ? (
+        <LockedContact onUpgrade={() => router.push('/vendor/plans' as never)} />
+      ) : (
+        <Card style={styles.customer}>
+          <View style={styles.identity}>
+            <View style={styles.avatar}>
+              {photo ? <Image source={{ uri: photo }} style={styles.avatar} contentFit="cover" /> : <Icon name="person" size={22} color={palette.accentDark} />}
+            </View>
+            <View style={styles.copy}>
+              <Text style={[styles.caption, { fontSize: type.caption }]}>{t(b('Klantgegevens', 'Customer details'))}</Text>
+              <Text style={[styles.name, { fontSize: type.cardTitle }]}>{customer.name || t(b('Klant', 'Customer'))}</Text>
+            </View>
+          </View>
+          {!customer.phone && !customer.email ? (
+            <Notice tone="info" body={t(b('Geen contactgegevens ontvangen voor deze aanvraag.', 'No contact details were returned for this request.'))} />
+          ) : null}
+          {[
+            { label: t(b('Landcode', 'Country code')), value: customer.countryCode },
+            { label: t(b('Telefoon', 'Phone')), value: customer.phone },
+            { label: t(b('E-mail', 'Email')), value: customer.email },
+          ].map(({ label, value }) => (
+            <View key={label} style={styles.line}>
+              <Text style={[styles.caption, { fontSize: type.caption }]}>{label}</Text>
+              <Text selectable={!!value} style={[styles.value, { fontSize: type.secondary }]}>{value || missing}</Text>
+            </View>
+          ))}
+        </Card>
+      )}
+      <VendorRequestBrief request={request} preview={access.preview} />
+      {access.allowed ? (
+        <>
+          <Card>
+            <SectionTitle title={t(b('Jouw beschikbaarheid', 'Your availability'))} subtitle={t(b('Kies een antwoord. Het wordt meteen opgeslagen.', 'Choose an answer and save it to the server.'))} />
+            <Field>
+              <ChipSingle
+                options={lists.leadAvailability.map((item) => item.value)}
+                value={saved || lists.leadAvailability[0]?.value || 'available'}
+                onChange={(value) => { void save(value); }}
+                labelOf={(value) => labelOf(lists.leadAvailability, value, lang)}
+              />
+            </Field>
+            {availabilityState.isLoading ? <Text style={styles.saving}>{t(b('Opslaan…', 'Saving…'))}</Text> : null}
+            {error ? <Notice tone="error" body={error} /> : null}
+          </Card>
+          <View style={styles.actions}>
+            <Button label={t(b('Voorstel maken', 'Compose proposal'))} onPress={() => router.push(`/vendor/proposal/${leadId}` as never)} />
+          </View>
+        </>
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  customer: { gap: 10 },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  copy: { flex: 1, gap: 3 },
+  caption: { flexShrink: 1, color: palette.muted },
+  name: { color: palette.ink, fontWeight: '700' },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line },
+  value: { flex: 1, textAlign: 'right', color: palette.inkSecondary, fontWeight: '500' },
   actions: { gap: 10 },
   saving: { color: palette.muted },
 });

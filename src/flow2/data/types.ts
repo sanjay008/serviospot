@@ -1,3 +1,5 @@
+import type { AddressCoordinates } from './googlePlaces';
+
 export type Lang = 'nl' | 'en' | 'ar';
 export type Bilingual = { nl: string; en: string };
 
@@ -72,6 +74,8 @@ export interface RequestDraft {
   guests: number;
   date: string;
   city: string;
+  address: string;
+  coordinates?: AddressCoordinates;
   postcode: string;
   venueType: 'home' | 'venue';
   venueName: string;
@@ -80,6 +84,7 @@ export interface RequestDraft {
   access: string;
 
   cuisine: string;
+  cuisineRegion: string;
   cuisineStyle: string;
   vegetarian: Vegetarian;
   counts: DishCounts;
@@ -153,6 +158,7 @@ export interface OnboardingDraft {
   company: string;
   kvk: string;
   street: string;
+  coordinates?: AddressCoordinates;
   house: string;
   postal: string;
   city: string;
@@ -178,6 +184,7 @@ export interface OnboardingDraft {
   leadDays: number;
   description: string;
   fromPrice: string;
+  plan: Plan;
   trialConsent: boolean;
   terms: boolean;
   status: 'draft' | 'pending' | 'approved' | 'rejected';

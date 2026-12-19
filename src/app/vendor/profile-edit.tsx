@@ -3,8 +3,8 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
-import { API_ENABLED, useGetVendorProfileQuery, useUpdateVendorProfileMutation } from '@/api';
-import { recordOf, textOf } from '@/api/mappers';
+import { API_ENABLED, useGetVendorOnboardingQuery, useGetVendorProfileQuery, useUpdateVendorProfileMutation } from '@/api';
+import { recordOf, textOf, vendorNames } from '@/api/mappers';
 import { PhotoPicker } from '@/components/PhotoPicker';
 import { Button } from '@/flow2/components/Button';
 import { Card } from '@/flow2/components/Card';
@@ -26,8 +26,12 @@ export default function VendorProfileEditScreen() {
   const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
   const profileQuery = useGetVendorProfileQuery(undefined, { skip: !enabled });
   const [updateVendorProfile, updateState] = useUpdateVendorProfileMutation();
-  const [profileName, setProfileName] = useState(onboarding.profileName);
-  const [company, setCompany] = useState(onboarding.company);
+  const onboardingQuery = useGetVendorOnboardingQuery(undefined, { skip: !enabled });
+  const names = vendorNames(profileQuery.data, onboardingQuery.data);
+  const [editedProfileName, setProfileName] = useState<string>();
+  const [editedCompany, setCompany] = useState<string>();
+  const profileName = editedProfileName ?? (names.profileName || onboarding.profileName);
+  const company = editedCompany ?? (names.company || onboarding.company);
   const [city, setCity] = useState(onboarding.city);
   const [description, setDescription] = useState(onboarding.description);
   const [fromPrice, setFromPrice] = useState(onboarding.fromPrice);
@@ -38,8 +42,6 @@ export default function VendorProfileEditScreen() {
     // Postman/PHP wraps the vendor under `profile`.
     const record = recordOf(profileQuery.data, 'profile', 'vendor', 'provider') ?? (profileQuery.data && typeof profileQuery.data === 'object' ? profileQuery.data : null);
     if (!record) return;
-    const name = textOf(record, 'name', 'profile_name', 'public_name');
-    const business = textOf(record, 'business_name', 'company', 'company_name', 'legal_name');
     const nextCity = textOf(record, 'city');
     const story = textOf(record, 'story', 'description', 'about');
     const image = textOf(record, 'photo', 'logo', 'image', 'profile_photo');
@@ -49,8 +51,6 @@ export default function VendorProfileEditScreen() {
         ? record.from_price_cents
         : null;
     const price = textOf(record, 'from_price') || (cents != null ? String(cents / 100) : '');
-    if (name) setProfileName(name);
-    if (business) setCompany(business);
     if (nextCity) setCity(nextCity);
     if (story) setDescription(story);
     if (image) setPhoto(image);
@@ -106,7 +106,7 @@ export default function VendorProfileEditScreen() {
     <Screen
       loading={enabled && profileQuery.isLoading}
       refreshing={profileQuery.isFetching && !profileQuery.isLoading}
-      onRefresh={enabled ? () => { void profileQuery.refetch(); } : undefined}
+      onRefresh={enabled ? () => { void profileQuery.refetch(); void onboardingQuery.refetch(); } : undefined}
       header={<Header title={tx('Edit profile')} subtitle={tx('Update your public vendor details')} back />}>
       <Card style={styles.photoCard}>
         <PhotoPicker centered shape="logo" label={tx('Profile photo')} value={photo} onChange={setPhoto} />

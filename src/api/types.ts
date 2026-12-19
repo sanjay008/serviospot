@@ -54,6 +54,8 @@ export type RequestBody = {
   flexible_date?: boolean;
   city: string;
   postcode?: string;
+  lat?: number;
+  lng?: number;
   location?: string;
   indoor_outdoor?: 'indoor' | 'outdoor' | 'both';
   guest_count: number;

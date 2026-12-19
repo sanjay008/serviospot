@@ -1,5 +1,4 @@
 import { fieldErrorsOf } from './fieldErrors';
-import { logCuisines } from './logCuisines';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
@@ -97,11 +96,23 @@ export class ApiError extends Error {
   }
 }
 
+const loggedEndpoints = new Set([
+  'savePushToken', 'getAppOptions', 'getLead',
+  'saveRequestDraft', 'submitRequest', 'getRequests', 'getRequestDetails',
+  'updateRequest', 'duplicateRequest', 'cancelRequest', 'closeRequest',
+  'getVendorOnboarding', 'saveVendorOnboarding',
+  'me', 'updateMe', 'getVendorProfile', 'updateVendorProfile',
+]);
+
 const LOG_LIMIT = 500000;
 let logCount = 0;
 
-function preview(value: unknown) {
-  const text = typeof value === 'string' ? value : JSON.stringify(value, (key, item) => /^(verify_token|token)$/i.test(key) ? '[redacted]' : item, 2);
+function preview(value: unknown, maskContacts = false) {
+  const text = typeof value === 'string' ? value : JSON.stringify(value, (key, item) => {
+    if (/^(verify_token|expo_token|token)$/i.test(key)) return '[redacted]';
+    if (maskContacts && item && /phone|email|whatsapp|full_name|customer_name|^name$|address|street|postcode|^lat$|^lng$|photo/i.test(key) && typeof item !== 'boolean') return '[redacted]';
+    return item;
+  }, 2);
   if (text === undefined) return 'undefined';
   return text.length > LOG_LIMIT ? `${text.slice(0, LOG_LIMIT)}… (+${text.length - LOG_LIMIT} chars)` : text;
 }
@@ -111,19 +122,13 @@ type ReplyLogger = (status: number | string, reply: unknown, failed?: boolean) =
 /** Development-only request and response trace. Shows the payload sent to the backend. */
 export function startApiLog(method: ApiMethod, url: string, body: unknown): ReplyLogger {
   if (!__DEV__) return () => {};
+  const endpoint = url.split(/[?#]/, 1)[0].split('/').pop();
+  if (!endpoint || !loggedEndpoints.has(endpoint)) return () => {};
   const id = ++logCount;
   const started = Date.now();
   console.log(`[API #${id}] → ${method} ${url}\nSEND ${preview(body)}`);
-  const savingCuisines = url.includes('saveVendorOnboarding') && body && typeof body === 'object'
-    && 'step' in body && Number(body.step) === 2 && !('section' in body);
-  if (savingCuisines) logCuisines(`API #${id} saveVendorOnboarding STEP 2 SEND`, body);
   return (status, reply, failed = false) => {
-    if (savingCuisines || url.includes('getVendorOnboarding')) {
-      const endpoint = savingCuisines ? 'saveVendorOnboarding' : 'getVendorOnboarding';
-      logCuisines(`API #${id} ${endpoint} REPLY ${status}`, reply);
-    }
-    const hideReply = url.includes('getAppOptions');
-    const replyText = hideReply ? (failed ? preview(reply) : '(hidden)') : preview(reply);
+    const replyText = preview(reply, endpoint === 'getLead');
     console.log(`[API #${id}] ${failed ? '✗ FAIL' : '← OK'} ${status} ${url} (${Date.now() - started} ms)\nREPLY ${replyText}`);
   };
 }

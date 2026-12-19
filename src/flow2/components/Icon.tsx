@@ -2,6 +2,8 @@ import { type ReactNode } from 'react';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
 export type IconName =
+  | 'bell'
+  | 'mail'
   | 'home'
   | 'search'
   | 'store'
@@ -47,6 +49,8 @@ export type IconName =
   | 'whatsapp';
 
 const ICONS: Record<IconName, () => ReactNode> = {
+  bell: () => <Path d="M18 9a6 6 0 0 0-12 0c0 5-2 6-2 8h16c0-2-2-3-2-8M10 20a2.3 2.3 0 0 0 4 0" />,
+  mail: () => <><Rect x="2" y="5" width="20" height="14" rx="3" /><Path d="m3 7 9 6 9-6" /></>,
   home: () => (
     <>
       <Path d="M3 10.5 12 3l9 7.5" />

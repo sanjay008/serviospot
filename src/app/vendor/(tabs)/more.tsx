@@ -1,3 +1,5 @@
+import { AppVersionFooter } from '@/components/AppVersionFooter';
+import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
@@ -28,8 +30,8 @@ import {
     useSaveVerificationMutation,
     type PlanName,
 } from '@/api';
-import { recordOf, rowsOf, textOf } from '@/api/mappers';
-import type { ApiRecord } from '@/api/types';
+import { vendorNames, recordOf, rowsOf, textOf } from '@/api/mappers';
+import { subscriptionPlan } from '@/payments/planCards';
 import { RoleSwitch } from '@/components/RoleSwitch';
 import { Button } from '@/flow2/components/Button';
 import { Card } from '@/flow2/components/Card';
@@ -192,7 +194,10 @@ export default function VendorMoreTab() {
   const completedSteps = setupSteps.filter((step) => step.done).length;
   const completion = Math.round((completedSteps / setupSteps.length) * 100);
   const nextStep = setupSteps.find((step) => !step.done);
-  const businessType = onboarding.type === 'business' ? (onboarding.company || tx('Business')) : tx('Independent caterer');
+  const names = vendorNames(vendorProfileQuery.data, vendorOnboardingQuery.data);
+  const company = names.company || onboarding.company;
+  const profileName = names.profileName || onboarding.profileName;
+  const businessType = onboarding.type === 'business' ? tx('Business') : tx('Independent caterer');
   const verificationLabel = onboarding.status === 'approved' ? tx('Approved') : onboarding.status ? tx(onboarding.status[0].toUpperCase() + onboarding.status.slice(1)) : tx('Incomplete');
 
   useEffect(() => subscribeMollieSuccess(() => setPaidPlan(currentMollieSuccess())), []);
@@ -234,31 +239,35 @@ export default function VendorMoreTab() {
   const stepNotice = (id: string) => stepFeedback?.id === id ? <Notice tone={stepFeedback.tone} body={stepFeedback.message} /> : null;
 
   return (
-    <Screen canvas="#FAFAFC" style={styles.canvas} scrollRef={scrollRef} header={<Header title={tx('Business profile')} />}>
+    <Screen canvas={palette.bg} style={styles.canvas} scrollRef={scrollRef} header={<Header title={tx('Business profile')} />}>
       <RoleSwitch />
-      <View style={styles.identity}>
-        <View style={styles.avatar}>
-          {onboarding.profileImageUri ? <Image source={{ uri: onboarding.profileImageUri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={ui('Business logo')} /> : <Icon name="food" color={palette.accentDark} size={24} />}
+      <View style={[market.hero, styles.identity]}>
+        <View style={market.profileRow}>
+          <View style={styles.avatar}>
+            {onboarding.profileImageUri ? <Image source={{ uri: onboarding.profileImageUri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={ui('Business logo')} /> : <Icon name="food" color={palette.accentDark} size={24} />}
+          </View>
+          <View style={styles.identityCopy}>
+            <Text style={[styles.name, { fontSize: type.cardTitle, color: palette.white }]} numberOfLines={2}>{profileName || company || tx('Your business name')}</Text>
+            <Text style={[styles.meta, { fontSize: type.small }]} numberOfLines={2}>{company && profileName && company !== profileName ? company : businessType}</Text>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={tx('Edit profile')} onPress={() => router.push('/vendor/profile-edit' as never)} style={styles.editButton}><Icon name="edit" color={palette.accentDark} size={17} /></Pressable>
         </View>
-        <View style={styles.identityCopy}>
-          <Text style={[styles.name, { fontSize: type.secondary }]} numberOfLines={1}>{onboarding.profileName || tx('Your business name')}</Text>
-          <Text style={[styles.meta, { fontSize: type.small }]} numberOfLines={1}>{businessType}</Text>
-          <View style={styles.locationRow}><Icon name="pin" color={palette.muted} size={13} /><Text style={[styles.meta, { fontSize: type.small }]} numberOfLines={1}>{onboarding.city || tx('Location not set')}</Text></View>
+        <View style={market.profileDetails}>
+          <View style={styles.locationRow}><Icon name="pin" color={palette.mint} size={13} /><Text style={[styles.meta, { fontSize: type.small }]} numberOfLines={2}>{onboarding.city || tx('Location not set')}</Text></View>
+          <View style={[styles.verificationBadge, verificationDone && styles.verifiedBadge]}><Icon name={verificationDone ? 'verified' : 'info'} color={verificationDone ? palette.mintDark : palette.muted} size={14} /><Text style={[styles.verificationText, { fontSize: type.micro }, verificationDone && styles.verifiedText]}>{verificationLabel}</Text></View>
         </View>
-        <View style={[styles.verificationBadge, verificationDone && styles.verifiedBadge]}><Icon name={verificationDone ? 'verified' : 'info'} color={verificationDone ? palette.mintDark : palette.muted} size={14} /><Text style={[styles.verificationText, { fontSize: type.micro }, verificationDone && styles.verifiedText]} numberOfLines={1}>{verificationLabel}</Text></View>
-        <Pressable accessibilityRole="button" accessibilityLabel={tx('Edit profile')} onPress={() => router.push('/vendor/profile-edit' as never)} style={styles.editButton}><Icon name="edit" color={palette.accentDark} size={17} /></Pressable>
       </View>
 
       {nextStep ? (
         <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: nextStep.id } } as never)} style={styles.completion}>
           <View style={styles.completionLine}><Text style={[styles.completionTitle, { fontSize: type.small }]}>{tx('Profile completion')}</Text><Text style={[styles.percent, { fontSize: type.small }]}>{completion}%</Text></View>
           <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: completion }}><View style={[styles.trackFill, { width: `${completion}%` }]} /></View>
-          <View style={styles.completionLine}><Text style={[styles.meta, { fontSize: type.micro }]}>{completedSteps} {tx('of')} {setupSteps.length} {tx('steps complete')}</Text><Text style={[styles.completionAction, { fontSize: type.micro }]}>{tx('Continue')} ›</Text></View>
+          <View style={styles.completionLine}><Text style={[styles.completionInfo, { fontSize: type.secondary }]}>{completedSteps} {tx('of')} {setupSteps.length} {tx('steps complete')}</Text><Text style={[styles.completionAction, { fontSize: type.caption }]}>{tx('Continue')} ›</Text></View>
         </Pressable>
       ) : null}
 
-      <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { fontSize: type.caption }]}>{tx('Business management')}</Text>
+      <View style={market.section}>
+        <Text style={[market.sectionTitle, { fontSize: type.caption }]}>{tx('Business management')}</Text>
         <View style={styles.management}>
           <ManagementRow icon="verified" title={tx('Verification')} value={verificationLabel} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'verification' } } as never)} />
           <ManagementRow icon="box" title={tx('Packages')} value={String(packageCount)} onPress={() => router.push('/vendor/(tabs)/packages' as never)} />
@@ -270,8 +279,8 @@ export default function VendorMoreTab() {
         </View>
       </View>
 
-      <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { fontSize: type.caption }]}>{tx('Performance')}</Text>
+      <View style={market.section}>
+        <Text style={[market.sectionTitle, { fontSize: type.caption }]}>{tx('Performance')}</Text>
         <View style={styles.stats}>
           <Stat value={profileViews} label={tx('Views')} />
           <Stat value={leadsReceived} label={tx('Requests')} />
@@ -285,7 +294,7 @@ export default function VendorMoreTab() {
       />
       <Modal visible={!!paidPlan} transparent animationType="fade" onRequestClose={() => clearMollieSuccess()}>
         <View style={styles.popupBackdrop}>
-          <View style={styles.popupCard}>
+          <View style={[styles.popupCard, market.dialog]}>
             <View style={styles.checkWrap}>
               <Icon name="check" color={palette.mintDark} size={34} />
             </View>
@@ -298,21 +307,9 @@ export default function VendorMoreTab() {
           </View>
         </View>
       </Modal>
+      <AppVersionFooter />
     </Screen>
   );
-}
-
-function subscriptionPlan(data: unknown) {
-  if (typeof data === 'string') return knownPlan(data);
-  const record = data && typeof data === 'object' && !Array.isArray(data) ? data as ApiRecord : null;
-  const direct = knownPlan(textOf(record, 'code', 'plan'));
-  if (direct) return direct;
-  return knownPlan(textOf(recordOf(data, 'subscription'), 'code', 'plan'));
-}
-
-function knownPlan(value?: string) {
-  const code = value?.trim().toLowerCase();
-  return code === 'free' || code === 'gold' || code === 'platinum' ? code : '';
 }
 
 function priceCents(value: unknown) {
@@ -333,8 +330,8 @@ function ManagementRow({ icon, title, value, onPress, last = false }: { icon: Ic
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={[styles.managementRow, last && styles.lastManagementRow]}>
       <View style={styles.managementIcon}><Icon name={icon} color={palette.accentDark} size={17} /></View>
-      <Text style={[styles.managementTitle, { fontSize: type.small }]} numberOfLines={1}>{title}</Text>
-      <Text style={[styles.managementValue, { fontSize: type.micro }]} numberOfLines={1}>{value}</Text>
+      <Text style={[styles.managementTitle, { fontSize: type.secondary }]} numberOfLines={2}>{title}</Text>
+      <Text style={[styles.managementValue, { fontSize: type.small }]} numberOfLines={2}>{value}</Text>
       <Icon name="chevron" color={palette.mutedSoft} size={15} />
     </Pressable>
   );
@@ -342,7 +339,7 @@ function ManagementRow({ icon, title, value, onPress, last = false }: { icon: Ic
 
 function Stat({ value, label, last = false }: { value: number; label: string; last?: boolean }) {
   const type = useType();
-  return <View style={[styles.stat, last && styles.lastStat]}><Text style={[styles.statValue, { fontSize: type.secondary }]}>{value}</Text><Text style={[styles.statLabel, { fontSize: type.micro }]} numberOfLines={1}>{label}</Text></View>;
+  return <View style={[styles.stat, last && styles.lastStat]}><Text style={[styles.statValue, { fontSize: type.secondary }]}>{value}</Text><Text style={[styles.statLabel, { fontSize: type.small }]}>{label}</Text></View>;
 }
 
 function ProfileStep({
@@ -394,38 +391,37 @@ function ProfileStep({
 }
 
 const styles = StyleSheet.create({
-  canvas: { backgroundColor: '#FAFAFC' },
-  identity: { minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 12, borderRadius: 16, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
+  canvas: { backgroundColor: palette.bg },
+  identity: { padding: 16, gap: 14 },
   avatar: { width: 54, height: 54, borderRadius: 27, overflow: 'hidden', backgroundColor: palette.well, alignItems: 'center', justifyContent: 'center' },
-  identityCopy: { flex: 1, gap: 3 },
+  identityCopy: { flex: 1, minWidth: 0, gap: 5 },
   name: { fontWeight: '800', color: palette.ink, flexShrink: 1 },
-  meta: { color: palette.inkSecondary },
-  locationRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  verificationBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 5, borderRadius: 999, backgroundColor: palette.well, maxWidth: 105 },
+  meta: { flexShrink: 1, color: palette.accentSoft },
+  locationRow: { flexGrow: 1, flexBasis: 110, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  verificationBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 5, borderRadius: 999, backgroundColor: palette.well, maxWidth: '100%' },
   verifiedBadge: { backgroundColor: palette.mint },
-  verificationText: { color: palette.muted, fontWeight: '700' },
+  verificationText: { flexShrink: 1, color: palette.inkSecondary, fontWeight: '700' },
   verifiedText: { color: palette.mintDark },
-  editButton: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.well },
-  completion: { gap: 8, padding: 12, borderRadius: 14, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
+  editButton: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.well },
+  completion: { ...market.panel, gap: 10, padding: 16 },
+  completionInfo: { flex: 1, color: palette.inkSecondary },
   completionLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  completionTitle: { color: palette.ink, fontWeight: '700' },
+  completionTitle: { flex: 1, color: palette.ink, fontWeight: '700' },
   percent: { color: palette.accentDark, fontWeight: '800' },
   completionAction: { color: palette.accentDark, fontWeight: '700' },
   track: { height: 6, borderRadius: 999, backgroundColor: palette.line, overflow: 'hidden' },
   trackFill: { height: 6, borderRadius: 999, backgroundColor: palette.accent },
-  section: { gap: 7 },
-  sectionTitle: { color: palette.muted, fontWeight: '700', paddingHorizontal: 2 },
-  management: { paddingHorizontal: 11, borderRadius: 16, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
-  managementRow: { minHeight: 49, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line },
+  management: { ...market.panel, paddingHorizontal: 14, paddingVertical: 4 },
+  managementRow: { paddingVertical: 10, minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line },
   lastManagementRow: { borderBottomWidth: 0 },
-  managementIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.well },
+  managementIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.well },
   managementTitle: { flex: 1, color: palette.ink, fontWeight: '600' },
-  managementValue: { color: palette.muted, maxWidth: 105, textAlign: 'right' },
-  stats: { flexDirection: 'row', paddingVertical: 12, borderRadius: 16, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
-  stat: { flex: 1, alignItems: 'center', gap: 3, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: palette.line },
+  managementValue: { color: palette.inkSecondary, maxWidth: '39%', textAlign: 'right' },
+  stats: { ...market.panel, flexDirection: 'row', paddingVertical: 16 },
+  stat: { flex: 1, paddingHorizontal: 5, alignItems: 'center', gap: 3, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: palette.line },
   lastStat: { borderRightWidth: 0 },
   statValue: { color: palette.ink, fontWeight: '800' },
-  statLabel: { color: palette.muted, fontWeight: '600' },
+  statLabel: { textAlign: 'center', color: palette.inkSecondary, fontWeight: '600' },
   stepCard: { padding: 0, overflow: 'hidden', gap: 0 },
   stepCardExpanded: { borderColor: palette.accentMid, borderWidth: 1.5 },
   stepHeader: { minHeight: 72, paddingHorizontal: 12, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },

@@ -63,6 +63,9 @@
     "lint": "expo lint",
     "apk-OTA": "eas update --branch preview --platform android --environment preview --message \"Test update\"",
     "prod:OTA": "eas update --branch production --platform android --environment production --message \"Production update\"",
+    "ios:preview:OTA": "eas update --branch preview --platform ios --environment preview --message \"iOS Test update\"",
+    "ios:prod:OTA": "eas update --branch production --platform ios --environment production --message \"iOS Production update\"",
+    "all:prod:OTA": "eas update --branch production --platform all --environment production --message \"Production update\"",
     "build:preview": "eas build --profile preview --platform android",
     "build:prod": "eas build --profile production --platform android"
   },

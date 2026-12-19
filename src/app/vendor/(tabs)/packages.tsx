@@ -43,8 +43,8 @@ export default function VendorPackagesTab() {
     setPendingId(id);
     try {
       await setOfferingActive({ offering_id: id, is_active: next }).unwrap();
-    } catch (cause) {
-      setError(cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' ? cause.message : ui('Could not update offering visibility.'));
+    } catch {
+      setError(ui('Could not update package visibility. Please try again.'));
     } finally {
       setPendingId('');
     }
@@ -65,7 +65,7 @@ export default function VendorPackagesTab() {
           <Icon name="plus" color="#FFFFFF" size={21} />
         </Pressable>
       )} />}>
-      {query.isError ? <Notice tone="error" title={tx('Offerings unavailable')} body={tx('The server did not return your offerings.')} /> : null}
+      {query.isError ? <Notice tone="error" title={tx('Packages unavailable')} body={tx('Could not load your packages. Pull down to try again.')} /> : null}
       {error ? <Notice tone="error" body={error} /> : null}
       {query.isLoading ? <Text style={styles.loadingText}>{ui('Loading your packages…')}</Text> : null}
       {query.isSuccess && offerings.length > 0 ? (
@@ -74,6 +74,9 @@ export default function VendorPackagesTab() {
           <View style={styles.summaryCopy}>
             <Text style={[styles.summaryTitle, { fontSize: type.body }]}>{ui('Customer visibility')}</Text>
             <Text style={[styles.summaryText, { fontSize: type.small }]}>{visibleCount} {ui('of')} {offerings.length} {ui('packages are currently shown')}</Text>
+            <View style={styles.track}>
+              <View style={[styles.fill, { width: `${offerings.length ? visibleCount * 100 / offerings.length : 0}%` }]} />
+            </View>
           </View>
           <View style={styles.countBadge}><Text style={[styles.countText, { fontSize: type.caption }]}>{visibleCount}/{offerings.length}</Text></View>
         </View>
@@ -130,7 +133,9 @@ const styles = StyleSheet.create({
   loadingText: { color: palette.muted, paddingVertical: 12 },
   addButton: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: palette.accentDark, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center' },
   addButtonPressed: { opacity: 0.82, transform: [{ scale: 0.96 }] },
-  summary: { minHeight: 70, borderRadius: 18, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: '#E6DEFF' },
+  track: { height: 5, backgroundColor: palette.line, borderRadius: 5, marginTop: 6 },
+  fill: { height: 5, backgroundColor: palette.accent, borderRadius: 5 },
+  summary: { minHeight: 70, borderRadius: 18, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentMid },
   summaryIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   summaryCopy: { flex: 1, gap: 3 },
   summaryTitle: { color: palette.ink, fontWeight: '800' },

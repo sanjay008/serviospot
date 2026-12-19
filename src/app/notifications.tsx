@@ -1,3 +1,4 @@
+import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -35,7 +36,7 @@ export default function NotificationsScreen() {
             markRead(item.id);
             router.push(item.href as never);
           }}
-          style={[styles.row, !item.read && styles.unread]}>
+          style={[styles.row, market.panel, !item.read && styles.unread]}>
           <View style={styles.text}>
             <Text style={[styles.title, { fontSize: type.cardTitle }]}>{item.title}</Text>
             <Text style={[styles.body, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>{item.body}</Text>
@@ -49,7 +50,7 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   row: { backgroundColor: palette.surface, borderRadius: 16, borderWidth: 1, borderColor: palette.line, padding: 14 },
-  unread: { borderColor: palette.accent },
+  unread: { borderStartWidth: 5, backgroundColor: palette.accentSoft, borderStartColor: palette.accent },
   text: { gap: 4 },
   title: { fontWeight: '700', color: palette.ink },
   body: { color: palette.ink },

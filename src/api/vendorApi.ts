@@ -36,6 +36,8 @@ export type VendorOnboardingBody = ApiRecord & {
   street?: string;
   house_number?: string;
   postcode?: string;
+  lat?: number;
+  lng?: number;
   city?: string;
   delivery?: boolean;
   pickup?: boolean;
@@ -99,14 +101,14 @@ export const vendorApi = api.injectEndpoints({
     }),
     saveSubscription: build.mutation<ApiRecord, PlanName>({
       query: (plan) => ({ path: 'serviospot/saveSubscription', body: { plan } }),
-      invalidatesTags: ['Subscription', 'Me', 'Dashboard'],
+      invalidatesTags: ['Subscription', 'Me', 'Dashboard', 'Lead'],
     }),
     createMolliePayment: build.mutation<ApiRecord, MollieCheckoutBody>({
       query: (body) => ({ path: 'serviospot/createMolliePayment', body }),
     }),
     getMolliePayment: build.mutation<ApiRecord, { payment_id: Id }>({
       query: (body) => ({ path: 'serviospot/getMolliePayment', body }),
-      invalidatesTags: ['Subscription', 'Me', 'Dashboard'],
+      invalidatesTags: ['Subscription', 'Me', 'Dashboard', 'Lead'],
     }),
     getInvoices: build.query<ApiList, void>({
       query: () => ({ path: 'serviospot/getInvoices' }),
@@ -170,7 +172,7 @@ export const vendorApi = api.injectEndpoints({
     }),
     updateVendorProfile: build.mutation<ApiRecord, VendorProfileBody>({
       query: (body) => ({ path: 'serviospot/updateVendorProfile', body }),
-      invalidatesTags: ['VendorProfile'],
+      invalidatesTags: ['VendorProfile', 'VendorOnboarding'],
     }),
     saveVerification: build.mutation<ApiRecord, VerificationBody>({
       query: (body) => ({ path: 'serviospot/saveVerification', body }),

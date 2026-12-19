@@ -13,6 +13,7 @@
       "ar": "./translations/native.ar.json"
     },
     "ios": {
+      "version": "1.0.0",
       "googleServicesFile": "./GoogleService-Info.plist",
       "bundleIdentifier": "com.serviospot.app",
       "buildNumber": "4",
@@ -25,6 +26,7 @@
       }
     },
     "android": {
+      "version": "1.0.3",
       "googleServicesFile": "./google-services.json",
       "package": "com.serviospot.app",
       "allowBackup": false,

@@ -1,3 +1,4 @@
+import { market } from '@/components/MarketDesign';
 import { currentLocale } from '@/localization/i18n';
 import { useUiText } from '@/localization/useUiText';
 import { useMemo, useState } from 'react';
@@ -90,13 +91,13 @@ export function ConversationList<T extends ConversationItem>({
           accessibilityRole="button"
           accessibilityLabel={ui('Open conversation with {name}', { name: item.name })}
           onPress={() => onOpen(item)}
-          style={styles.row}>
+          style={[styles.row, market.panel]}>
           <View style={[styles.avatar, { backgroundColor: AVATAR_COLORS[index % AVATAR_COLORS.length] }]}>
             {item.avatarUri ? <Image source={{ uri: item.avatarUri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Text style={[styles.avatarText, { fontSize: type.sectionTitle }]}>{item.name.charAt(0).toUpperCase()}</Text>}
           </View>
           <View style={styles.details}>
             <View style={styles.nameRow}>
-              <Text style={[styles.name, { fontSize: type.caption, lineHeight: type.caption + 4 }]} numberOfLines={1}>{item.name}</Text>
+              <Text style={[styles.name, { fontSize: type.body, lineHeight: type.body + 4 }]} numberOfLines={1}>{item.name}</Text>
               {getConversationTime(item) ? <Text style={[styles.time, { fontSize: type.micro, lineHeight: type.micro + 4 }]}>{getConversationTime(item)}</Text> : null}
             </View>
             <Text style={[styles.preview, { fontSize: type.micro, lineHeight: type.micro + 4 }]} numberOfLines={1}>{item.lastMessage?.imageUri ? ui('Photo') : item.lastMessage?.text || ui('No messages yet')}</Text>
@@ -114,7 +115,7 @@ const styles = StyleSheet.create({
   searchBox: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 9, borderRadius: 14, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface, paddingHorizontal: 12 },
   searchInput: { flex: 1, paddingVertical: 8, color: palette.ink },
   clearButton: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
-  row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 2, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line },
+  row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12 },
   avatar: { width: 46, height: 46, overflow: 'hidden', borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: palette.ink, fontWeight: '700' },
   details: { flex: 1, minWidth: 0, gap: 0 },

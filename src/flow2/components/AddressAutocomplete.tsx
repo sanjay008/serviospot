@@ -1,8 +1,10 @@
+import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { findAddressPredictions, getPlaceAddress, isGooglePlacesConfigured, parseAddressFallback, parseAddressText, type AddressPrediction, type PlaceAddress } from '@/flow2/data/googlePlaces';
+import { Icon } from '@/flow2/components/Icon';
 import { control, palette, radius, spacing } from '@/flow2/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
 
@@ -84,27 +86,35 @@ export function AddressAutocomplete({
   return (
     <View style={styles.wrap}>
       <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>{label}{optionalLabel ? <Text style={styles.optional}> · {optionalLabel}</Text> : null}</Text>
-      <TextInput
-        value={value}
-        onChangeText={(nextValue) => {
-          onChangeText(nextValue);
-          setPredictions([]);
-          setSearchMessage('');
-          setLoading(false);
-        }}
-        placeholder={placeholder}
-        placeholderTextColor={palette.mutedSoft}
-        autoCapitalize="words"
-        autoCorrect={false}
-        editable={!selecting}
-        onFocus={() => { setFocused(true); onFocusChange?.(true); }}
-        onBlur={() => setTimeout(() => { setFocused(false); setPredictions([]); setLoading(false); onFocusChange?.(false); }, 180)}
-        style={[styles.input, { fontSize: type.input }, focused && styles.focused, error ? styles.bad : null]}
-      />
+      <View>
+        <TextInput
+          value={value}
+          onChangeText={(nextValue) => {
+            onChangeText(nextValue);
+            setPredictions([]);
+            setSearchMessage('');
+            setLoading(false);
+          }}
+          placeholder={placeholder}
+          placeholderTextColor={palette.mutedSoft}
+          autoCapitalize="words"
+          autoCorrect={false}
+          editable={!selecting}
+          onFocus={() => { setFocused(true); onFocusChange?.(true); }}
+          onBlur={() => setTimeout(() => { setFocused(false); setPredictions([]); setLoading(false); onFocusChange?.(false); }, 180)}
+          style={[styles.input, market.field, styles.iconPadding, { fontSize: type.input }, focused && styles.focused, error ? styles.bad : null]}
+        />
+        <View pointerEvents="none" style={styles.accessory}>
+          {selecting || (focused && loading) ? (
+            <ActivityIndicator size="small" color={palette.accent} />
+          ) : (
+            <Icon name="pin" size={20} color={palette.accent} />
+          )}
+        </View>
+      </View>
       {error ? <Text style={[styles.error, { fontSize: type.helper }]}>{error}</Text> : null}
-      {focused && (loading || selecting) ? <ActivityIndicator style={styles.spinner} size="small" color={palette.accent} /> : null}
       {focused && predictions.length > 0 ? (
-        <View style={styles.results}>
+        <View style={[market.panel, styles.results]}>
           {predictions.map((item) => (
             <Pressable key={item.placeId} accessibilityRole="button" onPress={() => void choose(item)} style={styles.result}>
               <Text style={[styles.resultText, { fontSize: type.secondary }]}>{item.description}</Text>
@@ -130,8 +140,9 @@ const styles = StyleSheet.create({
   focused: { borderColor: palette.accent, backgroundColor: palette.accentSoft },
   bad: { borderColor: palette.danger, backgroundColor: '#FFF8F8' },
   error: { color: palette.danger, fontWeight: '600' },
-  spinner: { position: 'absolute', right: spacing.lg, top: 42 },
-  results: { borderRadius: radius.md, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface, overflow: 'hidden', elevation: 5 },
+  iconPadding: { paddingRight: 48 },
+  accessory: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
+  results: { borderRadius: radius.md, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface, overflow: 'hidden' },
   result: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line },
   resultText: { color: palette.ink },
   googleAttribution: { color: palette.muted, fontSize: 11, textAlign: 'right', paddingHorizontal: spacing.md, paddingVertical: spacing.xs },

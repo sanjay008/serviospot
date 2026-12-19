@@ -15,6 +15,8 @@ import { Pill, SectionTitle } from './SectionTitle';
 
 type Props = {
   types: DishType[];
+  selectedCode: string;
+  setSelectedCode: (code: string) => void;
   groups: DishGroup[];
   onChange: (groups: DishGroup[]) => void;
   errors: Record<string, string>;
@@ -23,38 +25,19 @@ type Props = {
   scrollRef: RefObject<ScrollView | null>;
 };
 
-export function VendorDishes({ types, groups, onChange, errors, preview, saving, scrollRef }: Props) {
+export function VendorDishes({ types, selectedCode, setSelectedCode, groups, onChange, errors, preview, saving, scrollRef }: Props) {
   const ui = useUiText();
   const { lang } = useApp();
   const type = useType();
-  const [selectedCode, setSelectedCode] = useState('');
-  const [selectedCodes, setSelectedCodes] = useState<string[]>([]);
-  const [drafts, setDrafts] = useState<Record<string, DishGroup>>({});
-  const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [removed, setRemoved] = useState<Record<string, DishGroup>>({});
   const selectedType = types.find((item) => item.code === selectedCode);
   const selectedGroup = groups.find((group) => group.type_code === selectedType?.code);
-  const selectedDraft = selectedType ? drafts[selectedType.code] ?? selectedGroup : undefined;
   const selectedGroupIndex = groups.findIndex((group) => group.type_code === selectedType?.code);
   useEffect(() => {
     if (!selectedCode) return;
     const frame = requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
     return () => cancelAnimationFrame(frame);
   }, [scrollRef, selectedCode]);
-  const save = (group: DishGroup) => {
-    const index = groups.findIndex((item) => item.type_code === group.type_code);
-    onChange(index < 0 ? [...groups, group] : groups.map((item, i) => i === index ? group : item));
-    setDrafts((current) => { const next = { ...current }; delete next[group.type_code]; return next; });
-    setDeleteConfirm(false);
-  };
-  const removeSelected = () => {
-    if (!selectedType) return;
-    onChange(groups.filter((group) => group.type_code !== selectedType.code));
-    setDrafts((current) => { const next = { ...current }; delete next[selectedType.code]; return next; });
-    setSelectedCodes((current) => current.filter((code) => code !== selectedType.code));
-    setSelectedCode('');
-    setDeleteConfirm(false);
-  };
-
   return (
     <View style={styles.stack}>
       {preview ? <Notice tone="warning" body={ui('Preview only. The server does not support saving dishes yet.')} /> : null}
@@ -65,91 +48,96 @@ export function VendorDishes({ types, groups, onChange, errors, preview, saving,
           {types.map((item) => {
             const group = groups.find((entry) => entry.type_code === item.code);
             const activeCount = group ? enabledItems(group).length : 0;
-            const selected = !!group || selectedCodes.includes(item.code);
+            const selected = !!group;
             const active = selectedCode === item.code;
             const description = dishLabel(item.description, lang);
             return (
-              <Pressable
-                key={item.code}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active, checked: selected }}
-                onPress={() => {
-                  setSelectedCode(item.code);
-                  if (!selected) setSelectedCodes((current) => current.includes(item.code) ? current : [...current, item.code]);
-                  setDeleteConfirm(false);
-                }}
-                style={({ pressed }) => [styles.typeRow, active && styles.typeRowSelected, pressed && styles.pressed]}>
-                <View style={[styles.radio, selected && styles.radioSelected]}>
-                  {selected ? <Icon name="check" size={13} color={palette.white} /> : null}
-                </View>
-                <View style={styles.typeCopy}>
-                  <Text style={[styles.typeName, { fontSize: type.body, lineHeight: type.body + 4 }]} numberOfLines={1}>{dishLabel(item.label, lang)}</Text>
-                  {description ? <Text style={[styles.typeDescription, { fontSize: type.small, lineHeight: type.small + 4 }]} numberOfLines={2}>{description}</Text> : null}
-                </View>
-                <Pill label={group ? ui('{count} enabled', { count: activeCount }) : selected ? ui('Selected') : ui('Select')} tone={group && activeCount ? 'good' : selected ? 'accent' : 'neutral'} />
-              </Pressable>
+              <View key={item.code} style={[styles.typeRow, selected && styles.typeRowSelected]}>
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: selected, disabled: saving }}
+                  disabled={saving}
+                  onPress={() => {
+                    const code = item.code;
+                    if (group) {
+                      setRemoved((prev) => ({ ...prev, [code]: group }));
+                      onChange(groups.filter((entry) => entry.type_code !== code));
+                      if (active) setSelectedCode('');
+                      return;
+                    }
+                    onChange([...groups, removed[code] ?? {
+                      type_code: code,
+                      items: [{ name: '', enabled: true }],
+                      option_codes: [],
+                    }]);
+                    setSelectedCode(code);
+                  }}
+                  style={({ pressed }) => [styles.typeToggle, pressed && styles.pressed]}>
+                    <View style={[styles.radio, selected && styles.radioSelected]}>
+                      {selected ? <Icon name="check" size={13} color={palette.white} /> : null}
+                    </View>
+                    <View style={styles.typeCopy}>
+                      <Text style={[styles.typeName, { fontSize: type.body, lineHeight: type.body + 4 }]} numberOfLines={2}>{dishLabel(item.label, lang)}</Text>
+                      {description ? <Text style={[styles.typeDescription, { fontSize: type.small, lineHeight: type.small + 4 }]} numberOfLines={2}>{description}</Text> : null}
+                    </View>
+                    <Pill label={group ? ui('{count} enabled', { count: activeCount }) : ui('Select')} tone={group && activeCount ? 'good' : selected ? 'accent' : 'neutral'} />
+                </Pressable>
+                {selected ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={ui('Edit') + ' ' + dishLabel(item.label, lang)}
+                    disabled={saving}
+                    style={styles.editType}
+                    onPress={() => {
+                      if (active) scrollRef.current?.scrollToEnd({ animated: true });
+                      else setSelectedCode(item.code);
+                    }}>
+                    <Icon name="edit" size={17} color={palette.accentDark} />
+                  </Pressable>
+                ) : null}
+              </View>
             );
           })}
         </View>
       </Card>
 
-      {selectedType ? (
+      {selectedType && selectedGroup ? (
         <DishEditor
           key={selectedType.code}
           setup={selectedType}
-          group={selectedDraft}
-          prefix={`dish_groups.${selectedGroupIndex < 0 ? groups.length : selectedGroupIndex}`}
+          group={selectedGroup}
+          prefix={`dish_groups.${selectedGroupIndex}`}
           errors={errors}
           saving={saving}
-          deleting={deleteConfirm}
-          onDeletePrompt={() => setDeleteConfirm(true)}
-          onCancelDelete={() => setDeleteConfirm(false)}
-          onDelete={removeSelected}
-          onDraft={(draft) => setDrafts((current) => ({ ...current, [selectedType.code]: draft }))}
-          onSave={save}
+          onDraft={(draft) => onChange(groups.map((group, index) => index === selectedGroupIndex ? draft : group))}
         />
       ) : null}
     </View>
   );
 }
 
-function DishEditor({ setup, group, prefix, errors, saving, deleting, onDeletePrompt, onCancelDelete, onDelete, onDraft, onSave }: {
+function DishEditor({ setup, group, prefix, errors, saving, onDraft }: {
   setup: DishType;
-  group?: DishGroup;
+  group: DishGroup;
   prefix: string;
   errors: Record<string, string>;
   saving: boolean;
-  deleting: boolean;
-  onDeletePrompt: () => void;
-  onCancelDelete: () => void;
-  onDelete: () => void;
   onDraft: (group: DishGroup) => void;
-  onSave: (group: DishGroup) => void;
 }) {
   const { lang } = useApp();
   const ui = useUiText();
   const type = useType();
-  const [items, setItems] = useState<DishItem[]>(group?.items.length ? group.items : [{ name: '', enabled: true }]);
-  const [options, setOptions] = useState(group?.option_codes ?? []);
+  const items = group.items.length ? group.items : [{ name: '', enabled: true }];
+  const options = group.option_codes;
   const [validate, setValidate] = useState(false);
-  const [changed, setChanged] = useState(false);
   const updateDraft = (nextItems: DishItem[], nextOptions = options) => onDraft({ type_code: setup.code, items: nextItems, option_codes: nextOptions });
   const update = (index: number, patch: Partial<DishItem>) => {
-    setChanged(true);
     const next = items.map((row, i) => i === index ? { ...row, ...patch } : row);
-    setItems(next);
     updateDraft(next);
   };
   const valid = () => {
     setValidate(true);
     return !items.some((_, i) => dishNameError(items, i));
-  };
-  const save = () => {
-    if (valid()) onSave({
-      type_code: setup.code,
-      items: items.map((item) => ({ ...item, name: item.name.trim() })),
-      option_codes: options,
-    });
   };
   const description = dishLabel(setup.description, lang);
 
@@ -169,15 +157,16 @@ function DishEditor({ setup, group, prefix, errors, saving, deleting, onDeletePr
             <View key={i} style={styles.itemRow}>
               <View style={styles.itemInput}>
                 <Input
+                  editable={!saving}
                   label={itemLabel}
                   value={item.name}
                   placeholder={ui('Enter a name')}
                   onChangeText={(name) => update(i, { name })}
-                  error={error ? ui(error) : !changed ? errors[`${prefix}.items.${i}.name`] : undefined}
+                  error={error ? ui(error) : errors[`${prefix}.items.${i}.name`]}
                 />
               </View>
               <View style={styles.itemControls}>
-                <Switch
+                <Switch disabled={saving}
                   accessibilityLabel={ui('Enable {name}', { name: item.name || itemLabel })}
                   value={item.enabled}
                   trackColor={{ false: palette.lineStrong, true: palette.mintDark }}
@@ -187,11 +176,10 @@ function DishEditor({ setup, group, prefix, errors, saving, deleting, onDeletePr
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={ui('Delete {name}', { name: item.name || itemLabel })}
+                    disabled={saving}
                     style={styles.removeItem}
                     onPress={() => {
-                      setChanged(true);
                       const next = items.filter((_, position) => i !== position);
-                      setItems(next);
                       updateDraft(next);
                     }}>
                     <Icon name="close" size={16} color={palette.danger} />
@@ -201,12 +189,10 @@ function DishEditor({ setup, group, prefix, errors, saving, deleting, onDeletePr
             </View>
           );
         })}
-        <Button label={ui('Add another item')} variant="secondary" onPress={() => {
+        <Button disabled={saving} label={ui('Add another item')} variant="secondary" onPress={() => {
           if (!valid()) return;
           setValidate(false);
-          setChanged(true);
           const next = [...items, { name: '', enabled: true }];
-          setItems(next);
           updateDraft(next);
         }} />
       </Card>
@@ -224,13 +210,12 @@ function DishEditor({ setup, group, prefix, errors, saving, deleting, onDeletePr
                     <Text style={[styles.typeName, { fontSize: type.secondary }]}>{optionTitle}</Text>
                     <Text style={[styles.typeDescription, { fontSize: type.small }]}>{enabled ? ui('Offered') : ui('Not offered')}</Text>
                   </View>
-                  <Switch
+                  <Switch disabled={saving}
                     accessibilityLabel={optionTitle}
                     value={enabled}
                     trackColor={{ false: palette.lineStrong, true: palette.mintDark }}
                     onValueChange={(value) => {
                       const next = value ? [...options, option.code] : options.filter((code) => code !== option.code);
-                      setOptions(next);
                       updateDraft(items, next);
                     }}
                   />
@@ -241,19 +226,6 @@ function DishEditor({ setup, group, prefix, errors, saving, deleting, onDeletePr
         </Card>
       ) : null}
 
-      <View style={styles.actions}>
-        <Button style={styles.deleteButton} label={ui('Remove selection')} variant="secondary" disabled={saving} onPress={onDeletePrompt} />
-        <Button style={styles.saveButton} label={ui('Save {name}', { name: dishLabel(setup.label, lang) })} disabled={saving} onPress={save} />
-      </View>
-      {deleting ? (
-        <Card style={styles.deleteConfirm}>
-          <Text style={[styles.confirmText, { fontSize: type.secondary }]}>{ui('Remove this type and all its items?')}</Text>
-          <View style={styles.actions}>
-            <Button style={styles.saveButton} label={ui('Keep type')} variant="secondary" onPress={onCancelDelete} />
-            <Button style={styles.saveButton} label={ui('Remove')} variant="danger" disabled={saving} onPress={onDelete} />
-          </View>
-        </Card>
-      ) : null}
     </View>
   );
 }
@@ -261,8 +233,10 @@ function DishEditor({ setup, group, prefix, errors, saving, deleting, onDeletePr
 const styles = StyleSheet.create({
   stack: { gap: spacing.md },
   typeList: { gap: spacing.sm },
-  typeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface },
-  typeRowSelected: { borderColor: palette.accent, backgroundColor: palette.accentSoft },
+  typeToggle: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 48, padding: spacing.sm },
+  editType: { width: 40, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  typeRow: { flexDirection: 'row', alignItems: 'center', padding: spacing.xxs, borderRadius: radius.md, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface },
+  typeRowSelected: { borderStartWidth: 5, borderColor: palette.accent, backgroundColor: palette.accentSoft },
   radio: { width: 22, height: 22, borderRadius: radius.full, borderWidth: 2, borderColor: palette.lineStrong, alignItems: 'center', justifyContent: 'center' },
   radioSelected: { borderColor: palette.accent, backgroundColor: palette.accent },
   radioDot: { width: 10, height: 10, borderRadius: radius.full, backgroundColor: palette.accent },
@@ -270,7 +244,7 @@ const styles = StyleSheet.create({
   typeName: { color: palette.ink, fontWeight: '700' },
   typeDescription: { color: palette.muted },
   pressed: { opacity: 0.8 },
-  editorHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  editorHeading: { paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: palette.line, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   editorTitleCopy: { flex: 1, minWidth: 0 },
   itemRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
   itemInput: { flex: 1, minWidth: 0 },
@@ -279,9 +253,4 @@ const styles = StyleSheet.create({
   optionList: { gap: spacing.sm },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line },
   optionCopy: { flex: 1, gap: 2 },
-  actions: { flexDirection: 'row', gap: spacing.sm },
-  saveButton: { flex: 1 },
-  deleteButton: { flex: 1 },
-  deleteConfirm: { borderColor: palette.dangerSoft },
-  confirmText: { color: palette.ink, fontWeight: '600' },
 });

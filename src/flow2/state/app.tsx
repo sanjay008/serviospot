@@ -29,8 +29,6 @@ interface AppValue {
   setRole: (role: 'customer' | 'vendor') => void;
   customerAccount: CustomerAccount | null;
   setCustomerAccount: (account: CustomerAccount | null) => void;
-  notificationsEnabled: boolean;
-  setNotificationsEnabled: (enabled: boolean) => void;
 
   providers: Provider[];
   chatMessages: Record<string, FlowChatMessage[]>;
@@ -71,7 +69,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>(currentLanguage);
   const [role, setRole] = useState<'customer' | 'vendor'>('customer');
   const [customerAccount, setCustomerAccount] = useState<CustomerAccount | null>(null);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [draft, setDraft] = useState<RequestDraft>(() => initialDraft());
   const [requests, setRequests] = useState<RequestDraft[]>(() => [{ ...SAMPLE_REQUEST }]);
   const [proposalMap, setProposalMap] = useState<Record<string, Proposal[]>>(() => ({ [SAMPLE_REQUEST.id]: buildProposals(SAMPLE_REQUEST) }));
@@ -149,7 +146,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       fulfilment: [onboarding.delivery && 'delivery', onboarding.pickup && 'pickup', onboarding.onsite && 'onsite'].filter(Boolean) as Provider['fulfilment'],
       capabilities: onboarding.capabilities,
       description: { nl: onboarding.description, en: onboarding.description },
-      plan: 'gold',
+      plan: onboarding.plan,
       approved: true,
     };
     return [own, ...PROVIDERS];
@@ -234,8 +231,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setRole,
       customerAccount,
       setCustomerAccount,
-      notificationsEnabled,
-      setNotificationsEnabled,
       providers: customerProviders,
       chatMessages,
       addChatMessage,
@@ -263,7 +258,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       t,
       role,
       customerAccount,
-      notificationsEnabled,
       draft,
       patchDraft,
       patchCount,

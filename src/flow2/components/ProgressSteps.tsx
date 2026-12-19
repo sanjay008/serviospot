@@ -39,10 +39,11 @@ export function ProgressSteps({
     return () => animation.stop();
   }, [current, progress]);
 
+  const stepWidth = trackWidth / Math.max(steps.length, 1);
   const maxIndex = Math.max(steps.length - 1, 1);
   const completedTrackWidth = progress.interpolate({
     inputRange: [0, maxIndex],
-    outputRange: [0, Math.max(trackWidth - 28, 0)],
+    outputRange: [0, Math.max(trackWidth - stepWidth, 0)],
     extrapolate: 'clamp',
   });
 
@@ -55,8 +56,8 @@ export function ProgressSteps({
         style={[styles.row, showLabels ? styles.rowWithLabels : null]}
         accessibilityRole="progressbar"
         accessibilityLabel={ui('Step {step} of {total}', { step: current + 1, total: steps.length })}>
-        <View pointerEvents="none" style={styles.track} />
-        <Animated.View pointerEvents="none" style={[styles.completedTrack, { width: completedTrackWidth }]} />
+        <View pointerEvents="none" style={[styles.track, { left: stepWidth / 2, right: stepWidth / 2 }]} />
+        <Animated.View pointerEvents="none" style={[styles.completedTrack, { left: stepWidth / 2, width: completedTrackWidth }]} />
         {steps.map((step, index) => {
           const active = index === current;
           const done = index < current;
@@ -133,11 +134,10 @@ const styles = StyleSheet.create({
   row: {
     width: '100%',
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     position: 'relative',
-    paddingHorizontal: 2,
-    minHeight: 28,
+    minHeight: 44,
   },
   rowWithLabels: {
     alignItems: 'flex-start',
@@ -145,8 +145,6 @@ const styles = StyleSheet.create({
   },
   track: {
     position: 'absolute',
-    left: 20,
-    right: 20,
     top: 13,
     height: 2,
     borderRadius: 1,
@@ -154,7 +152,6 @@ const styles = StyleSheet.create({
   },
   completedTrack: {
     position: 'absolute',
-    left: 20,
     top: 13,
     height: 2,
     borderRadius: 1,
@@ -162,6 +159,7 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   stepTarget: {
+    minHeight: 44,
     flex: 1,
     alignItems: 'center',
     gap: 6,
@@ -195,7 +193,7 @@ const styles = StyleSheet.create({
     color: palette.white,
   },
   stepLabel: {
-    color: palette.mutedSoft,
+    color: palette.muted,
     fontWeight: '600',
     textAlign: 'center',
     width: '100%',

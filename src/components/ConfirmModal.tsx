@@ -1,3 +1,4 @@
+import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,7 +40,7 @@ export function ConfirmModal({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={loading ? undefined : onClose}>
       <View style={[styles.modal, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={ui('Close')} style={styles.backdrop} onPress={loading ? undefined : onClose} />
-        <View style={[styles.card, isTablet && styles.cardWide]}>
+        <View style={[styles.card, market.dialog, isTablet && styles.cardWide]}>
           <View style={[styles.icon, danger && styles.iconDanger]}>
             <Icon name={icon} color={danger ? palette.danger : palette.accent} size={20} />
           </View>

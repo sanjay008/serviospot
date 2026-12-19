@@ -44,8 +44,8 @@ export function Button({
         <ActivityIndicator color={spinner} />
       ) : (
         <Text
-          style={[styles.label, styles[`${variant}Label` as const], { fontSize: type.button, lineHeight: type.button + 2 }, labelStyle]}
-          numberOfLines={1}>
+          style={[styles.label, styles[`${variant}Label` as const], { fontSize: type.button, lineHeight: type.button + 5 }, labelStyle]}
+          numberOfLines={2}>
           {label}
         </Text>
       )}
@@ -56,21 +56,21 @@ export function Button({
 const styles = StyleSheet.create({
   base: {
     minHeight: control.height,
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  primary: { backgroundColor: palette.accent },
+  primary: { backgroundColor: palette.accent, borderBottomWidth: 3, borderBottomColor: palette.accentDark },
   secondary: {
     backgroundColor: palette.surface,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: palette.lineStrong,
   },
   outline: {
     backgroundColor: 'transparent',
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: palette.accent,
   },
   ghost: { backgroundColor: 'transparent' },
@@ -78,6 +78,7 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.42 },
   pressed: { opacity: 0.9, transform: [{ scale: 0.985 }] },
   label: {
+    flexShrink: 1,
     fontWeight: '700',
     textAlign: 'center',
     textAlignVertical: 'center',

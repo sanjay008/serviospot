@@ -1,3 +1,4 @@
+import { market } from '@/components/MarketDesign';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/flow2/components/Icon';
@@ -21,7 +22,7 @@ export function ProposalCard({ proposal, onPress }: { proposal: Proposal; onPres
   const type = useType();
   const deviations = proposal.lines.filter((line) => line.differs).length;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={styles.card}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.card, market.panel]}>
       <View style={styles.head}>
         <Text style={[styles.name, { fontSize: type.cardTitle }]}>{proposal.providerName}</Text>
         <View style={styles.status}>
@@ -75,7 +76,7 @@ const styles = StyleSheet.create({
     borderColor: palette.accentMid,
   },
   statusText: { fontWeight: '700', color: palette.accentDark },
-  metrics: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  metrics: { padding: 12, borderRadius: 16, backgroundColor: palette.accentSoft, flexWrap: 'wrap', gap: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   metric: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   metricText: { color: palette.muted, fontWeight: '500' },
   price: { fontWeight: '800', color: palette.ink },

@@ -1,3 +1,4 @@
+import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
@@ -77,7 +78,7 @@ export function CountryCodePicker({ value, countryName, onChange }: { value: str
       <Modal visible={open} transparent animationType="slide" statusBarTranslucent onRequestClose={close}>
         <View style={styles.overlay}>
           <Pressable accessibilityRole="button" accessibilityLabel={ui('Close country picker')} style={styles.backdrop} onPress={close} />
-          <View style={[styles.sheet, { height: Math.round(height * 0.7), paddingBottom: Math.max(insets.bottom, 12) }]}>
+          <View style={[styles.sheet, market.sheet, { height: Math.round(height * 0.7), paddingBottom: Math.max(insets.bottom, 12) }]}>
             <View style={styles.handle} />
             <TextInput
               value={query}
@@ -128,7 +129,7 @@ const styles = StyleSheet.create({
   code: { fontWeight: '700', color: palette.ink },
   chevron: { color: palette.muted, marginTop: -4 },
   overlay: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(20, 18, 28, 0.42)' },
+  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: palette.overlay },
   sheet: { backgroundColor: palette.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingHorizontal: 16, gap: 12 },
   handle: { alignSelf: 'center', width: 42, height: 4, borderRadius: 2, backgroundColor: palette.lineStrong },
   search: { height: 48, borderWidth: 1, borderColor: palette.line, borderRadius: 12, paddingHorizontal: 14, color: palette.ink, backgroundColor: palette.well },

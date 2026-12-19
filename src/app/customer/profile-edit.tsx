@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
-import { API_ENABLED, useUpdateMeMutation } from '@/api';
+import { API_ENABLED, useGetMeQuery, useUpdateMeMutation } from '@/api';
+import { recordOf, textOf } from '@/api/mappers';
 import { PhotoPicker } from '@/components/PhotoPicker';
 import { Button } from '@/flow2/components/Button';
 import { Card } from '@/flow2/components/Card';
@@ -22,7 +23,13 @@ export default function CustomerProfileEditScreen() {
   const { hydrate, session } = useSessionApp();
   const type = useType();
   const [updateMe, updateState] = useUpdateMeMutation();
-  const [name, setName] = useState('');
+  const meQuery = useGetMeQuery(session.accountId, {
+    skip: !API_ENABLED || !session.signedIn || session.accountId === undefined,
+  });
+  const me = recordOf(meQuery.currentData, 'user', 'profile');
+  const [editedName, setName] = useState<string | undefined>();
+  const savedName = textOf(me, 'full_name')?.trim() || textOf(me, 'name')?.trim() || customerAccount?.name || '';
+  const name = editedName ?? savedName;
   const [email, setEmail] = useState(customerAccount?.email ?? '');
   const [phone, setPhone] = useState(customerAccount?.phone ?? '');
   const [photo, setPhoto] = useState(customerAccount?.photo ?? '');

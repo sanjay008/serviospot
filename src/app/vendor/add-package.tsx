@@ -1,3 +1,4 @@
+import { market } from '@/components/MarketDesign';
 import { currentLanguage } from '@/localization/i18n';
 import { useUiText } from '@/localization/useUiText';
 import { router } from 'expo-router';
@@ -106,8 +107,8 @@ export default function AddPackageScreen() {
                 accessibilityLabel={ui('Choose package category')}
                 accessibilityState={{ expanded: categoriesOpen }}
                 onPress={() => setCategoriesOpen((open) => !open)}
-                style={({ pressed }) => [styles.dropdown, categoriesOpen && styles.dropdownOpen, pressed && styles.buttonPressed]}>
-                <Text style={[styles.dropdownText, { fontSize: type.caption }, !selectedCategory && styles.placeholder]} numberOfLines={1}>
+                style={({ pressed }) => [styles.dropdown, market.field, categoriesOpen && styles.dropdownOpen, pressed && styles.buttonPressed]}>
+                <Text style={[styles.dropdownText, { fontSize: type.input }, !selectedCategory && styles.placeholder]} numberOfLines={1}>
                   {selectedCategory?.label || ui('Select a category')}
                 </Text>
                 <Icon name="chevron" color={palette.muted} size={16} />

@@ -1,14 +1,15 @@
+import { market } from '@/components/MarketDesign';
 import { currentLanguage } from '@/localization/i18n';
 import { phrase } from '@/localization/phrase';
 import { useUiText } from '@/localization/useUiText';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useDispatch } from 'react-redux';
 
 import { API_ENABLED, api, type ApiRecord, useGetLeadsQuery, useGetProposalQuery, useWithdrawProposalMutation } from '@/api';
-import { recordOf, rowsOf, textOf } from '@/api/mappers';
-import { requestDate, requestGuestLabel, requestRecord, requestReference, requestTitle } from '@/components/RequestBrief';
+import { leadResponseAccess, leadCustomerName, recordOf, rowsOf, textOf } from '@/api/mappers';
+import { PreviewServices, readableStatus, requestStatus, requestDate, requestGuestLabel, requestRecord, requestReference, requestTitle } from '@/components/RequestBrief';
 import { euro } from '@/data/format';
 import { Badge } from '@/flow2/components/Badge';
 import { Button } from '@/flow2/components/Button';
@@ -35,8 +36,8 @@ export default function VendorLeadsScreen() {
   const { view: routeView } = useLocalSearchParams<{ view?: string | string[] }>();
   const requestedView = Array.isArray(routeView) ? routeView[0] : routeView;
   const view = requestedView === 'proposals' ? 'proposals' : 'requests';
-  const query = useGetLeadsQuery(undefined, { skip: !enabled });
-  const sentQuery = useGetLeadsQuery('sent', { skip: !enabled || view !== 'proposals' });
+  const query = useGetLeadsQuery(undefined, { skip: !enabled, refetchOnMountOrArgChange: true });
+  const sentQuery = useGetLeadsQuery('sent', { skip: !enabled });
   // Request contact is paused for now.
   // const releases = useGetContactReleasesQuery(undefined, { skip: !enabled || view !== 'proposals' });
   // const [getContactRelease, contactResult] = useGetContactReleaseMutation();
@@ -55,7 +56,7 @@ export default function VendorLeadsScreen() {
   const sent = rowsOf(sentQuery.data);
   const sentIds = new Set(sent.map((lead) => proposalIdOf(lead)).filter(Boolean));
   const proposals = [...sent, ...withdrawnRows.filter((lead) => !sentIds.has(proposalIdOf(lead)))];
-  const proposalCount = view === 'proposals' && sentQuery.isSuccess ? proposals.length : leads.filter(isSent).length;
+  const proposalCount = sentQuery.data != null ? sent.length : sentQuery.isLoading ? '…' : leads.filter(isSent).length;
 
   const onWithdraw = async (proposalId: string) => {
     if (!enabled || !proposalId) return;
@@ -72,20 +73,16 @@ export default function VendorLeadsScreen() {
       setNotice(t(b('Voorstel ingetrokken.', 'Proposal withdrawn.')));
       void sentQuery.refetch();
       void query.refetch();
-    } catch (cause) {
-      const message = cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' && cause.message.trim()
-        ? cause.message
-        : t(b('Voorstel kon niet worden ingetrokken.', 'Could not withdraw this proposal.'));
-      setError(message);
+    } catch {
+      setError(t(b('Voorstel kon niet worden ingetrokken. Probeer het opnieuw.', 'Could not withdraw this proposal. Please try again.')));
     } finally {
       setWithdrawingId('');
     }
   };
 
   const refresh = () => {
-    const jobs = [query.refetch()];
+    const jobs = [query.refetch(), sentQuery.refetch()];
     if (view === 'proposals') {
-      jobs.push(sentQuery.refetch());
       dispatch(api.util.invalidateTags(['Proposal']));
     }
     void Promise.all(jobs);
@@ -105,8 +102,8 @@ export default function VendorLeadsScreen() {
       {view === 'requests' ? (
         <>
           {!enabled ? <EmptyState icon="inbox" title={tx('Vendor API unavailable')} body={tx('Sign in as a vendor and enable the API to load server requests.')} /> : null}
-          {query.isError ? <Text>{ui('Could not load requests from the server.')}</Text> : null}
-          {query.isSuccess && incoming.length === 0 ? <EmptyState icon="inbox" title={t(b('Geen aanvragen', 'No requests'))} body={t(b('De server heeft geen aanvragen teruggegeven.', 'The server returned no requests.'))} /> : null}
+          {query.isError ? <Notice tone="error" body={ui('Could not load requests. Pull down to try again.')} /> : null}
+          {query.isSuccess && incoming.length === 0 ? <EmptyState icon="inbox" title={t(b('Geen aanvragen', 'No requests yet'))} body={t(b('Nieuwe klantaanvragen verschijnen hier.', 'New customer requests will appear here.'))} /> : null}
           {query.isSuccess ? incoming.map((lead) => <ApiLeadCard key={rowId(lead)} lead={lead} lang={lang} />) : null}
         </>
       ) : (
@@ -116,7 +113,7 @@ export default function VendorLeadsScreen() {
           {error ? <Notice tone="error" body={error} /> : null}
           {!enabled ? <EmptyState icon="send" title={tx('Vendor API unavailable')} body={tx('Sign in as a vendor and enable the API to load proposals.')} /> : null}
           {sentQuery.isError ? <Notice tone="error" body={ui('Could not load proposals from the server.')} /> : null}
-          {sentQuery.isSuccess && proposals.length === 0 ? <EmptyState icon="send" title={t(b('Nog geen voorstellen', 'No proposals yet'))} body={t(b('De server heeft geen voorstellen teruggegeven.', 'The server returned no proposals.'))} /> : null}
+          {sentQuery.isSuccess && proposals.length === 0 ? <EmptyState icon="send" title={t(b('Nog geen voorstellen', 'No proposals yet'))} body={t(b('Je verzonden voorstellen verschijnen hier.', 'Proposals you send will appear here.'))} /> : null}
           {sentQuery.isSuccess ? proposals.map((lead) => (
             <SentProposalCard
               key={String(lead.lead_id ?? lead.id ?? lead.request_id)}
@@ -192,28 +189,65 @@ function proposalIdOf(row: ApiRecord) {
 function ApiLeadCard({ lead, lang }: { lead: ApiRecord; lang: Lang }) {
   const { t } = useApp();
   useAppOptions();
-  const tx = (en: string) => t({ en, nl: en });
   const id = rowId(lead);
   const request = requestRecord(lead) ?? lead;
   const type = useType();
-  const title = requestTitle(request, lang);
-  const status = textOf(lead, 'status', 'availability_status') || 'new';
+  const title = textOf(request, 'event_name')?.trim() || requestTitle(request, lang);
+  const { preview } = leadResponseAccess(lead);
+  const name = leadCustomerName(lead);
+  const status = textOf(lead, 'lead_status', 'status', 'availability_status') || 'new';
+  const badge = requestStatus(status);
   const guests = requestGuestLabel(request.guest_count ?? request.guests, lang);
   const date = requestDate(textOf(request, 'event_date', 'date'), lang);
-  const city = textOf(request, 'city') || '';
+  const city = textOf(request, 'city')?.trim();
+  const details = [
+    { icon: 'calendar', value: date },
+    { icon: 'people', value: guests },
+    { icon: 'pin', value: city },
+  ] as const;
   return (
-    <View style={styles.card}>
-      <View style={styles.head}>
+    <Pressable accessibilityRole="button" onPress={() => router.push(`/vendor/lead/${id}` as never)}
+      style={({ pressed }) => [market.panel, styles.incoming, pressed && styles.pressed]}>
+      <View style={styles.incomingHead}>
+        <View style={styles.eventIcon}>
+          <Icon name="party" size={20} color={palette.accentDark} />
+        </View>
         <View style={styles.headText}>
           <Text style={[styles.ref, { fontSize: type.cardTitle }]} numberOfLines={2}>{title}</Text>
-          <Text style={[styles.provider, { fontSize: type.caption }]} numberOfLines={1}>{requestReference(request, id)}</Text>
+          {name ? (
+            <Text style={[styles.provider, { fontSize: type.secondary }]} numberOfLines={2}>
+              {lang === 'nl' ? `Van ${name}` : lang === 'ar' ? `من ${name}` : `From ${name}`}
+            </Text>
+          ) : null}
         </View>
-        <Badge label={status} tone="accent" />
+        <Badge label={badge ? t(badge) : t(readableStatus(status))} tone={badge?.tone ?? 'accent'} />
       </View>
-      <View style={styles.metaRow}><Icon name="people" color={palette.muted} size={type.caption} /><Text style={[styles.metaText, { fontSize: type.caption }]}>{[guests, city].filter(Boolean).join(' · ')}</Text></View>
-      <View style={styles.metaRow}><Icon name="calendar" color={palette.muted} size={type.caption} /><Text style={[styles.metaText, { fontSize: type.caption }]}>{date}</Text></View>
-      <Button label={tx('Review request')} variant="secondary" onPress={() => router.push(`/vendor/lead/${id}` as any)} style={styles.action} />
-    </View>
+      {details.some(({ value }) => value) ? (
+        <View style={styles.facts}>
+          {details.map(({ icon, value }) => value ? (
+            <View style={styles.fact} key={icon}>
+              <Icon name={icon} color={palette.muted} size={15} />
+              <Text style={[styles.factText, { fontSize: type.caption }]}>{value}</Text>
+            </View>
+          ) : null)}
+        </View>
+      ) : null}
+      {preview ? (
+        <>
+          <PreviewServices request={request} />
+          <View style={styles.fact}>
+            <Icon name="lock" size={14} color={palette.muted} />
+            <Text style={[styles.factText, { fontSize: type.caption }]}>
+              {t(b('Upgrade je abonnement om de volledige aanvraag te bekijken en een voorstel te sturen.', 'Upgrade your plan to view the complete request and send a proposal.'))}
+            </Text>
+          </View>
+        </>
+      ) : null}
+      <View style={styles.review}>
+        <Text style={[styles.reviewText, { fontSize: type.secondary }]}>{preview ? t(b('Voorbeeld', 'View preview')) : t(b('Aanvraag bekijken', 'Review request'))}</Text>
+        <Icon name="chevron" size={16} color={palette.accentDark} />
+      </View>
+    </Pressable>
   );
 }
 
@@ -257,7 +291,7 @@ function CustomerAnswer({ proposalId, title }: { proposalId: string; title: stri
   const answer = answerOf(detail, query.data && typeof query.data === 'object' ? query.data as ApiRecord : null);
   if (!proposalId || query.isLoading || query.isError || (answer !== 'interested' && answer !== 'rejected')) return null;
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, market.panel]}>
       <View style={styles.head}>
         <View style={styles.headText}>
           <Text style={[styles.ref, { fontSize: type.cardTitle }]} numberOfLines={2}>{title}</Text>
@@ -287,7 +321,7 @@ function SentProposalCard({ row, withdrawing, onWithdraw }: { row: ApiRecord; wi
   const withdrawn = answer === 'withdrawn';
   const reference = textOf(request, 'reference') || requestReference(request, id);
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, market.panel]}>
       <View style={styles.head}>
         <View style={styles.headText}>
           <Text style={[styles.ref, { fontSize: type.cardTitle }]} numberOfLines={2}>{title}</Text>
@@ -297,7 +331,7 @@ function SentProposalCard({ row, withdrawing, onWithdraw }: { row: ApiRecord; wi
       </View>
       {Number.isFinite(total) ? <Text style={[styles.metaText, { fontSize: type.caption }]}>{euro(total)}</Text> : null}
       {answer === 'interested' || answer === 'rejected' ? <Text style={[styles.answer, { fontSize: type.caption }]}>{answer === 'interested' ? ui('The customer is interested in this proposal.') : ui('The customer rejected this proposal.')}</Text> : <Text style={[styles.metaText, { fontSize: type.caption }]}>{ui('Waiting for the customer’s answer.')}</Text>}
-      {proposalQuery.isError ? <Text style={[styles.metaText, { fontSize: type.caption }]}>{textOf(proposalQuery.error as ApiRecord, 'message') || ui('Could not load the customer answer.')}</Text> : null}
+      {proposalQuery.isError ? <Text style={[styles.metaText, { fontSize: type.caption }]}>{ui('Could not load the customer response. Pull down to try again.')}</Text> : null}
       <Button label={tx('View request')} variant="secondary" onPress={() => router.push(`/vendor/lead/${id}` as any)} style={styles.action} />
       {!withdrawn && proposalId ? <Button label={tx('Withdraw proposal')} variant="danger" loading={withdrawing} onPress={() => onWithdraw(proposalId)} /> : null}
     </View>
@@ -306,11 +340,19 @@ function SentProposalCard({ row, withdrawing, onWithdraw }: { row: ApiRecord; wi
 
 const styles = StyleSheet.create({
   card: { backgroundColor: palette.surface, borderRadius: 16, borderWidth: 1, borderColor: palette.line, padding: 14, gap: 8 },
-  head: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
+  head: { borderBottomWidth: 1, borderBottomColor: palette.line, paddingBottom: 12, marginBottom: 4, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
   headText: { flex: 1, gap: 2 },
   ref: { fontWeight: '800', color: palette.ink },
   provider: { color: palette.muted },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  incoming: { padding: 14, gap: 12, borderRadius: 18 },
+  pressed: { borderColor: palette.accentMid },
+  incomingHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  eventIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line, paddingTop: 12 },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' },
+  factText: { flexShrink: 1, color: palette.inkSecondary, fontWeight: '500' },
+  review: { width: '50%', alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: palette.accentSoft, paddingHorizontal: 14, minHeight: 42, borderRadius: 12 },
+  reviewText: { color: palette.accentDark, fontWeight: '700', flexShrink: 1 },
   metaText: { flex: 1, color: palette.muted },
   answer: { color: palette.ink, fontWeight: '600' },
   action: { minHeight: 42, alignSelf: 'stretch' },

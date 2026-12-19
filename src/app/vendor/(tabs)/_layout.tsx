@@ -1,5 +1,6 @@
+import { market } from '@/components/MarketDesign';
 import { Tabs } from 'expo-router';
-import { Platform, Pressable, StyleSheet } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/flow2/components/Icon';
@@ -8,7 +9,11 @@ import { useApp } from '@/flow2/state/app';
 import { useType } from '@/hooks/use-type';
 
 function TabIcon({ name, color, size }: { name: IconName; color: string; size: number }) {
-  return <Icon name={name} color={color} size={Math.max(16, size - 2)} />;
+  return (
+    <View style={[market.tab, color === palette.accent && market.tabSelected]}>
+      <Icon name={name} color={color} size={Math.max(16, size - 2)} />
+    </View>
+  );
 }
 
 export default function VendorTabsLayout() {
@@ -22,14 +27,15 @@ export default function VendorTabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: palette.accent,
         tabBarInactiveTintColor: palette.muted,
         tabBarStyle: {
           backgroundColor: palette.surface,
           borderTopColor: palette.line,
           borderTopWidth: StyleSheet.hairlineWidth,
-          height: 58 + bottom,
-          paddingTop: 6,
+          height: 64 + bottom,
+          paddingTop: 8,
           paddingBottom: bottom,
           elevation: 0,
           shadowOpacity: 0,
@@ -43,6 +49,9 @@ export default function VendorTabsLayout() {
             onPress={props.onPress}
             onLongPress={props.onLongPress}
             android_ripple={{ color: 'transparent' }}
+            accessibilityRole="tab"
+            accessibilityLabel={props.accessibilityLabel}
+            accessibilityState={props.accessibilityState}
             style={props.style}
           >
             {props.children}

@@ -1,3 +1,4 @@
+import { market } from '@/components/MarketDesign';
 import { Tabs, router } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,7 +11,11 @@ import { useApp } from '@/flow2/state/app';
 import { useApp as useSession } from '@/state/store';
 
 function TabIcon({ name, color, size }: { name: IconName; color: string; size: number }) {
-  return <Icon name={name} color={color} size={Math.max(16, size - 2)} />;
+  return (
+    <View style={[market.tab, color === palette.accent && market.tabSelected]}>
+      <Icon name={name} color={color} size={Math.max(16, size - 2)} />
+    </View>
+  );
 }
 
 export default function CustomerTabsLayout() {
@@ -31,14 +36,15 @@ export default function CustomerTabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: palette.accent,
         tabBarInactiveTintColor: palette.muted,
         tabBarStyle: {
           backgroundColor: palette.surface,
           borderTopColor: palette.line,
           borderTopWidth: StyleSheet.hairlineWidth,
-          height: 58 + bottom,
-          paddingTop: 6,
+          height: 64 + bottom,
+          paddingTop: 8,
           paddingBottom: bottom,
           elevation: 0,
           shadowOpacity: 0,
@@ -52,6 +58,9 @@ export default function CustomerTabsLayout() {
             onPress={props.onPress}
             onLongPress={props.onLongPress}
             android_ripple={{ color: 'transparent' }}
+            accessibilityRole="tab"
+            accessibilityLabel={props.accessibilityLabel}
+            accessibilityState={props.accessibilityState}
             style={props.style}
           >
             {props.children}
@@ -73,7 +82,10 @@ export default function CustomerTabsLayout() {
               onPress={() => openIfSignedIn('/customer/requests', props)}
               onLongPress={props.onLongPress}
               android_ripple={{ color: 'transparent' }}
-              style={props.style}
+              accessibilityRole="tab"
+            accessibilityLabel={props.accessibilityLabel}
+            accessibilityState={props.accessibilityState}
+            style={props.style}
             >
               {props.children}
             </Pressable>
@@ -108,7 +120,10 @@ export default function CustomerTabsLayout() {
               onPress={() => openIfSignedIn('/customer/chat', props)}
               onLongPress={props.onLongPress}
               android_ripple={{ color: 'transparent' }}
-              style={props.style}
+              accessibilityRole="tab"
+            accessibilityLabel={props.accessibilityLabel}
+            accessibilityState={props.accessibilityState}
+            style={props.style}
             >
               {props.children}
             </Pressable>

@@ -36,10 +36,10 @@ export function OfferingSummaryCard({ item, footer }: { item: VendorOffering; fo
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 6 },
+  card: { gap: 10 },
   heading: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   title: { flex: 1, color: palette.ink, fontWeight: '800' },
-  price: { color: palette.accentDark, fontWeight: '800', textAlign: 'right' },
+  price: { maxWidth: '48%', paddingVertical: 5, paddingHorizontal: 10, overflow: 'hidden', borderRadius: 14, backgroundColor: palette.accentSoft, color: palette.accentDark, fontWeight: '800', textAlign: 'right' },
   meta: { color: palette.muted, fontWeight: '600' },
   details: { color: palette.ink },
   footer: { marginTop: 8, paddingTop: 14, borderTopWidth: 1, borderTopColor: palette.line },

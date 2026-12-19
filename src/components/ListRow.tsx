@@ -9,7 +9,7 @@ export function ListRow({ title, subtitle, onPress, icon, trailing }: { title: s
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.row}>
       {icon ? (
-        <View style={styles.well}>
+        <View style={[styles.well, { borderRadius: 22 }]}>
           <Icon name={icon} color={palette.accent} size={18} />
         </View>
       ) : null}

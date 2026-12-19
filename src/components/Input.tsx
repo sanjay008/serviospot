@@ -1,3 +1,4 @@
+import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
@@ -29,6 +30,7 @@ export function Input({
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
 }) {
   const ui = useUiText();
+  const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
   const type = useType();
   return (
@@ -44,6 +46,8 @@ export function Input({
         </View>
       ) : null}
       <TextInput
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -53,7 +57,7 @@ export function Input({
         secureTextEntry={secure ? hidden : false}
         autoCapitalize={autoCapitalize}
         autoCorrect={autoCapitalize === 'none' ? false : undefined}
-        style={[styles.input, { fontSize: type.input }, multiline && styles.multi, error ? styles.bad : null]}
+        style={[styles.input, focused && { borderColor: palette.accent, backgroundColor: palette.surface }, { fontSize: type.input }, multiline && styles.multi, error ? styles.bad : null]}
         textAlignVertical={multiline ? 'top' : 'center'}
       />
       {error ? <Text style={[styles.error, { fontSize: type.helper, lineHeight: leading(type.helper, 4) }]}>{ui(error)}</Text> : hint ? <Text style={[styles.hint, { fontSize: type.helper, lineHeight: leading(type.helper, 4) }]}>{hint}</Text> : null}
@@ -64,14 +68,10 @@ export function Input({
 const styles = StyleSheet.create({
   wrap: { gap: 6 },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  label: { fontWeight: '600', color: palette.inkSecondary },
+  label: { fontWeight: '700', color: palette.ink },
   toggle: { fontWeight: '700', color: palette.accentDark },
   input: {
-    minHeight: 52,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: palette.line,
-    backgroundColor: palette.surface,
+    ...market.field,
     paddingHorizontal: 16,
     color: palette.ink,
   },

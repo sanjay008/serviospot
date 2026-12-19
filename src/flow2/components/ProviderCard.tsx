@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Badge } from '@/flow2/components/Badge';
 import { Icon } from '@/flow2/components/Icon';
-import { palette, radius, shadowSoft, spacing } from '@/flow2/constants/theme';
+import { palette, radius, spacing } from '@/flow2/constants/theme';
 import { money } from '@/flow2/data/format';
 import { b } from '@/flow2/data/options';
 import { PLAN_LABELS } from '@/flow2/data/seed';
@@ -76,7 +76,6 @@ const styles = StyleSheet.create({
     borderColor: palette.line,
     padding: spacing.lg,
     gap: spacing.md,
-    ...shadowSoft,
   },
   pressed: { opacity: 0.92, borderColor: palette.accentMid },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },

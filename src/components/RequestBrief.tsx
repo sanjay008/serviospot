@@ -1,3 +1,4 @@
+import { market } from '@/components/MarketDesign';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { ApiRecord } from '@/api/types';
@@ -88,6 +89,73 @@ export function requestRecord(lead: ApiRecord | null | undefined): ApiRecord | n
   return { ...lead, ...nested, details: nested.details ?? lead.details };
 }
 
+export function PreviewServices({ request, detailed = false }: { request: ApiRecord; detailed?: boolean }) {
+  const { t, lang } = useApp();
+  const options = useAppOptions();
+  const type = useType();
+  const rows = [
+    [t(b('Keuken', 'Cuisine')), join(list(request.cuisines).map((code) => named(code, lang, options.cuisines)))],
+    [t(b('Benodigdheden', 'Needs')), join(list(request.needs).map((code) => taskName(code, lang)))],
+    [t(b('Diensten', 'Services')), join(list(request.services).map((code) => named(code, lang, options.serviceOfferings)))],
+  ];
+  if (detailed) return rows.map(([label, value]) => <LeadRow key={label} label={label} value={value} />);
+  return rows.map(([label, value]) => value ? (
+    <View key={label} style={styles.line}>
+      <Text style={[styles.lineLabel, { fontSize: type.caption }]}>{label}</Text>
+      <Text style={[styles.lineValue, { fontSize: type.secondary }]}>{value}</Text>
+    </View>
+  ) : null);
+}
+
+function LeadRow({ icon, label, value }: { icon?: IconName; label: string; value: string }) {
+  const type = useType();
+  const { fontScale, width } = useWindowDimensions();
+  if (!value) return null;
+  const stacked = width / fontScale < 310 || value.length > 60;
+  return (
+    <View style={[styles.fact, stacked && styles.stacked]}>
+      <View style={[styles.factLabel, !stacked && styles.labelColumn]}>
+        {icon && <Icon name={icon} size={17} color={palette.accentDark} />}
+        <Text style={[styles.itemLabel, { fontSize: type.secondary, flexShrink: 1 }]}>{label}</Text>
+      </View>
+      <Text style={[styles.factValue, !stacked && styles.valueColumn, { fontSize: type.secondary }]}>{value}</Text>
+    </View>
+  );
+}
+
+export function VendorRequestBrief({ request, preview }: { request: ApiRecord; preview: boolean }) {
+  const { t, lang } = useApp();
+  useAppOptions();
+  const type = useType();
+  const date = prettyDate(field(request, 'event_date', 'date'), lang);
+  const city = field(request, 'city');
+  const sections = preview ? [] : cateringSections(request, lang, t);
+  return (
+    <>
+      <View style={[market.panel, styles.summary]}>
+        <View style={styles.banner}>
+          <Text style={[styles.bannerTitle, { fontSize: type.sectionTitle }]}>{requestTitle(request, lang)}</Text>
+        </View>
+        <View style={styles.facts}>
+          <LeadRow icon="calendar" label={t(b('Datum', 'Date'))} value={date} />
+          {!preview && <LeadRow label={t(b('Tijd', 'Time'))} value={timeRange(request, lang)} />}
+          <LeadRow icon="pin" label={t(b('Plaats', 'Location'))} value={preview ? city : [city, field(request, 'postcode'), field(request, 'location')].filter(Boolean).join(', ')} />
+          <LeadRow icon="people" label={t(b('Gasten', 'Guests'))} value={guestLabel(field(request, 'guest_count', 'guests'), lang)} />
+          {preview ? <PreviewServices request={request} detailed /> :
+            <LeadRow label={t(b('Flexibiliteit', 'Date flexibility'))} value={flexibilityLabel(request.flexible_date ?? detailsOf(request).flexible_date, t)} />}
+        </View>
+      </View>
+      {sections.map(section => (
+        <View key={section.title} style={[market.panel, styles.facts]}>
+          <Text style={[styles.groupTitle, { fontSize: type.cardTitle }]}>{section.title}</Text>
+          {section.rows.map(item => <LeadRow key={item.label} {...item} />)}
+          {section.note && <Text style={[styles.note, { fontSize: type.secondary, paddingVertical: 12 }]}>{section.note}</Text>}
+        </View>
+      ))}
+    </>
+  );
+}
+
 export function RequestBrief({ request }: { request: ApiRecord }) {
   const { t, lang } = useApp();
   useAppOptions();
@@ -100,7 +168,7 @@ export function RequestBrief({ request }: { request: ApiRecord }) {
   return (
     <>
       <Text style={[styles.heroTitle, { fontSize: type.screenTitle, lineHeight: leading(type.screenTitle, 4) }]}>{title}</Text>
-      <View style={styles.card}>
+      <View style={[styles.card, market.panel]}>
         <View style={styles.grid}>
           <EventDetailItem icon="calendar" label={t(b('Datum en tijd', 'Date and time'))} value={when} />
           <EventDetailItem icon="people" label={t(b('Gasten', 'Guest count'))} value={guestLabel(field(request, 'guest_count', 'guests'), lang)} />
@@ -110,7 +178,7 @@ export function RequestBrief({ request }: { request: ApiRecord }) {
         </View>
       </View>
       {sections.length > 0 ? (
-        <View style={styles.card}>
+        <View style={[styles.card, market.panel]}>
           {sections.map((section) => (
             <View key={section.title} style={styles.block}>
               <Text style={[styles.section, { fontSize: type.sectionTitle, lineHeight: leading(type.sectionTitle, 4) }]}>{section.title}</Text>
@@ -351,6 +419,17 @@ function readable(value: string) {
 }
 
 const styles = StyleSheet.create({
+  summary: { overflow: 'hidden', padding: 0 },
+  banner: { backgroundColor: palette.accentSoft, paddingHorizontal: spacing.lg, paddingVertical: 14 },
+  bannerTitle: { color: palette.accentDark, fontWeight: '700' },
+  groupTitle: { color: palette.accentDark, fontWeight: '700', paddingTop: 12, paddingBottom: 10 },
+  facts: { paddingHorizontal: spacing.lg, paddingVertical: 3 },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line },
+  stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 5 },
+  factLabel: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  labelColumn: { flex: 4 },
+  factValue: { color: palette.ink, fontWeight: '600' },
+  valueColumn: { flex: 6, textAlign: 'right' },
   heroTitle: { color: palette.ink, fontWeight: '700', letterSpacing: -0.3 },
   card: { gap: spacing.lg, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 },

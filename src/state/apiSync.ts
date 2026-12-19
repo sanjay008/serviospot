@@ -1,3 +1,4 @@
+import { subscriptionPlan } from '@/payments/planCards';
 import { skipToken } from '@reduxjs/toolkit/query/react';
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 
@@ -13,7 +14,6 @@ import {
   useGetLegalQuery,
   useGetMeQuery,
   useGetMessagesQuery,
-  useGetNotificationSettingsQuery,
   useGetNotificationsQuery,
   useGetOfferingQuery,
   useGetPlansQuery,
@@ -51,7 +51,6 @@ import {
   toLead,
   toMessage,
   toNotification,
-  toNotify,
   toOffering,
   toPlan,
   toPreferences,
@@ -104,16 +103,6 @@ export function useNotificationsSync(audience: 'customer' | 'provider') {
     fill('notifications', rowsOf(data).map((row) => toNotification(row, audience)).filter(hasId), (item) => item.audience === audience),
   );
   return { isLoading: list.isLoading, isFetching: list.isFetching, refetch: list.refetch };
-}
-
-export function useNotifySettingsSync() {
-  const { hydrate, notify } = useApp();
-  const signedIn = useSignedIn();
-  const settings = useGetNotificationSettingsQuery(undefined, { skip: !signedIn });
-  useOnData(settings.data, (data) => {
-    const record = recordOf(data, 'settings');
-    if (record) hydrate({ notify: toNotify(record, notify) });
-  });
 }
 
 export function useConversationsSync(box: 'customer' | 'provider') {
@@ -384,8 +373,7 @@ export function useSubscriptionSync() {
   const invoices = useGetInvoicesQuery(undefined, { skip: !signedIn });
   usePlansSync();
   useOnData(subscription.data, (data) => {
-    const planRecord = recordOf(data, 'subscription', 'plan') ?? recordOf(data);
-    const plan = planOf(textOf(planRecord ?? {}, 'code', 'plan', 'plan_name', 'name'));
+    const plan = subscriptionPlan(data);
     if (plan) hydrate({ session: { planId: plan } });
   });
   const rows = useMemo(() => rowsOf(invoices.data).map(toInvoice).filter(hasId), [invoices.data]);

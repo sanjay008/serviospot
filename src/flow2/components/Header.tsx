@@ -1,3 +1,4 @@
+import { PlaceSetting } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -36,9 +37,9 @@ export function Header({
           style={styles.back}>
           <Icon name="back" color={palette.accentDark} size={18} />
         </Pressable>
-      ) : null}
+      ) : <PlaceSetting />}
       <View style={styles.titles}>
-        <Text style={[styles.title, { fontSize: titleSize, lineHeight: leading(titleSize, 4) }]} numberOfLines={1}>
+        <Text style={[styles.title, { fontSize: titleSize, lineHeight: leading(titleSize, 4) }]} numberOfLines={2}>
           {title}
         </Text>
         {subtitle ? (
@@ -47,7 +48,7 @@ export function Header({
           </Text>
         ) : null}
       </View>
-      <View style={styles.right}>{right}</View>
+      {right ? <View style={styles.right}>{right}</View> : null}
     </View>
   );
 }
@@ -69,7 +70,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: palette.surface,
+    backgroundColor: palette.bg,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: palette.line,
   },
@@ -79,12 +80,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: palette.well,
+    backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.line,
   },
   titles: { flex: 1, gap: 2, minWidth: 0 },
-  title: { fontWeight: '800', color: palette.ink, letterSpacing: -0.2 },
+  title: { fontWeight: '800', color: palette.ink, letterSpacing: -0.65 },
   subtitle: { color: palette.muted, fontWeight: '500' },
   right: { flexShrink: 1, alignItems: 'flex-end', maxWidth: '46%' },
   page: { gap: spacing.xs, paddingTop: spacing.sm },

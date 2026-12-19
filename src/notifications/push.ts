@@ -1,3 +1,4 @@
+import { allowsPush } from './preferences';
 import { Platform } from 'react-native';
 
 import type { AppNotification, NotifyPrefs } from '@/data/types';
@@ -20,16 +21,23 @@ function loadNotifications(): NotificationsModule | null {
 
 const Notifications = loadNotifications();
 
-if (Notifications) {
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-      shouldShowBanner: true,
-      shouldShowList: true,
-    }),
-  });
+let preferences: NotifyPrefs | undefined;
+
+export function setForegroundPreferences(next?: NotifyPrefs) {
+  preferences = next;
 }
+
+Notifications?.setNotificationHandler({
+  handleNotification: async (note) => {
+    const show = allowsPush(preferences, note.request.content.data ?? {});
+    return {
+      shouldPlaySound: show,
+      shouldSetBadge: false,
+      shouldShowBanner: show,
+      shouldShowList: show,
+    };
+  },
+});
 
 export function notificationOpenedApp() {
   return handledLaunch;
@@ -96,13 +104,14 @@ export async function prepareNotifications() {
   }
   const current = await Notifications.getPermissionsAsync();
   if (current.status === 'granted') return 'granted' as const;
+  if (current.canAskAgain === false) return 'denied' as const;
   const requested = await Notifications.requestPermissionsAsync();
   if (requested.status === 'granted') return 'granted' as const;
   return requested.status === 'denied' ? 'denied' as const : 'undetermined' as const;
 }
 
 export async function presentLocal(note: Pick<AppNotification, 'title' | 'body' | 'href'>) {
-  if (!Notifications || Platform.OS === 'web') return;
+  if (!Notifications || Platform.OS === 'web' || !preferences || !wantsPush(preferences, note)) return;
   try {
     await Notifications.scheduleNotificationAsync({
       content: {

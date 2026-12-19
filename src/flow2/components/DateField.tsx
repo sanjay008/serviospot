@@ -1,3 +1,4 @@
+import { market } from '@/components/MarketDesign';
 import { currentLocale } from '@/localization/i18n';
 import { useUiText } from '@/localization/useUiText';
 import { DateTimePicker, type DateTimePickerEvent } from '@expo/ui/community/datetime-picker';
@@ -6,7 +7,7 @@ import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/flow2/components/Icon';
-import { control, palette, radius, spacing } from '@/flow2/constants/theme';
+import { palette, spacing } from '@/flow2/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
 
 function startOfToday() {
@@ -42,6 +43,7 @@ export function DateField({
   placeholder,
   hint,
   error,
+  required = false,
   minimumDate,
 }: {
   label?: string;
@@ -50,6 +52,7 @@ export function DateField({
   placeholder?: string;
   hint?: string;
   error?: string;
+  required?: boolean;
   minimumDate?: Date;
 }) {
   const ui = useUiText();
@@ -69,7 +72,11 @@ export function DateField({
     return minDate;
   }, [selected, minDate]);
 
-  const openPicker = () => setOpen(true);
+  const [pendingDate, setPendingDate] = useState<Date | null>(null);
+  const openPicker = () => {
+    setPendingDate(pickerValue);
+    setOpen(true);
+  };
   const closePicker = () => setOpen(false);
 
   const applyDate = (next?: Date) => {
@@ -87,30 +94,23 @@ export function DateField({
   };
 
   const onIosChange = (_event: DateTimePickerEvent, date?: Date) => {
-    applyDate(date);
+    if (date) setPendingDate(date);
   };
 
   return (
     <View style={styles.wrap}>
-      {label ? <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>{label}</Text> : null}
+      {label ? <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>{label}{required ? <Text style={styles.required}> *</Text> : null}</Text> : null}
 
-      <View style={[styles.field, selected ? styles.fieldFilled : styles.fieldEmpty, error ? styles.bad : null]}>
-        <View style={styles.valueBlock}>
-          <Text style={[styles.caption, { fontSize: type.micro }]}>{selected ? ui('Selected date') : ui('Pick a date')}</Text>
-          <Text style={[styles.value, { fontSize: type.input }, !selected && styles.placeholder]} numberOfLines={1}>
-            {selected ? formatDisplay(selected) : placeholder ?? ui('No date selected')}
-          </Text>
-        </View>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={label ? ui('Open calendar for {label}', { label }) : ui('Open calendar')}
-          onPress={openPicker}
-          hitSlop={6}
-          style={({ pressed }) => [styles.iconBtn, pressed && styles.iconBtnPressed]}>
-          <Icon name="calendar" color="#FFFFFF" size={18} />
-        </Pressable>
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label ? ui('Open calendar for {label}', { label }) : ui('Open calendar')}
+        onPress={openPicker}
+        style={({ pressed }) => [styles.field, error ? styles.bad : null, pressed && styles.fieldPressed]}>
+        <Text style={[styles.value, { fontSize: type.input }, !selected && styles.placeholder]} numberOfLines={1}>
+          {selected ? formatDisplay(selected) : placeholder ?? ui('No date selected')}
+        </Text>
+        <Icon name="calendar" color={palette.accentDark} size={20} />
+      </Pressable>
 
       {error ? (
         <Text style={[styles.error, { fontSize: type.caption, lineHeight: leading(type.caption, 5) }]}>{error}</Text>
@@ -137,17 +137,18 @@ export function DateField({
             <>
               <Pressable style={styles.backdrop} onPress={closePicker} />
               <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+                <View style={market.grip} />
                 <View style={styles.sheetHeader}>
                   <Pressable onPress={closePicker} hitSlop={8}>
                     <Text style={[styles.sheetAction, { fontSize: type.body }]}>{ui('Cancel')}</Text>
                   </Pressable>
                   <Text style={[styles.sheetTitle, { fontSize: type.body }]}>{label ?? ui('Select date')}</Text>
-                  <Pressable onPress={closePicker} hitSlop={8}>
+                  <Pressable onPress={() => { applyDate(pendingDate ?? pickerValue); closePicker(); }} hitSlop={8}>
                     <Text style={[styles.sheetActionDone, { fontSize: type.body }]}>{ui('Done')}</Text>
                   </Pressable>
                 </View>
                 <DateTimePicker
-                  value={pickerValue}
+                  value={pendingDate ?? pickerValue}
                   mode="date"
                   display="inline"
                   minimumDate={minDate}
@@ -166,48 +167,19 @@ export function DateField({
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xs },
-  label: { fontWeight: '600', color: palette.inkSecondary },
+  label: { fontWeight: '700', color: palette.ink },
+  required: { color: palette.danger, fontWeight: '800' },
   field: {
-    minHeight: 56,
-    borderRadius: radius.lg - 2,
-    borderWidth: 1.5,
-    paddingLeft: spacing.lg - 2,
-    paddingRight: spacing.sm,
+    ...market.field,
+    paddingHorizontal: spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
   },
-  fieldEmpty: {
-    backgroundColor: palette.well,
-    borderColor: palette.lineStrong,
-    borderStyle: 'dashed',
-  },
-  fieldFilled: {
-    backgroundColor: palette.surface,
-    borderColor: palette.lineStrong,
-    borderStyle: 'solid',
-  },
-  valueBlock: { flex: 1, gap: 2, minWidth: 0 },
-  caption: {
-    color: palette.muted,
-    fontWeight: '700',
-    letterSpacing: 0.3,
-    textTransform: 'uppercase',
-  },
-  value: { color: palette.ink, fontWeight: '700' },
-  placeholder: { color: palette.mutedSoft, fontWeight: '500' },
-  iconBtn: {
-    width: control.icon + 2,
-    height: control.icon + 2,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: palette.accent,
-  },
-  iconBtnPressed: {
-    backgroundColor: palette.accentDark,
-  },
-  bad: { borderColor: palette.danger, borderStyle: 'solid' },
+  fieldPressed: { borderColor: palette.accent, backgroundColor: palette.accentSoft },
+  value: { flex: 1, color: palette.ink, includeFontPadding: false },
+  placeholder: { color: palette.mutedSoft },
+  bad: { borderColor: palette.danger, backgroundColor: '#FFF8F8' },
   error: { color: palette.danger },
   hint: { color: palette.muted },
   modalRoot: {
@@ -224,9 +196,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.overlay,
   },
   sheet: {
-    backgroundColor: palette.surface,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
+    ...market.sheet,
     paddingTop: spacing.sm,
     paddingHorizontal: spacing.sm,
   },
