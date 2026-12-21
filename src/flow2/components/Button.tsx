@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { MotionPressable } from '@/components/MotionPressable';
+import { ActivityIndicator, StyleSheet, Text, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { control, palette, radius } from '@/flow2/constants/theme';
 import { useType } from '@/hooks/use-type';
@@ -28,16 +29,15 @@ export function Button({
     variant === 'primary' || variant === 'danger' ? palette.white : palette.accentDark;
 
   return (
-    <Pressable
+    <MotionPressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !!busy }}
       disabled={busy}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         styles.base,
         styles[variant],
         busy && styles.disabled,
-        pressed && !busy && styles.pressed,
         style,
       ]}>
       {loading ? (
@@ -49,7 +49,7 @@ export function Button({
           {label}
         </Text>
       )}
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -76,7 +76,6 @@ const styles = StyleSheet.create({
   ghost: { backgroundColor: 'transparent' },
   danger: { backgroundColor: palette.danger },
   disabled: { opacity: 0.42 },
-  pressed: { opacity: 0.9, transform: [{ scale: 0.985 }] },
   label: {
     flexShrink: 1,
     fontWeight: '700',

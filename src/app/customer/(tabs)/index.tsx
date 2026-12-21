@@ -1,7 +1,8 @@
+import { FloatingBarHeight } from '@/hooks/use-tab-bar-style';
 import { market, PlaceSetting } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { API_ENABLED, useDeleteFavoriteMutation, useGetCategoriesQuery, useGetFavoritesQuery, useGetProvidersQuery, useSaveFavoriteMutation, useSearchProvidersQuery } from '@/api';
@@ -25,6 +26,7 @@ import { useApp as useSession } from '@/state/store';
 
 export default function CustomerHomeScreen() {
   const ui = useUiText();
+  const tabHeight = useContext(FloatingBarHeight);
   const { t, lang } = useApp();
   const { session, restored } = useSession();
   const signedIn = API_ENABLED && restored && session.signedIn && session.mode === 'customer';
@@ -129,7 +131,7 @@ export default function CustomerHomeScreen() {
           data={filtered}
           keyExtractor={(item) => item.id}
           style={styles.list}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={{ paddingBottom: tabHeight + spacing.sm }}
           keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={isFetching && !isLoading} onRefresh={() => { void resultsQuery.refetch(); void categoriesQuery.refetch(); if (signedIn) void favoritesQuery.refetch(); }} tintColor={palette.accent} colors={[palette.accent]} />}
           ListHeaderComponent={
@@ -275,7 +277,6 @@ function positiveDecimal(value: unknown) {
 const styles = StyleSheet.create({
   screen: { flex: 1, paddingTop: spacing.sm, gap: spacing.sm },
   list: { flex: 1 },
-  listContent: { paddingBottom: spacing.sm },
   separator: { height: 10 },
   discovery: { padding: 12, gap: 8, borderRadius: 20 },
   brandRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },

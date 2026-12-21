@@ -1,3 +1,5 @@
+import { useFocusEffect } from 'expo-router';
+import { focusChat } from '@/notifications/activeChat';
 import { currentLocale } from '@/localization/i18n';
 import { useUiText } from '@/localization/useUiText';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -45,6 +47,10 @@ export function RealtimeChat({ conversationId, role, recipient }: Props) {
   const ui = useUiText();
   const { session, restored } = useSession();
   const enabled = API_ENABLED && restored && session.signedIn;
+  useFocusEffect(useCallback(() => {
+    if (enabled && conversationId) return focusChat(conversationId);
+  }, [enabled, conversationId]));
+
   const meQuery = useGetMeQuery(undefined, { skip: !enabled });
   const messagesQuery = useGetMessagesQuery(conversationId, { skip: !enabled || !conversationId, pollingInterval: 5000 });
   const [sendApiMessage, sendState] = useSendMessageMutation();

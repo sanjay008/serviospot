@@ -2,9 +2,9 @@
   "expo": {
     "name": "ServioSpot",
     "slug": "ServioSpot",
-    "version": "1.0.0",
+    "version": "1.0.5",
     "orientation": "default",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/ioslogo.png",
     "scheme": "serviospot",
     "userInterfaceStyle": "automatic",
     "locales": {
@@ -13,10 +13,11 @@
       "ar": "./translations/native.ar.json"
     },
     "ios": {
-      "version": "1.0.0",
+      "icon": "./assets/images/ioslogo.png",
+      "version": "1.0.1",
       "googleServicesFile": "./GoogleService-Info.plist",
       "bundleIdentifier": "com.serviospot.app",
-      "buildNumber": "4",
+      "buildNumber": "5",
       "associatedDomains": [
         "applinks:app.erpportaal.nl"
       ],
@@ -26,11 +27,12 @@
       }
     },
     "android": {
-      "version": "1.0.3",
+      "icon": "./assets/images/androidlogo.png",
+      "version": "1.0.5",
       "googleServicesFile": "./google-services.json",
       "package": "com.serviospot.app",
       "allowBackup": false,
-      "versionCode": 5,
+      "versionCode": 7,
       "intentFilters": [
         {
           "action": "VIEW",
@@ -81,9 +83,15 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#7C5BFF",
-          "image": "./assets/images/splash-logo.png",
-          "imageWidth": 150,
+          "backgroundColor": "#006C60",
+          "ios": {
+            "image": "./assets/images/ioslogo.png",
+            "imageWidth": 150
+          },
+          "android": {
+            "image": "./assets/images/androidlogo.png",
+            "imageWidth": 150
+          },
           "resizeMode": "contain"
         }
       ],

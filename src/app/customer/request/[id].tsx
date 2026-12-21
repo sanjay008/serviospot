@@ -265,15 +265,22 @@ function SheetFrame({ visible, title, onClose, children }: { visible: boolean; t
   const type = useType();
   return (
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.sheetHost} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={[styles.sheet, market.sheet, { paddingBottom: Math.max(insets.bottom, spacing.lg), maxWidth: width >= 768 ? 560 : width, width: '100%' }]}>
-        <View style={styles.handle} />
-        <Text style={[styles.sheetTitle, { fontSize: type.sectionTitle }]}>{title}</Text>
-        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={styles.sheetBody} showsVerticalScrollIndicator={false}>
-          {children}
-        </ScrollView>
-      </View>
+      <KeyboardAvoidingView
+        pointerEvents="box-none"
+        style={[styles.sheetHost, { paddingTop: insets.top + spacing.sm }]}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <View style={[styles.sheet, market.sheet, { paddingBottom: Math.max(insets.bottom, spacing.sm), maxWidth: width >= 768 ? 560 : width }]}>
+          <View style={styles.handle} />
+          <Text style={[styles.sheetTitle, { fontSize: type.sectionTitle }]}>{title}</Text>
+          <ScrollView
+            style={styles.sheetScroll}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.sheetBody}
+            showsVerticalScrollIndicator={false}>
+            {children}
+          </ScrollView>
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -379,7 +386,8 @@ const styles = StyleSheet.create({
   backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: palette.overlay },
   sheet: {
     width: '100%',
-    maxHeight: '88%',
+    maxHeight: '100%',
+    flexShrink: 1,
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.sm,
     borderTopLeftRadius: radius.xl,
@@ -388,6 +396,7 @@ const styles = StyleSheet.create({
   },
   handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: radius.full, backgroundColor: palette.lineStrong, marginBottom: spacing.md },
   sheetTitle: { color: palette.ink, fontWeight: '700', marginBottom: spacing.md },
+  sheetScroll: { flexGrow: 0, flexShrink: 1 },
   sheetBody: { gap: spacing.md, paddingBottom: spacing.lg },
   sheetHint: { color: palette.inkSecondary, fontWeight: '400' },
 });

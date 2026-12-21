@@ -1,3 +1,4 @@
+import { useReducedMotion } from 'react-native-reanimated';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -34,6 +35,7 @@ function BootGate({ children }: { children: ReactNode }) {
 }
 
 export default function RootLayout() {
+  const reduceMotion = useReducedMotion();
   return (
     <Provider store={store}>
       <SafeAreaProvider>
@@ -44,7 +46,7 @@ export default function RootLayout() {
               <AppOptionsProvider>
                 <AnalyticsScreenTracker />
                 <NotificationSetup>
-                  <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.bg } }} />
+                  <Stack screenOptions={{ animation: reduceMotion ? 'none' : 'slide_from_right', headerShown: false, contentStyle: { backgroundColor: palette.bg } }} />
                 </NotificationSetup>
                 <InAppUpdateChecker />
                 <RequiredVendorOnboardingModal />

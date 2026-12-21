@@ -1,5 +1,6 @@
+import { useTabBarStyle } from '@/hooks/use-tab-bar-style';
 import { useUiText } from '@/localization/useUiText';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { BackHandler, StyleSheet, Text } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 
@@ -16,6 +17,7 @@ import { rowsOf, textOf } from '@/api/mappers';
 export default function VendorChatTab() {
   const ui = useUiText();
   const navigation = useNavigation();
+  const tabBarStyle = useTabBarStyle();
   const { session, restored } = useSession();
   const { conversation } = useLocalSearchParams<{ conversation?: string }>();
   const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
@@ -37,9 +39,9 @@ export default function VendorChatTab() {
   useEffect(() => { if (conversation) setActiveId(String(conversation)); }, [conversation]);
   const active = conversations.find((item) => item.id === activeId);
 
-  useEffect(() => {
-    navigation.setOptions({ tabBarStyle: activeId ? { display: 'none' } : undefined });
-  }, [activeId, navigation]);
+  useLayoutEffect(() => {
+    navigation.setOptions({ tabBarStyle: activeId ? { display: 'none' } : tabBarStyle });
+  }, [activeId, navigation, tabBarStyle]);
 
   useFocusEffect(useCallback(() => {
     if (!activeId) return;

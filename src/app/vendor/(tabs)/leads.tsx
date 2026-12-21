@@ -3,8 +3,8 @@ import { currentLanguage } from '@/localization/i18n';
 import { phrase } from '@/localization/phrase';
 import { useUiText } from '@/localization/useUiText';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useContext, useState } from 'react';
+import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useDispatch } from 'react-redux';
 
 import { API_ENABLED, api, type ApiRecord, useGetLeadsQuery, useGetProposalQuery, useWithdrawProposalMutation } from '@/api';
@@ -18,7 +18,7 @@ import { Header } from '@/flow2/components/Header';
 import { Icon } from '@/flow2/components/Icon';
 import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
-import { SectionTitle } from '@/flow2/components/SectionTitle';
+import { FloatingBarHeight } from '@/hooks/use-tab-bar-style';
 import { palette } from '@/flow2/constants/theme';
 import { useAppOptions } from '@/flow2/data/appOptions';
 import { b } from '@/flow2/data/options';
@@ -46,7 +46,8 @@ export default function VendorLeadsScreen() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   // const [contactError, setContactError] = useState('');
-  const [withdrawingId, setWithdrawingId] = useState('');
+  const [search, setSearch] = useState('');
+  const barHeight = useContext(FloatingBarHeight);
   const [withdrawnRows, setWithdrawnRows] = useState<ApiRecord[]>([]);
   const type = useType();
   const dispatch = useDispatch();
@@ -54,29 +55,34 @@ export default function VendorLeadsScreen() {
   const isSent = (lead: ApiRecord) => !!(lead.proposal || lead.proposal_id || ['sent', 'proposal', 'submitted', 'withdrawn'].includes(String(lead.status ?? '').toLowerCase()));
   const incoming = leads.filter((lead) => !isSent(lead));
   const sent = rowsOf(sentQuery.data);
-  const sentIds = new Set(sent.map((lead) => proposalIdOf(lead)).filter(Boolean));
-  const proposals = [...sent, ...withdrawnRows.filter((lead) => !sentIds.has(proposalIdOf(lead)))];
-  const proposalCount = sentQuery.data != null ? sent.length : sentQuery.isLoading ? '…' : leads.filter(isSent).length;
+  const withdrawn = new Map(withdrawnRows.map(row => [proposalIdOf(row), row]));
+  const sentIds = new Set(sent.map(proposalIdOf));
+  const proposals = [
+    ...sent.map(row => withdrawn.get(proposalIdOf(row)) ?? row),
+    ...withdrawnRows.filter(row => !sentIds.has(proposalIdOf(row))),
+  ];
+  const proposalCount = sentQuery.data != null ? proposals.length : sentQuery.isLoading ? '…' : leads.filter(isSent).length;
+  const term = search.trim().toLowerCase();
+  const results = term ? proposals.filter(row =>
+    [proposalTitle(row), proposalReference(row)].some(value => value.toLowerCase().includes(term.replace(/^#/, '')))
+  ) : proposals;
 
   const onWithdraw = async (proposalId: string) => {
     if (!enabled || !proposalId) return;
     setNotice('');
     setError('');
-    setWithdrawingId(proposalId);
     try {
       await withdrawProposal(proposalId).unwrap();
       const row = sent.find((lead) => proposalIdOf(lead) === proposalId);
       if (row) {
         const proposal = row.proposal && typeof row.proposal === 'object' ? row.proposal as ApiRecord : {};
-        setWithdrawnRows((current) => [{ ...row, proposal: { ...proposal, status: 'withdrawn' }, status: 'withdrawn' }, ...current.filter((lead) => proposalIdOf(lead) !== proposalId)]);
+        setWithdrawnRows((current) => [{ ...row, proposal_id: proposalId, proposal: { ...proposal, status: 'withdrawn' }, status: 'withdrawn' }, ...current.filter((lead) => proposalIdOf(lead) !== proposalId)]);
       }
       setNotice(t(b('Voorstel ingetrokken.', 'Proposal withdrawn.')));
       void sentQuery.refetch();
       void query.refetch();
     } catch {
       setError(t(b('Voorstel kon niet worden ingetrokken. Probeer het opnieuw.', 'Could not withdraw this proposal. Please try again.')));
-    } finally {
-      setWithdrawingId('');
     }
   };
 
@@ -90,6 +96,8 @@ export default function VendorLeadsScreen() {
 
   return (
     <Screen
+      scroll={view === 'requests'}
+      bottomInset={0}
       loading={enabled && (view === 'proposals' ? sentQuery.isLoading : query.isLoading)}
       refreshing={enabled && (query.isFetching || sentQuery.isFetching) && !(query.isLoading || sentQuery.isLoading)}
       onRefresh={enabled ? refresh : undefined}
@@ -108,25 +116,50 @@ export default function VendorLeadsScreen() {
         </>
       ) : (
         <>
-          <SectionTitle title={t(b('Verzonden voorstellen', 'Sent proposals'))} />
-          {notice ? <Notice tone="success" body={notice} /> : null}
-          {error ? <Notice tone="error" body={error} /> : null}
-          {!enabled ? <EmptyState icon="send" title={tx('Vendor API unavailable')} body={tx('Sign in as a vendor and enable the API to load proposals.')} /> : null}
-          {sentQuery.isError ? <Notice tone="error" body={ui('Could not load proposals from the server.')} /> : null}
-          {sentQuery.isSuccess && proposals.length === 0 ? <EmptyState icon="send" title={t(b('Nog geen voorstellen', 'No proposals yet'))} body={t(b('Je verzonden voorstellen verschijnen hier.', 'Proposals you send will appear here.'))} /> : null}
-          {sentQuery.isSuccess ? proposals.map((lead) => (
-            <SentProposalCard
-              key={String(lead.lead_id ?? lead.id ?? lead.request_id)}
-              row={lead}
-              withdrawing={withdrawState.isLoading && withdrawingId === proposalIdOf(lead)}
-              onWithdraw={onWithdraw}
-            />
-          )) : null}
-
-          <SectionTitle title={t(b('Klantreacties', 'Customer responses'))} />
-          {proposals.map((lead) => (
-            <CustomerAnswer key={`answer-${proposalIdOf(lead) || rowId(lead)}`} proposalId={proposalIdOf(lead)} title={proposalTitle(lead)} />
-          ))}
+          {proposals.length > 0 && (
+            <View style={styles.search}>
+              <Icon name="search" size={18} color={palette.muted} />
+              <TextInput
+                accessibilityLabel={ui('Search proposals')}
+                placeholder={ui('Search by event or request number')}
+                placeholderTextColor={palette.muted}
+                style={[styles.searchInput, { fontSize: type.secondary }]}
+                value={search}
+                onChangeText={setSearch}
+                autoCorrect={false}
+                returnKeyType="search"
+              />
+              {search ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={ui('Clear search')} onPress={() => setSearch('')} hitSlop={10}>
+                  <Icon name="close" size={18} color={palette.muted} />
+                </Pressable>
+              ) : null}
+            </View>
+          )}
+          <FlatList
+            key={term}
+            style={styles.list}
+            data={enabled && sentQuery.isSuccess ? results : []}
+            keyExtractor={row => proposalIdOf(row) || rowId(row)}
+            initialNumToRender={6}
+            windowSize={5}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            showsVerticalScrollIndicator={false}
+            refreshing={sentQuery.isFetching && !sentQuery.isLoading}
+            onRefresh={enabled ? refresh : undefined}
+            contentContainerStyle={{ gap: 10, paddingBottom: barHeight + 10 }}
+            ListHeaderComponent={notice || error ? <Notice tone={error ? 'error' : 'success'} body={error || notice} /> : null}
+            ListEmptyComponent={
+              !enabled ? <EmptyState icon="send" title={tx('Vendor API unavailable')} body={tx('Sign in as a vendor and enable the API to load proposals.')} />
+              : sentQuery.isError ? <Notice tone="error" body={ui('Could not load proposals from the server.')} />
+              : term ? <EmptyState icon="search" title={ui('No matching proposals')} body={ui('Try another event or request number.')} />
+              : <EmptyState icon="send" title={t(b('Nog geen voorstellen', 'No proposals yet'))} body={t(b('Je verzonden voorstellen verschijnen hier.', 'Proposals you send will appear here.'))} />
+            }
+            renderItem={({ item }) => (
+              <SentProposalCard row={item} withdrawing={withdrawState.isLoading} onWithdraw={onWithdraw} />
+            )}
+          />
 
           {/* Request contact is paused for now.
           <SectionTitle title={t(b('Vrijgegeven contacten', 'Released contacts'))} />
@@ -254,7 +287,7 @@ function ApiLeadCard({ lead, lang }: { lead: ApiRecord; lang: Lang }) {
 function proposalTitle(row: ApiRecord) {
   const request = row.request && typeof row.request === 'object' ? row.request as ApiRecord : row;
   const id = String(row.lead_id ?? row.id ?? row.request_id ?? '');
-  return textOf(row, 'reference', 'request_reference') || textOf(request, 'event_type', 'occasion') || `${phrase('Request', currentLanguage())} ${id}`;
+  return textOf(request, 'event_name') || textOf(row, 'reference', 'request_reference') || textOf(request, 'event_type', 'occasion') || `${phrase('Request', currentLanguage())} ${id}`;
 }
 
 function answerOf(...records: (ApiRecord | null | undefined)[]) {
@@ -262,9 +295,9 @@ function answerOf(...records: (ApiRecord | null | undefined)[]) {
     if (!record) continue;
     const response = (textOf(record, 'response', 'customer_response') ?? '').toLowerCase();
     const status = (textOf(record, 'status', 'proposal_status') ?? '').toLowerCase();
+    if (status === 'withdrawn') return 'withdrawn' as const;
     if (response === 'interested' || status === 'interested') return 'interested' as const;
     if (response === 'rejected' || status === 'rejected') return 'rejected' as const;
-    if (status === 'withdrawn') return 'withdrawn' as const;
   }
   return 'sent' as const;
 }
@@ -283,64 +316,76 @@ function answerTone(answer: ReturnType<typeof answerOf>): 'good' | 'bad' | 'warn
   return 'accent';
 }
 
-function CustomerAnswer({ proposalId, title }: { proposalId: string; title: string }) {
-  const ui = useUiText();
-  const type = useType();
-  const query = useGetProposalQuery(proposalId, { skip: !proposalId });
-  const detail = recordOf(query.data, 'proposal');
-  const answer = answerOf(detail, query.data && typeof query.data === 'object' ? query.data as ApiRecord : null);
-  if (!proposalId || query.isLoading || query.isError || (answer !== 'interested' && answer !== 'rejected')) return null;
-  return (
-    <View style={[styles.card, market.panel]}>
-      <View style={styles.head}>
-        <View style={styles.headText}>
-          <Text style={[styles.ref, { fontSize: type.cardTitle }]} numberOfLines={2}>{title}</Text>
-          <Text style={[styles.provider, { fontSize: type.caption }]}>{ui('Customer answer')}</Text>
-        </View>
-        <Badge label={ui(answerLabel(answer))} tone={answerTone(answer)} />
-      </View>
-    </View>
-  );
+function proposalReference(row: ApiRecord) {
+  const request = row.request && typeof row.request === 'object' ? row.request as ApiRecord : row;
+  return textOf(request, 'reference') || requestReference(request, rowId(row));
 }
 
 function SentProposalCard({ row, withdrawing, onWithdraw }: { row: ApiRecord; withdrawing: boolean; onWithdraw: (proposalId: string) => void }) {
   const ui = useUiText();
-  const { t } = useApp();
-  const tx = (en: string) => t({ en, nl: en });
   const type = useType();
-  const id = String(row.lead_id ?? row.id ?? row.request_id ?? '');
+  const id = rowId(row);
   const nestedProposal = row.proposal && typeof row.proposal === 'object' ? row.proposal as ApiRecord : row;
-  const request = row.request && typeof row.request === 'object' ? row.request as ApiRecord : row;
   const proposalId = proposalIdOf(row);
   const proposalQuery = useGetProposalQuery(proposalId, { skip: !proposalId });
   const detail = recordOf(proposalQuery.data, 'proposal');
   const proposal = detail ?? nestedProposal;
   const title = proposalTitle(row);
-  const total = proposal.total_cents == null ? null : Number(proposal.total_cents);
-  const answer = answerOf(detail, proposalQuery.data && typeof proposalQuery.data === 'object' ? proposalQuery.data as ApiRecord : null, nestedProposal, row);
+  const cents = proposal.total_cents ?? nestedProposal.total_cents;
+  const total = cents == null ? null : Number(cents);
+  const answer = answerOf(nestedProposal, row) === 'withdrawn' ? 'withdrawn' : answerOf(detail, proposalQuery.data && typeof proposalQuery.data === 'object' ? proposalQuery.data as ApiRecord : null, nestedProposal, row);
   const withdrawn = answer === 'withdrawn';
-  const reference = textOf(request, 'reference') || requestReference(request, id);
+  const reference = proposalReference(row);
+  const confirmWithdraw = () => Alert.alert(
+    ui('Withdraw proposal'),
+    [title, reference].join(' · '),
+    [
+      { text: ui('Cancel'), style: 'cancel' },
+      { text: ui('Withdraw proposal'), style: 'destructive', onPress: () => onWithdraw(proposalId) },
+    ]
+  );
+
   return (
-    <View style={[styles.card, market.panel]}>
+    <View style={[market.panel, styles.card]}>
       <View style={styles.head}>
         <View style={styles.headText}>
           <Text style={[styles.ref, { fontSize: type.cardTitle }]} numberOfLines={2}>{title}</Text>
-          <Text style={[styles.provider, { fontSize: type.caption }]} numberOfLines={1}>{reference}</Text>
+          {reference !== title && <Text style={[styles.provider, { fontSize: type.caption }]}>{reference}</Text>}
         </View>
         <Badge label={ui(answerLabel(answer))} tone={answerTone(answer)} />
       </View>
-      {Number.isFinite(total) ? <Text style={[styles.metaText, { fontSize: type.caption }]}>{euro(total)}</Text> : null}
-      {answer === 'interested' || answer === 'rejected' ? <Text style={[styles.answer, { fontSize: type.caption }]}>{answer === 'interested' ? ui('The customer is interested in this proposal.') : ui('The customer rejected this proposal.')}</Text> : <Text style={[styles.metaText, { fontSize: type.caption }]}>{ui('Waiting for the customer’s answer.')}</Text>}
-      {proposalQuery.isError ? <Text style={[styles.metaText, { fontSize: type.caption }]}>{ui('Could not load the customer response. Pull down to try again.')}</Text> : null}
-      <Button label={tx('View request')} variant="secondary" onPress={() => router.push(`/vendor/lead/${id}` as any)} style={styles.action} />
-      {!withdrawn && proposalId ? <Button label={tx('Withdraw proposal')} variant="danger" loading={withdrawing} onPress={() => onWithdraw(proposalId)} /> : null}
+      {proposalQuery.isError && !withdrawn && (
+        <Text style={[styles.provider, { fontSize: type.caption }]}>{ui('Could not load the customer response. Pull down to try again.')}</Text>
+      )}
+      <View style={styles.actions}>
+        {Number.isFinite(total) && <Text style={[styles.price, { fontSize: type.body }]}>{euro(total)}</Text>}
+        <View style={styles.links}>
+          {!withdrawn && !!proposalId && (
+            <Pressable accessibilityRole="button" accessibilityLabel={ui('Withdraw proposal')} disabled={withdrawing} onPress={confirmWithdraw} style={styles.link}>
+              <Text style={[styles.withdraw, { fontSize: type.caption }]}>{ui('Withdraw')}</Text>
+            </Pressable>
+          )}
+          <Pressable accessibilityRole="button" onPress={() => router.push(`/vendor/lead/${id}` as never)} style={styles.link}>
+            <Text style={[styles.reviewText, { fontSize: type.caption }]}>{ui('View request')}</Text>
+            <Icon name="chevron" size={14} color={palette.accentDark} />
+          </Pressable>
+        </View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: palette.surface, borderRadius: 16, borderWidth: 1, borderColor: palette.line, padding: 14, gap: 8 },
-  head: { borderBottomWidth: 1, borderBottomColor: palette.line, paddingBottom: 12, marginBottom: 4, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
+  list: { flex: 1 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, backgroundColor: palette.surface, borderRadius: 14, borderWidth: 1, borderColor: palette.line },
+  searchInput: { flex: 1, minHeight: 44, color: palette.ink },
+  card: { borderRadius: 16, paddingHorizontal: 14, paddingTop: 13, paddingBottom: 2, gap: 10 },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  actions: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.line, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 8 },
+  price: { color: palette.ink, fontWeight: '800', paddingVertical: 6, fontVariant: ['tabular-nums'] },
+  links: { marginStart: 'auto', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, maxWidth: '100%' },
+  link: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 3, maxWidth: '100%' },
+  withdraw: { color: palette.danger, fontWeight: '600' },
   headText: { flex: 1, gap: 2 },
   ref: { fontWeight: '800', color: palette.ink },
   provider: { color: palette.muted },
@@ -353,9 +398,6 @@ const styles = StyleSheet.create({
   factText: { flexShrink: 1, color: palette.inkSecondary, fontWeight: '500' },
   review: { width: '50%', alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: palette.accentSoft, paddingHorizontal: 14, minHeight: 42, borderRadius: 12 },
   reviewText: { color: palette.accentDark, fontWeight: '700', flexShrink: 1 },
-  metaText: { flex: 1, color: palette.muted },
-  answer: { color: palette.ink, fontWeight: '600' },
-  action: { minHeight: 42, alignSelf: 'stretch' },
   switcher: { flexDirection: 'row', gap: 8 },
   switchButton: { flex: 1, minHeight: 40, paddingHorizontal: 8 },
 });

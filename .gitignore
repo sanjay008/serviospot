@@ -43,3 +43,9 @@ example
 
 # Android signing secrets
 keystoredetails.txt
+
+# Mobile build artifacts and Firebase Admin credentials
+*.apk
+*.aab
+*.ipa
+*firebase-adminsdk*.json

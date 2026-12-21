@@ -1,7 +1,8 @@
+import { FloatingBarHeight } from '@/hooks/use-tab-bar-style';
 import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import type { Ref } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
@@ -97,7 +98,8 @@ export function Screen({
   }, [keyboardHeight, keyboardScrollExtra, liftFooter]);
   const showFooter = Boolean(footer) && (liftFooter || keyboardHeight === 0);
   const { gutter, maxWidth, width } = useResponsive();
-  const bottom = footer ? spacing.xl : insets.bottom + spacing.xxl;
+  const tabHeight = useContext(FloatingBarHeight);
+  const bottom = footer ? spacing.xl : tabHeight ? tabHeight + spacing.sm : insets.bottom + spacing.xxl;
   const frame = { width: '100%' as const, maxWidth, alignSelf: 'center' as const };
   const contentGap = width < 360 ? spacing.md : width >= 768 ? spacing.lg : 14;
   const topSpace = width < 360 ? spacing.md : width >= 768 ? spacing.xl : spacing.lg;

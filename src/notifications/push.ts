@@ -1,5 +1,6 @@
+import { isActiveChatNotification } from './activeChat';
 import { allowsPush } from './preferences';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import type { AppNotification, NotifyPrefs } from '@/data/types';
 
@@ -29,7 +30,8 @@ export function setForegroundPreferences(next?: NotifyPrefs) {
 
 Notifications?.setNotificationHandler({
   handleNotification: async (note) => {
-    const show = allowsPush(preferences, note.request.content.data ?? {});
+    const data = note.request.content.data ?? {};
+    const show = allowsPush(preferences, data) && !isActiveChatNotification(data, AppState.currentState);
     return {
       shouldPlaySound: show,
       shouldSetBadge: false,
