@@ -1,6 +1,6 @@
 import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { findAddressPredictions, getPlaceAddress, isGooglePlacesConfigured, parseAddressFallback, parseAddressText, type AddressPrediction, type PlaceAddress } from '@/flow2/data/googlePlaces';
@@ -9,12 +9,14 @@ import { control, palette, radius, spacing } from '@/flow2/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
 
 export function AddressAutocomplete({
-  label, value, onChangeText, onSelect, language, error, placeholder, optionalLabel, onFocusChange,
+  label, value, onChangeText, onSelect, language, error, placeholder, optionalLabel, onFocusChange, onSelectingChange, fullAddress = false,
 }: {
   label: string;
   value: string;
   onChangeText: (value: string) => void;
-  onSelect: (address: PlaceAddress) => void;
+  fullAddress?: boolean;
+  onSelectingChange?: (pending: boolean) => void;
+  onSelect: (address: PlaceAddress, description: string) => void;
   language: string;
   error?: string;
   placeholder?: string;
@@ -23,6 +25,10 @@ export function AddressAutocomplete({
 }) {
   const ui = useUiText();
   const type = useType();
+  const input = useRef<TextInput>(null);
+  const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(blurTimer.current), []);
+  const [selectionError, setSelectionError] = useState(false);
   const [focused, setFocused] = useState(false);
   const [predictions, setPredictions] = useState<AddressPrediction[]>([]);
   const [loading, setLoading] = useState(false);
@@ -31,28 +37,36 @@ export function AddressAutocomplete({
   const enabled = isGooglePlacesConfigured();
 
   useEffect(() => {
-    if (!focused || !enabled || value.trim().length < 3) return;
+    if (!focused || selecting || !enabled || value.trim().length < (fullAddress ? 1 : 3)) return;
     const controller = new AbortController();
     const timeout = setTimeout(() => {
       setLoading(true);
       void findAddressPredictions(value, language, controller.signal)
         .then((items) => {
+          if (controller.signal.aborted) return;
           setPredictions(items);
           setSearchMessage(items.length ? '' : ui('No address suggestions found.'));
         })
         .catch((reason: unknown) => {
-          if (!(reason instanceof Error && reason.name === 'AbortError')) {
+          if (!controller.signal.aborted && !(reason instanceof Error && reason.name === 'AbortError')) {
             setPredictions([]);
             setSearchMessage(ui('Address suggestions are unavailable. Check the Google Places API key and access.'));
           }
         })
         .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    }, 300);
+    }, fullAddress ? 0 : 300);
     return () => { clearTimeout(timeout); controller.abort(); };
-  }, [enabled, focused, language, ui, value]);
+  }, [enabled, focused, fullAddress, language, selecting, ui, value]);
 
   const choose = async (item: AddressPrediction) => {
+    input.current?.blur();
+    setFocused(false);
+    setPredictions([]);
+    setSearchMessage('');
+    setLoading(false);
+    setSelectionError(false);
     setSelecting(true);
+    onSelectingChange?.(true);
     const fallback = parseAddressFallback(item.description);
     try {
       const address = await getPlaceAddress(item.placeId, language);
@@ -67,18 +81,16 @@ export function AddressAutocomplete({
         postcode: address.postcode || fallback.postcode,
         city: address.city || fallback.city,
       };
-      if (selectedAddress.street || selectedAddress.houseNumber || selectedAddress.postcode || selectedAddress.city) onSelect(selectedAddress);
-      else onChangeText(item.description);
-      setPredictions([]);
-      setFocused(false);
-      onFocusChange?.(false);
+      if (fullAddress && !address.coordinates) {
+        setSelectionError(true);
+      } else {
+        onSelect(selectedAddress, item.description);
+      }
     } catch {
-      if (fallback.street || fallback.houseNumber || fallback.postcode || fallback.city) onSelect(fallback);
-      else onChangeText(item.description);
-      setPredictions([]);
-      setFocused(false);
-      onFocusChange?.(false);
+      if (fullAddress) setSelectionError(true);
+      else onSelect(fallback, item.description);
     } finally {
+      onSelectingChange?.(false);
       setSelecting(false);
     }
   };
@@ -88,8 +100,12 @@ export function AddressAutocomplete({
       <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>{label}{optionalLabel ? <Text style={styles.optional}> · {optionalLabel}</Text> : null}</Text>
       <View>
         <TextInput
+          ref={input}
+          multiline={fullAddress}
+          submitBehavior="blurAndSubmit"
           value={value}
           onChangeText={(nextValue) => {
+            setSelectionError(false);
             onChangeText(nextValue);
             setPredictions([]);
             setSearchMessage('');
@@ -100,8 +116,8 @@ export function AddressAutocomplete({
           autoCapitalize="words"
           autoCorrect={false}
           editable={!selecting}
-          onFocus={() => { setFocused(true); onFocusChange?.(true); }}
-          onBlur={() => setTimeout(() => { setFocused(false); setPredictions([]); setLoading(false); onFocusChange?.(false); }, 180)}
+          onFocus={() => { clearTimeout(blurTimer.current); setFocused(true); onFocusChange?.(true); }}
+          onBlur={() => { blurTimer.current = setTimeout(() => { setFocused(false); setPredictions([]); setLoading(false); onFocusChange?.(false); }, 180); }}
           style={[styles.input, market.field, styles.iconPadding, { fontSize: type.input }, focused && styles.focused, error ? styles.bad : null]}
         />
         <View pointerEvents="none" style={styles.accessory}>
@@ -113,8 +129,10 @@ export function AddressAutocomplete({
         </View>
       </View>
       {error ? <Text style={[styles.error, { fontSize: type.helper }]}>{error}</Text> : null}
-      {focused && predictions.length > 0 ? (
+      {selectionError ? <Text style={styles.error}>{ui('Could not load this location. Please select the address again.')}</Text> : null}
+      {focused && (predictions.length > 0 || (fullAddress && loading)) ? (
         <View style={[market.panel, styles.results]}>
+          {loading && !predictions.length ? <ActivityIndicator style={styles.result} color={palette.accent} /> : null}
           {predictions.map((item) => (
             <Pressable key={item.placeId} accessibilityRole="button" onPress={() => void choose(item)} style={styles.result}>
               <Text style={[styles.resultText, { fontSize: type.secondary }]}>{item.description}</Text>
@@ -123,7 +141,7 @@ export function AddressAutocomplete({
           <Text style={styles.googleAttribution}>{ui('Powered by Google')}</Text>
         </View>
       ) : null}
-      {focused && !enabled && value.trim().length >= 3 ? <Text style={styles.searchMessage}>{ui('Address suggestions are not configured.')}</Text> : null}
+      {focused && !enabled && value.trim().length >= (fullAddress ? 1 : 3) ? <Text style={styles.searchMessage}>{ui('Address suggestions are not configured.')}</Text> : null}
       {focused && searchMessage ? <Text style={styles.searchMessage}>{searchMessage}</Text> : null}
     </View>
   );

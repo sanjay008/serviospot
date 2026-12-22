@@ -1,3 +1,5 @@
+import { googlePlacesKey } from './googlePlacesKey';
+
 export type AddressPrediction = { placeId: string; description: string; mainText?: string };
 export type AddressCoordinates = { lat: number; lng: number };
 
@@ -12,7 +14,7 @@ export function addressCoordinates(latitude: unknown, longitude: unknown): Addre
 
 export type PlaceAddress = { coordinates?: AddressCoordinates; street: string; houseNumber: string; postcode: string; city: string };
 
-const API_KEY = process.env.EXPO_PUBLIC_GOOGLE_PLACES_API_KEY?.trim();
+const API_KEY = googlePlacesKey.trim();
 const API_ROOT = 'https://places.googleapis.com/v1';
 
 export const isGooglePlacesConfigured = () => Boolean(API_KEY);
@@ -22,7 +24,7 @@ function isPlusCode(value: string): boolean {
 }
 
 export async function findAddressPredictions(input: string, language: string, signal: AbortSignal): Promise<AddressPrediction[]> {
-  if (!API_KEY || input.trim().length < 3) return [];
+  if (!API_KEY || !input.trim()) return [];
   const response = await fetch(`${API_ROOT}/places:autocomplete`, {
     method: 'POST',
     signal,

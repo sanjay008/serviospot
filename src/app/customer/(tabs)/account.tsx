@@ -31,11 +31,11 @@ export default function CustomerAccountTab() {
   const isGuest = !session.signedIn;
 
   return (
-    <Screen style={styles.canvas} header={<Header title={t({ en: 'My profile', nl: 'Mijn profiel' })} subtitle={t({ en: 'Account and preferences', nl: 'Account en voorkeuren' })} />}>
+    <Screen style={styles.canvas} header={<Header title={t({ en: 'My profile', nl: 'Mijn profiel' })} />}>
       <RoleSwitch />
 
       {isGuest ? (
-        <View style={[styles.guestWelcome, market.panel, { padding: 16 }]}>
+        <View style={[market.panel, styles.guestWelcome]}>
           <View style={styles.guestIcon}><Icon name="person" color={palette.accentDark} size={21} /></View>
           <View style={styles.guestCopy}>
             <Text style={[styles.guestTitle, { fontSize: type.secondary }]}>{t({ en: 'Welcome to ServioSpot', nl: 'Welkom bij ServioSpot' })}</Text>
@@ -49,17 +49,12 @@ export default function CustomerAccountTab() {
               {customerAccount?.photo ? <Image source={{ uri: customerAccount.photo }} style={styles.avatarImage} contentFit="cover" /> : <Text style={[styles.avatarInitial, { fontSize: type.sectionTitle }]}>{name.charAt(0).toUpperCase()}</Text>}
             </View>
             <View style={styles.profileCopy}>
-              <View style={styles.nameLine}>
-                <Text style={[styles.name, { fontSize: type.cardTitle, color: palette.white }]} numberOfLines={2}>{name}</Text>
-              </View>
+              <Text style={[styles.name, { fontSize: type.cardTitle }]} numberOfLines={2}>{name}</Text>
+              {email ? <Text style={[styles.email, { fontSize: type.small }]} numberOfLines={1}>{email}</Text> : null}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={t({ en: 'Edit profile', nl: 'Profiel bewerken' })} onPress={() => router.push('/customer/profile-edit' as never)} style={styles.editIcon}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t({ en: 'Edit profile', nl: 'Profiel bewerken' })} onPress={() => router.push('/customer/profile-edit' as never)} hitSlop={4} style={styles.editIcon}>
               <Icon name="edit" color={palette.accentDark} size={18} />
             </Pressable>
-          </View>
-          <View style={market.profileDetails}>
-            <View style={styles.badge}><Text style={[styles.badgeText, { fontSize: type.micro }]}>{t({ en: 'Customer', nl: 'Klant' })}</Text></View>
-            {email ? <Text style={[styles.email, { fontSize: type.small }]} numberOfLines={1}>{email}</Text> : null}
           </View>
         </View>
       )}
@@ -67,17 +62,14 @@ export default function CustomerAccountTab() {
       {isGuest ? <Button label={t({ en: 'Log in / Sign up', nl: 'Inloggen / Registreren' })} onPress={() => router.push('/customer/auth?role=customer' as never)} /> : null}
 
       {!isGuest ? (
-        <View style={market.section}>
-          <Text style={[market.sectionTitle, { fontSize: type.caption }]}>{t({ en: 'Personal information', nl: 'Persoonlijke informatie' })}</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/customer/profile-edit' as never)} style={styles.personalRow}>
-            <View style={styles.rowIcon}><Icon name="person" color={palette.accentDark} size={18} /></View>
-            <View style={styles.personalCopy}>
-              <Text style={[styles.personalLabel, { fontSize: type.secondary }]}>{t({ en: 'Personal details', nl: 'Persoonlijke gegevens' })}</Text>
-              {phone ? <Text style={[styles.personalValue, { fontSize: type.small }]} numberOfLines={1}>{phone}</Text> : null}
-            </View>
-            <Icon name="chevron" color={palette.mutedSoft} size={16} />
-          </Pressable>
-        </View>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/customer/profile-edit' as never)} style={styles.personalRow}>
+          <View style={styles.rowIcon}><Icon name="person" color={palette.accentDark} size={18} /></View>
+          <View style={styles.personalCopy}>
+            <Text style={[styles.personalLabel, { fontSize: type.secondary }]}>{t({ en: 'Personal details', nl: 'Persoonlijke gegevens' })}</Text>
+            {phone ? <Text style={[styles.personalValue, { fontSize: type.small }]} numberOfLines={1}>{phone}</Text> : null}
+          </View>
+          <Icon name="chevron" color={palette.mutedSoft} size={16} />
+        </Pressable>
       ) : null}
 
       <ProfileSettings
@@ -91,24 +83,21 @@ export default function CustomerAccountTab() {
 }
 
 const styles = StyleSheet.create({
-  canvas: { backgroundColor: palette.bg },
-  guestWelcome: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 5 },
+  canvas: { backgroundColor: palette.bg, paddingTop: 8, gap: 14 },
+  guestWelcome: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   guestIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
   guestCopy: { flex: 1, gap: 3 },
   guestTitle: { color: palette.ink, fontWeight: '700' },
   guestSubtitle: { color: palette.muted },
-  profile: { padding: 16, gap: 14 },
-  avatar: { width: 58, height: 58, borderRadius: 29, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  avatarImage: { width: 58, height: 58 },
+  profile: { padding: 14, gap: 10, borderRadius: 18 },
+  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  avatarImage: { width: 46, height: 46 },
   avatarInitial: { color: palette.accentDark, fontWeight: '800' },
   profileCopy: { flex: 1, minWidth: 0, gap: 5 },
-  nameLine: { alignItems: 'flex-start', gap: 8, minWidth: 0 },
-  name: { color: palette.ink, fontWeight: '800', flexShrink: 1 },
-  email: { flexGrow: 1, flexBasis: 140, textAlign: 'right', color: palette.accentSoft },
-  badge: { maxWidth: '100%', backgroundColor: palette.accentSoft, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 4 },
-  badgeText: { color: palette.accentDark, fontWeight: '700' },
+  name: { color: palette.white, fontWeight: '800', flexShrink: 1 },
+  email: { color: palette.accentSoft },
   editIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
-  personalRow: { ...market.panel, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 11 },
+  personalRow: { ...market.panel, minHeight: 58, paddingHorizontal: 14, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 11 },
   rowIcon: { width: 34, height: 34, borderRadius: 12, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
   personalCopy: { flex: 1, gap: 2 },
   personalLabel: { color: palette.ink, fontWeight: '700' },

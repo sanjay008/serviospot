@@ -3285,11 +3285,13 @@
   },
   "Password reset is not available yet. Contact support to reset your password.": {
     "en": "Password reset is not available yet. Contact support to reset your password.",
-    "nl": "Je kunt je wachtwoord nog niet zelf herstellen. Neem hiervoor contact op met de klantenservice."
+    "nl": "Je kunt je wachtwoord nog niet zelf herstellen. Neem hiervoor contact op met de klantenservice.",
+    "ar": "إعادة تعيين كلمة المرور غير متاحة بعد. تواصل مع الدعم لإعادة تعيينها."
   },
   "Forgot password?": {
     "en": "Forgot password?",
-    "nl": "Wachtwoord vergeten?"
+    "nl": "Wachtwoord vergeten?",
+    "ar": "نسيت كلمة المرور؟"
   },
   "Push asks for the phone’s permission and shows an alert when a request, proposal or review happens in the app. Email still is not sent. Alerts from the server, while the app is closed, need Firebase on Android and an Apple push key on iOS.": {
     "en": "Push asks for the phone’s permission and shows an alert when a request, proposal or review happens in the app. Email still is not sent. Alerts from the server, while the app is closed, need Firebase on Android and an Apple push key on iOS.",
@@ -3633,7 +3635,8 @@
   },
   "Go back": {
     "en": "Go back",
-    "nl": "Terug"
+    "nl": "Terug",
+    "ar": "رجوع"
   },
   "ServioSpot": {
     "en": "ServioSpot",
@@ -3781,7 +3784,8 @@
   },
   "Provider": {
     "en": "Provider",
-    "nl": "Aanbieder"
+    "nl": "Aanbieder",
+    "ar": "مقدم خدمة"
   },
   "this caterer": {
     "en": "this caterer",
@@ -3801,11 +3805,13 @@
   },
   "The account role did not match the selected button. Please use the correct role.": {
     "en": "The account role did not match the selected button. Please use the correct role.",
-    "nl": "De gekozen rol komt niet overeen met je account. Kies de juiste rol."
+    "nl": "De gekozen rol komt niet overeen met je account. Kies de juiste rol.",
+    "ar": "نوع الحساب لا يطابق اختيارك. اختر نوع الحساب الصحيح."
   },
   "The server reply was missing a session token. Please try again.": {
     "en": "The server reply was missing a session token. Please try again.",
-    "nl": "De server heeft geen sessietoken teruggestuurd. Probeer het opnieuw."
+    "nl": "De server heeft geen sessietoken teruggestuurd. Probeer het opnieuw.",
+    "ar": "لم يرسل الخادم رمز الجلسة. حاول مرة أخرى."
   },
   "Could not share your contact. Please try again.": {
     "en": "Could not share your contact. Please try again.",
@@ -3905,27 +3911,33 @@
   },
   "Email is required.": {
     "en": "Email is required.",
-    "nl": "E-mailadres is verplicht."
+    "nl": "E-mailadres is verplicht.",
+    "ar": "البريد الإلكتروني مطلوب."
   },
   "Password is required.": {
     "en": "Password is required.",
-    "nl": "Wachtwoord is verplicht."
+    "nl": "Wachtwoord is verplicht.",
+    "ar": "كلمة المرور مطلوبة."
   },
   "Password must be at least 8 characters.": {
     "en": "Password must be at least 8 characters.",
-    "nl": "Het wachtwoord moet minstens 8 tekens bevatten."
+    "nl": "Het wachtwoord moet minstens 8 tekens bevatten.",
+    "ar": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل."
   },
   "Could not log in. Try again.": {
     "en": "Could not log in. Try again.",
-    "nl": "Inloggen is mislukt. Probeer het opnieuw."
+    "nl": "Inloggen is mislukt. Probeer het opnieuw.",
+    "ar": "تعذر تسجيل الدخول. حاول مرة أخرى."
   },
   "Don't have an account?": {
     "en": "Don't have an account?",
-    "nl": "Nog geen account?"
+    "nl": "Nog geen account?",
+    "ar": "ليس لديك حساب؟"
   },
   "Register": {
     "en": "Register",
-    "nl": "Registreren"
+    "nl": "Registreren",
+    "ar": "التسجيل"
   },
   "Notification permission is blocked. Allow notifications in your phone settings.": {
     "en": "Notification permission is blocked. Allow notifications in your phone settings.",
@@ -3937,7 +3949,8 @@
   },
   "Could not create the account. Try again.": {
     "en": "Could not create the account. Try again.",
-    "nl": "Je account kon niet worden aangemaakt. Probeer het opnieuw."
+    "nl": "Je account kon niet worden aangemaakt. Probeer het opnieuw.",
+    "ar": "تعذر إنشاء الحساب. حاول مرة أخرى."
   },
   "this customer": {
     "en": "this customer",
@@ -4611,5 +4624,155 @@
     "en": "This name is already in the list.",
     "nl": "Deze naam staat al in de lijst.",
     "ar": "هذا الاسم موجود بالفعل في القائمة."
+  },
+  "Log in to your provider account.": {
+    "en": "Log in to your provider account.",
+    "nl": "Log in op je aanbiedersaccount.",
+    "ar": "سجّل الدخول إلى حسابك كمقدم خدمة."
+  },
+  "CONTINUE AS": {
+    "en": "CONTINUE AS",
+    "nl": "VERDER ALS",
+    "ar": "المتابعة بصفة"
+  },
+  "Name is required.": {
+    "en": "Name is required.",
+    "nl": "Naam is verplicht.",
+    "ar": "الاسم مطلوب."
+  },
+  "Phone number is required.": {
+    "en": "Phone number is required.",
+    "nl": "Telefoonnummer is verplicht.",
+    "ar": "رقم الهاتف مطلوب."
+  },
+  "Enter a valid phone number.": {
+    "en": "Enter a valid phone number.",
+    "nl": "Vul een geldig telefoonnummer in.",
+    "ar": "أدخل رقم هاتف صالحًا."
+  },
+  "Join ServioSpot.": {
+    "en": "Join ServioSpot.",
+    "nl": "Word lid van ServioSpot.",
+    "ar": "انضم إلى ServioSpot."
+  },
+  "WhatsApp number": {
+    "en": "WhatsApp number",
+    "nl": "WhatsApp-nummer",
+    "ar": "رقم واتساب"
+  },
+  "Already have an account?": {
+    "en": "Already have an account?",
+    "nl": "Heb je al een account?",
+    "ar": "لديك حساب بالفعل؟"
+  },
+  "Terms & Conditions": {
+    "en": "Terms & Conditions",
+    "nl": "Algemene voorwaarden",
+    "ar": "الشروط والأحكام"
+  },
+  "Enter your code": {
+    "en": "Enter your code",
+    "nl": "Voer je code in",
+    "ar": "أدخل رمز التحقق"
+  },
+  "Welcome to ServioSpot": {
+    "en": "Welcome to ServioSpot",
+    "nl": "Welkom bij ServioSpot",
+    "ar": "مرحبًا بك في ServioSpot"
+  },
+  "We sent a code to": {
+    "en": "We sent a code to",
+    "nl": "We hebben een code gestuurd naar",
+    "ar": "أرسلنا رمزًا إلى"
+  },
+  "6-digit code": {
+    "en": "6-digit code",
+    "nl": "Code van 6 cijfers",
+    "ar": "رمز من 6 أرقام"
+  },
+  "Resend available in": {
+    "en": "Resend available in",
+    "nl": "Opnieuw verzenden over",
+    "ar": "يمكنك إعادة الإرسال بعد"
+  },
+  "Resend limit reached. Try again later.": {
+    "en": "Resend limit reached. Try again later.",
+    "nl": "Limiet voor opnieuw verzenden bereikt. Probeer het later opnieuw.",
+    "ar": "بلغت الحد الأقصى لإعادة الإرسال. حاول لاحقًا."
+  },
+  "Didn't receive a code?": {
+    "en": "Didn't receive a code?",
+    "nl": "Geen code ontvangen?",
+    "ar": "لم يصلك الرمز؟"
+  },
+  "Sending…": {
+    "en": "Sending…",
+    "nl": "Verzenden…",
+    "ar": "جارٍ الإرسال…"
+  },
+  "Resend code": {
+    "en": "Resend code",
+    "nl": "Code opnieuw versturen",
+    "ar": "إعادة إرسال الرمز"
+  },
+  "Change login details": {
+    "en": "Change login details",
+    "nl": "Inloggegevens wijzigen",
+    "ar": "تغيير بيانات تسجيل الدخول"
+  },
+  "WhatsApp": {
+    "en": "WhatsApp",
+    "nl": "WhatsApp",
+    "ar": "واتساب"
+  },
+  "Language": {
+    "en": "Language",
+    "nl": "Taal",
+    "ar": "اللغة"
+  },
+  "Confirm item": {
+    "en": "Confirm item",
+    "nl": "Item bevestigen",
+    "ar": "تأكيد الصنف"
+  },
+  "Cancel item": {
+    "en": "Cancel item",
+    "nl": "Item annuleren",
+    "ar": "إلغاء الصنف"
+  },
+  "Confirm or cancel the item before continuing.": {
+    "en": "Confirm or cancel the item before continuing.",
+    "nl": "Bevestig of annuleer het item voordat je doorgaat.",
+    "ar": "أكّد الصنف أو ألغِه قبل المتابعة."
+  },
+  "Business info": {
+    "en": "Business info",
+    "nl": "Bedrijfsinfo",
+    "ar": "بيانات النشاط"
+  },
+  "Preferences": {
+    "en": "Preferences",
+    "nl": "Voorkeuren",
+    "ar": "التفضيلات"
+  },
+  "Business management": {
+    "en": "Business management",
+    "nl": "Bedrijfsbeheer",
+    "ar": "إدارة النشاط التجاري"
+  },
+  "Switch account": {
+    "en": "Switch account",
+    "nl": "Van account wisselen",
+    "ar": "تبديل الحساب"
+  },
+  "Choose a cuisine or deselect Foods & Drinks.": {
+    "en": "Choose a cuisine or deselect Foods & Drinks.",
+    "nl": "Kies een keuken of deselecteer Eten & drinken.",
+    "ar": "اختر مطبخًا أو ألغِ تحديد الأطعمة والمشروبات."
+  },
+  "Select at least one offering within a category.": {
+    "en": "Select at least one offering within a category.",
+    "nl": "Kies minstens één optie binnen een categorie.",
+    "ar": "اختر عرضًا واحدًا على الأقل ضمن إحدى الفئات."
   }
 }

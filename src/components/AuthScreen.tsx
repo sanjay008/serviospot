@@ -1,3 +1,4 @@
+import { AuthLanguageMenu } from '@/components/AuthLanguageMenu';
 import { market, PlaceSetting } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { router } from 'expo-router';
@@ -16,14 +17,14 @@ export function AuthScreen({ children, back, scroll = true }: { children: React.
     <Screen canvas={palette.bg} scroll={scroll} style={[styles.surface, !scroll && styles.center]}>
       <View style={styles.topbar}>
         {back ? <Pressable accessibilityRole="button" accessibilityLabel={ui('Go back')} onPress={() => router.canGoBack() ? router.back() : router.replace('/')} style={styles.back}><Icon name="back" color={palette.ink} size={18} /></Pressable> : <View style={styles.backSpacer} />}
-        <View style={styles.brandInline}><PlaceSetting /><Text style={styles.brandInlineText}>ServioSpot</Text></View>
-        <View style={styles.backSpacer} />
+        <View style={[styles.brandInline, { marginLeft: 'auto' }]}><PlaceSetting /><Text style={styles.brandInlineText}>ServioSpot</Text></View>
+        <AuthLanguageMenu />
       </View>
       {children}
       <View style={styles.legalLinks}>
-        <Pressable accessibilityRole="link" onPress={() => router.push('/account-terms' as never)}><Text style={styles.legalText}>{ui('Terms & Conditions')}</Text></Pressable>
+        <Pressable accessibilityRole="link" style={({ pressed }) => [styles.legalLink, pressed && styles.legalPressed]} onPress={() => router.push('/account-terms' as never)}><Text style={styles.legalText}>{ui('Terms & Conditions')}</Text></Pressable>
         <Text style={styles.legalDot}>·</Text>
-        <Pressable accessibilityRole="link" onPress={() => router.push('/privacy-policy' as never)}><Text style={styles.legalText}>{ui('Privacy Policy')}</Text></Pressable>
+        <Pressable accessibilityRole="link" style={({ pressed }) => [styles.legalLink, pressed && styles.legalPressed]} onPress={() => router.push('/privacy-policy' as never)}><Text style={styles.legalText}>{ui('Privacy Policy')}</Text></Pressable>
       </View>
     </Screen>
   );
@@ -65,13 +66,15 @@ const styles = StyleSheet.create({
   surface: { backgroundColor: palette.bg, width: '100%', maxWidth: 560, alignSelf: 'center', gap: 16 },
   center: { flex: 1, justifyContent: 'center' },
   topbar: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  back: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.bg },
-  backSpacer: { width: 36, height: 36 },
+  back: { width: 56, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.bg },
+  backSpacer: { width: 56, height: 36 },
   brandInline: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandIcon: { width: 28, height: 28, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accent },
   brandInlineText: { flexShrink: 1, color: palette.ink, fontSize: 16, fontWeight: '800' },
   legalLinks: { flexWrap: 'wrap', minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
-  legalText: { color: palette.muted, fontSize: 12, fontWeight: '600' },
+  legalLink: { minHeight: 44, justifyContent: 'center' },
+  legalPressed: { opacity: 0.65 },
+  legalText: { color: palette.accent, textDecorationLine: 'underline', fontSize: 12, fontWeight: '700' },
   legalDot: { color: palette.mutedSoft },
   brand: { alignItems: 'center', gap: 8, paddingTop: 36, paddingBottom: 12 },
   word: { fontWeight: '700', color: palette.ink },

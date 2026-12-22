@@ -2,7 +2,7 @@
   "expo": {
     "name": "ServioSpot",
     "slug": "ServioSpot",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "orientation": "default",
     "icon": "./assets/images/ioslogo.png",
     "scheme": "serviospot",
@@ -17,7 +17,7 @@
       "version": "1.0.1",
       "googleServicesFile": "./GoogleService-Info.plist",
       "bundleIdentifier": "com.serviospot.app",
-      "buildNumber": "5",
+      "buildNumber": "6",
       "associatedDomains": [
         "applinks:app.erpportaal.nl"
       ],
@@ -28,11 +28,11 @@
     },
     "android": {
       "icon": "./assets/images/androidlogo.png",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "googleServicesFile": "./google-services.json",
       "package": "com.serviospot.app",
       "allowBackup": false,
-      "versionCode": 7,
+      "versionCode": 8,
       "intentFilters": [
         {
           "action": "VIEW",

@@ -1,3 +1,4 @@
+import { AuthLanguageMenu } from '@/components/AuthLanguageMenu';
 import { market, PlaceSetting } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { Redirect, router, useLocalSearchParams } from "expo-router";
@@ -400,6 +401,7 @@ export default function CustomerAuthScreen() {
         </Pressable>
         <PlaceSetting />
         <Text style={[styles.brandName, { fontSize: type.secondary }]}>ServioSpot</Text>
+        <AuthLanguageMenu />
       </View>
       <View style={market.hero}>
         <Text style={[styles.title, { fontSize: type.pageTitle }]}>
@@ -552,9 +554,9 @@ export default function CustomerAuthScreen() {
         )}
       </Card>
       <View style={styles.legalLinks}>
-        <Pressable accessibilityRole="link" onPress={() => router.push('/account-terms' as never)}><Text style={[styles.legalText, { fontSize: type.micro }]}>{tx('Terms & Conditions', 'Algemene voorwaarden')}</Text></Pressable>
+        <Pressable accessibilityRole="link" style={({ pressed }) => [styles.legalLink, pressed && styles.legalPressed]} onPress={() => router.push('/account-terms' as never)}><Text style={[styles.legalText, { fontSize: type.micro }]}>{tx('Terms & Conditions', 'Algemene voorwaarden')}</Text></Pressable>
         <Text style={styles.legalDot}>·</Text>
-        <Pressable accessibilityRole="link" onPress={() => router.push('/privacy-policy' as never)}><Text style={[styles.legalText, { fontSize: type.micro }]}>{tx('Privacy Policy', 'Privacybeleid')}</Text></Pressable>
+        <Pressable accessibilityRole="link" style={({ pressed }) => [styles.legalLink, pressed && styles.legalPressed]} onPress={() => router.push('/privacy-policy' as never)}><Text style={[styles.legalText, { fontSize: type.micro }]}>{tx('Privacy Policy', 'Privacybeleid')}</Text></Pressable>
       </View>
     </Screen>
   );
@@ -619,7 +621,9 @@ const styles = StyleSheet.create({
   switchText: { color: palette.muted, textAlign: "center" },
   switchAction: { color: palette.accentDark, fontWeight: "800" },
   backLink: { alignSelf: "center", padding: 6 },
-  legalLinks: { minHeight: 35, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
-  legalText: { color: palette.muted, fontWeight: '600' },
+  legalLinks: { flexWrap: 'wrap', minHeight: 35, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  legalLink: { minHeight: 44, justifyContent: 'center' },
+  legalPressed: { opacity: 0.65 },
+  legalText: { color: palette.accent, textDecorationLine: 'underline', fontWeight: '700' },
   legalDot: { color: palette.mutedSoft },
 });

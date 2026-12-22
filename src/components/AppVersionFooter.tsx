@@ -28,6 +28,6 @@ export function AppVersionFooter() {
 }
 
 const styles = StyleSheet.create({
-  footer: { alignItems: 'center', paddingVertical: 16, gap: 4 },
-  label: { color: palette.ink, fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  footer: { alignItems: 'center', paddingVertical: 6, gap: 2 },
+  label: { color: palette.muted, fontSize: 12, fontWeight: '600', textAlign: 'center' },
 });

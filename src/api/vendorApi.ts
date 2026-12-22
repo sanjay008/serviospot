@@ -225,6 +225,7 @@ export const {
   useGetOnboardingOptionsMutation,
   useSaveVendorOnboardingMutation,
   useGetVendorOnboardingQuery,
+  useLazyGetVendorOnboardingQuery,
   useGetSubscriptionQuery,
   useSaveSubscriptionMutation,
   useCreateMolliePaymentMutation,

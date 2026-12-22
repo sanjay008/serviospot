@@ -12,10 +12,12 @@ import { palette } from '@/flow2/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
 import { useAccountSwitch } from '@/hooks/use-account-switch';
 import { useApp } from '@/state/store';
+import { useApp as useFlow } from '@/flow2/state/app';
 
 export function RequiredVendorOnboardingModal() {
   const ui = useUiText();
   const { session, restored } = useApp();
+  const { resetOnboarding } = useFlow();
   const type = useType();
   const insets = useSafeAreaInsets();
   const { switchAccount, pendingRole } = useAccountSwitch();
@@ -44,7 +46,10 @@ export function RequiredVendorOnboardingModal() {
           <Text style={[styles.title, { fontSize: type.prominentTitle }]}>{ui('Your profile is incomplete')}</Text>
           <Text style={[styles.body, { fontSize: type.body, lineHeight: leading(type.body, 7) }]}>{ui('Please continue your vendor onboarding to access your account.')}</Text>
           {error ? <Notice tone="error" body={error} /> : null}
-          <Button label={ui('Continue to onboarding')} onPress={() => router.replace('/vendor/onboarding' as never)} />
+          <Button label={ui('Continue to onboarding')} onPress={() => {
+            resetOnboarding();
+            router.replace({ pathname: '/vendor/onboarding', params: { fresh: '1' } });
+          }} />
         </View>
       </View>
     </Modal>

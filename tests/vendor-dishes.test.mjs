@@ -3,14 +3,14 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import {
-  dishLabel, dishNameError, dishSetup, enabledItems, hasFood,
-  readDishGroups, resumePage, wizardPages,
+  confirmedMenu, verifyMenuSave, menuRecord, menuRequest, menuSnapshot, saveMenu, offeringRequest, dishLabel, dishNameError, draftNameError, dishSetup, enabledItems, hasFood,
+  readDishGroups, resumePage, toggleSection, wizardPages,
 } from '../src/flow2/data/vendorDishes.ts';
 
 const contract = readFileSync(new URL('../docs/vendor-dishes-backend.md', import.meta.url), 'utf8');
 const [options, request, reply, validation] = [...contract.matchAll(/```json\n([\s\S]*?)\n```/g)].map((match) => JSON.parse(match[1]));
 
-test('only official or custom cuisines insert the menu before delivery', () => {
+test('saved menus require an official or custom cuisine', () => {
   assert.equal(hasFood(['dutch'], []), true);
   assert.equal(hasFood([], ['Indonesian']), true);
   assert.equal(hasFood([], ['  ']), false);
@@ -61,4 +61,166 @@ test('invalid names include blank and case-insensitive duplicates even when disa
   assert.ok(dishNameError(items, 1));
   assert.ok(dishNameError(items, 2));
   assert.ok(validation.errors['dish_groups.0.items.1.name']);
+});
+
+test('new items stay out of the enabled count and block Next until confirmed', () => {
+  const items = [{ name: 'Tea', enabled: true }, { name: '', draftName: 'Coffee', enabled: true }];
+  assert.equal(enabledItems({ items }).length, 1);
+  assert.ok(dishNameError(items, 1));
+  assert.equal(draftNameError(items, 1), '');
+  items[1] = { name: 'Coffee', enabled: true };
+  assert.equal(dishNameError(items, 1), '');
+  assert.equal(enabledItems({ items }).length, 2);
+});
+
+test('editing checks all other names and keeps the original available for cancel', () => {
+  const items = [{ name: 'Tea', draftName: ' coffee ', enabled: true }, { name: 'Coffee', enabled: false }];
+  assert.ok(draftNameError(items, 0));
+  items[0].draftName = ' ';
+  assert.ok(draftNameError(items, 0));
+  items[0].draftName = 'tea';
+  assert.equal(draftNameError(items, 0), '');
+  assert.equal(items[0].name, 'Tea');
+});
+
+test('Foods & Drinks toggles Menu immediately without losing other sections', () => {
+  const selected = ['drinks', 'service', 'rentals'];
+  const pages = (sections) => wizardPages(sections.includes('foods_drinks'));
+  assert.deepEqual(pages(selected), [0, 1, 2, 3, 4]);
+  const food = toggleSection(selected, 'foods_drinks');
+  assert.equal(pages(food)[2], 'dishes');
+  const removed = toggleSection(food, 'foods_drinks');
+  assert.deepEqual(removed, selected);
+  assert.equal(pages(removed)[2], 2);
+});
+
+test('menu includes the same offerings as step 2 without personal fields', () => {
+  const draft = {
+    cuisines: ['surinamese_hindustani'], customCuisines: [], drinkOfferings: [],
+    serviceOfferings: [], rentalItems: [], email: 'private@example.com',
+  };
+  const offerings = offeringRequest(draft, ['suriname_caribbean']);
+  const groups = [{ type_code: 'snack', items: [{ name: 'Popcorn', enabled: true }], option_codes: ['vegan'] }];
+  const menu = JSON.parse(JSON.stringify(menuRequest(groups, 'en', offerings)));
+  assert.deepEqual(menu, {
+    step: 2, section: 'dishes_drinks', lang: 'en', dish_groups: groups,
+    cuisine_regions: ['suriname_caribbean'], cuisines: ['surinamese_hindustani'],
+    custom_cuisines: [], drink_offerings: [], service_offerings: [], rental_items: [],
+  });
+  assert.equal(confirmedMenu({ step_completed: 2, dishes_completed: false, dish_groups: [] }), null);
+  assert.deepEqual(confirmedMenu({ step_completed: 2, dishes_completed: true, dish_groups: groups }), groups);
+});
+
+test('custom cuisine and mixed offerings survive a menu clear', () => {
+  const offerings = offeringRequest({
+    cuisines: [], customCuisines: ['Custom'], drinkOfferings: ['coffee'],
+    serviceOfferings: ['staff'], rentalItems: ['tables'],
+  }, []);
+  const menu = menuRequest([], 'nl', offerings);
+  assert.deepEqual(menu, { ...offerings, section: 'dishes_drinks', lang: 'nl', dish_groups: [] });
+  assert.deepEqual(menu.custom_cuisines, ['Custom']);
+  assert.deepEqual(menu.service_offerings, ['staff']);
+});
+
+const menuOffers = offeringRequest({
+  cuisines: ['surinamese_hindustani'], customCuisines: [], drinkOfferings: [],
+  serviceOfferings: [], rentalItems: [],
+}, ['suriname_caribbean']);
+
+test('menu sends the documented subsection first and retries only missing offerings once', async () => {
+  const sent = [];
+  const result = await saveMenu(request.dish_groups, 'en', menuOffers, async (payload) => {
+    sent.push(payload);
+    if (sent.length === 1) throw { status: 422, errors: { offerings: 'Choose at least one offering' } };
+    return payload.section === 'dishes_drinks' ? reply.data : { step_completed: 2 };
+  });
+  assert.deepEqual(sent, [{ ...request, lang: 'en' }, menuOffers, { ...request, lang: 'en' }]);
+  assert.ok(confirmedMenu(result));
+});
+
+test('a valid menu save never sends a second request', async () => {
+  let calls = 0;
+  await saveMenu([], 'nl', menuOffers, async () => { calls++; return reply.data; });
+  assert.equal(calls, 1);
+});
+
+test('never retry network, authentication, dish validation or server failures', async () => {
+  for (const status of [0, 401, 403, 422, 500]) {
+    let calls = 0;
+    const failure = { status, errors: status === 422 ? { 'dish_groups.0.items.0.name': 'Invalid' } : { offerings: 'Missing' } };
+    await assert.rejects(saveMenu([], 'ar', menuOffers, async () => { calls++; throw failure; }), (e) => e === failure);
+    assert.equal(calls, 1);
+  }
+});
+
+test('repeated offering validation terminates after offerings save and one menu retry', async () => {
+  let calls = 0;
+  const failure = { status: 400, message: 'Choose at least one offering in Foods and Drinks' };
+  await assert.rejects(saveMenu([], 'en', menuOffers, async (payload) => {
+    calls++;
+    if (payload.section === 'dishes_drinks') throw failure;
+    return { step_completed: 2 };
+  }), (e) => e === failure);
+  assert.equal(calls, 3);
+});
+
+test('production offering retry does not mistake ordinary step 2 for a menu save', async () => {
+  const groups = request.dish_groups;
+  let calls = 0;
+  const ordinary = { step_completed: 2, dishes_completed: false, dish_groups: [] };
+  const saved = await saveMenu(groups, 'en', menuOffers, async (payload) => {
+    calls++;
+    if (calls === 1) throw { status: 422, errors: { offerings: 'Missing' } };
+    return payload.section === 'dishes_drinks' ? ordinary : { step_completed: 2 };
+  });
+  const result = await verifyMenuSave(saved, groups, async () => ordinary);
+  assert.equal(calls, 3);
+  assert.equal(result.groups, null);
+  assert.equal(result.status, 'not-saved/not-saved');
+});
+
+test('incomplete menu acknowledgement recovers only from matching saved state', async () => {
+  const groups = request.dish_groups;
+  const stored = { dishes_completed: 1, dish_groups: groups };
+  const confirmed = await verifyMenuSave({ step_completed: 2 }, groups, async () => stored);
+  assert.deepEqual(confirmed.groups, groups);
+  for (const changed of [
+    { ...groups[0], items: [] },
+    { ...groups[0], option_codes: [] },
+    { ...groups[0], items: groups[0].items.map(i => ({ ...i, enabled: !i.enabled })) },
+  ]) {
+    const stale = { ...stored, step_completed: 2, dish_groups: [changed] };
+    assert.equal((await verifyMenuSave(stale, groups, async () => stale)).groups, null);
+  }
+});
+
+test('matching save including explicit menu clear does not need a read', async () => {
+  for (const groups of [[], request.dish_groups]) {
+    const saved = { step_completed: '2', dishes_completed: '1', dish_groups: groups };
+    const result = await verifyMenuSave(saved, groups, async () => assert.fail('unexpected read'));
+    assert.deepEqual(result.groups, groups);
+  }
+});
+
+test('production PHP maps and string flags still confirm the saved menu', async () => {
+  const groups = request.dish_groups;
+  const phpGroups = Object.fromEntries(groups.map((group, index) => [String(index), {
+    ...group,
+    items: Object.fromEntries(group.items.map((item, itemIndex) => [String(itemIndex), {
+      name: item.name,
+      enabled: item.enabled ? '1' : '0',
+    }])),
+    option_codes: Object.fromEntries(group.option_codes.map((code, optionIndex) => [String(optionIndex), code])),
+    enabled_count: 2,
+  }]));
+  const saved = menuRecord({
+    message: 'Gerechten opgeslagen.',
+    onboarding: { step_completed: 2, dishes_completed: false, dish_groups: [] },
+    step_completed: 2,
+    dishes_completed: 'true',
+    dish_groups: phpGroups,
+  });
+  const result = await verifyMenuSave(saved, groups, async () => assert.fail('unexpected read'));
+  assert.deepEqual(result.groups, groups);
+  assert.deepEqual(menuSnapshot(groups), groups);
 });

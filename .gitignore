@@ -49,3 +49,6 @@ keystoredetails.txt
 *.aab
 *.ipa
 *firebase-adminsdk*.json
+
+# Local Google Places key bundled by Metro
+/src/flow2/data/googlePlacesKey.ts

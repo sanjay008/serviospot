@@ -46,3 +46,6 @@ keystoredetails.txt
 
 # Exclude Firebase Admin credentials from EAS build uploads
 *firebase-adminsdk*.json
+
+# Include the local Places configuration in EAS build uploads
+!/src/flow2/data/googlePlacesKey.ts

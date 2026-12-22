@@ -2,11 +2,10 @@ import { useEffect, useState, type RefObject } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { palette, radius, spacing } from '@/flow2/constants/theme';
-import { dishLabel, dishNameError, enabledItems, type DishGroup, type DishItem, type DishType } from '@/flow2/data/vendorDishes';
+import { dishLabel, draftNameError, enabledItems, type DishGroup, type DishItem, type DishType } from '@/flow2/data/vendorDishes';
 import { useApp } from '@/flow2/state/app';
 import { useType } from '@/hooks/use-type';
 import { useUiText } from '@/localization/useUiText';
-import { Button } from './Button';
 import { Card } from './Card';
 import { Icon } from './Icon';
 import { Input } from './Input';
@@ -29,7 +28,6 @@ export function VendorDishes({ types, selectedCode, setSelectedCode, groups, onC
   const ui = useUiText();
   const { lang } = useApp();
   const type = useType();
-  const [removed, setRemoved] = useState<Record<string, DishGroup>>({});
   const selectedType = types.find((item) => item.code === selectedCode);
   const selectedGroup = groups.find((group) => group.type_code === selectedType?.code);
   const selectedGroupIndex = groups.findIndex((group) => group.type_code === selectedType?.code);
@@ -60,14 +58,13 @@ export function VendorDishes({ types, selectedCode, setSelectedCode, groups, onC
                   onPress={() => {
                     const code = item.code;
                     if (group) {
-                      setRemoved((prev) => ({ ...prev, [code]: group }));
                       onChange(groups.filter((entry) => entry.type_code !== code));
                       if (active) setSelectedCode('');
                       return;
                     }
-                    onChange([...groups, removed[code] ?? {
+                    onChange([...groups, {
                       type_code: code,
-                      items: [{ name: '', enabled: true }],
+                      items: [{ name: '', enabled: true, draftName: '' }],
                       option_codes: [],
                     }]);
                     setSelectedCode(code);
@@ -109,7 +106,14 @@ export function VendorDishes({ types, selectedCode, setSelectedCode, groups, onC
           prefix={`dish_groups.${selectedGroupIndex}`}
           errors={errors}
           saving={saving}
-          onDraft={(draft) => onChange(groups.map((group, index) => index === selectedGroupIndex ? draft : group))}
+          onDraft={(draft) => {
+            if (!draft.items.length) {
+              onChange(groups.filter((_, index) => index !== selectedGroupIndex));
+              setSelectedCode('');
+              return;
+            }
+            onChange(groups.map((group, index) => index === selectedGroupIndex ? draft : group));
+          }}
         />
       ) : null}
     </View>
@@ -127,7 +131,7 @@ function DishEditor({ setup, group, prefix, errors, saving, onDraft }: {
   const { lang } = useApp();
   const ui = useUiText();
   const type = useType();
-  const items = group.items.length ? group.items : [{ name: '', enabled: true }];
+  const items = group.items.length ? group.items : [{ name: '', enabled: true, draftName: '' }];
   const options = group.option_codes;
   const [validate, setValidate] = useState(false);
   const updateDraft = (nextItems: DishItem[], nextOptions = options) => onDraft({ type_code: setup.code, items: nextItems, option_codes: nextOptions });
@@ -135,9 +139,18 @@ function DishEditor({ setup, group, prefix, errors, saving, onDraft }: {
     const next = items.map((row, i) => i === index ? { ...row, ...patch } : row);
     updateDraft(next);
   };
-  const valid = () => {
-    setValidate(true);
-    return !items.some((_, i) => dishNameError(items, i));
+  const editing = items.some((item) => item.draftName !== undefined);
+  const finishEdit = (index: number, confirm: boolean) => {
+    const item = items[index];
+    if (confirm && draftNameError(items, index)) {
+      setValidate(true);
+      return;
+    }
+    setValidate(false);
+    const name = confirm ? item.draftName?.trim() : item.name;
+    updateDraft(name
+      ? items.map((row, i) => i === index ? { name, enabled: item.enabled } : row)
+      : items.filter((_, i) => i !== index));
   };
   const description = dishLabel(setup.description, lang);
 
@@ -148,53 +161,62 @@ function DishEditor({ setup, group, prefix, errors, saving, onDraft }: {
           <View style={styles.editorTitleCopy}>
             <SectionTitle title={dishLabel(setup.label, lang)} subtitle={description || ui('Add the items you offer in this category.')} />
           </View>
-          {group ? <Pill label={ui('{count} active', { count: enabledItems(group).length })} tone={enabledItems(group).length ? 'good' : 'neutral'} /> : null}
+          {group ? <Pill label={ui('{count} enabled', { count: enabledItems(group).length })} tone={enabledItems(group).length ? 'good' : 'neutral'} /> : null}
         </View>
         {items.map((item, i) => {
           const itemLabel = ui('Item {number}', { number: i + 1 });
-          const error = validate ? dishNameError(items, i) : '';
+          const error = errors[`${prefix}.items.${i}.name`];
+          if (item.draftName !== undefined) {
+            const invalid = validate && draftNameError(items, i);
+            return (
+              <View key={i} style={styles.itemRow}>
+                <View style={styles.itemInput}>
+                  <Input editable={!saving} label={itemLabel} value={item.draftName}
+                    placeholder={ui('Enter a name')}
+                    onChangeText={(draftName) => update(i, { draftName })}
+                    error={invalid ? ui(invalid) : error} />
+                </View>
+                <Pressable accessibilityRole="button" accessibilityLabel={ui('Confirm item')}
+                  disabled={saving} style={styles.confirmItem} onPress={() => finishEdit(i, true)}>
+                  <Icon name="check" size={21} color={palette.white} />
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={ui('Cancel item')}
+                  disabled={saving} style={styles.removeItem} onPress={() => finishEdit(i, false)}>
+                  <Icon name="close" size={19} color={palette.danger} />
+                </Pressable>
+              </View>
+            );
+          }
           return (
-            <View key={i} style={styles.itemRow}>
-              <View style={styles.itemInput}>
-                <Input
-                  editable={!saving}
-                  label={itemLabel}
-                  value={item.name}
-                  placeholder={ui('Enter a name')}
-                  onChangeText={(name) => update(i, { name })}
-                  error={error ? ui(error) : errors[`${prefix}.items.${i}.name`]}
-                />
+            <View key={i}>
+              <View style={[styles.itemRow, styles.addedRow]}>
+                <Icon name="check" size={18} color={palette.accent} />
+                <Text style={[styles.itemInput, styles.typeName, { fontSize: type.body }]}>{item.name}</Text>
+                <Switch disabled={saving} accessibilityLabel={ui('Enable {name}', { name: item.name })}
+                  value={item.enabled} trackColor={{ false: palette.lineStrong, true: palette.mintDark }}
+                  onValueChange={(enabled) => update(i, { enabled })} />
+                <Pressable accessibilityRole="button" accessibilityLabel={ui('Edit') + ' ' + item.name}
+                  disabled={saving || editing} style={[styles.itemAction, (saving || editing) && styles.disabled]}
+                  onPress={() => update(i, { draftName: item.name })}>
+                  <View style={styles.actionIcon}><Icon name="edit" size={16} color={palette.accentDark} /></View>
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={ui('Delete {name}', { name: item.name })}
+                  disabled={saving} style={styles.itemAction}
+                  onPress={() => updateDraft(items.filter((_, position) => position !== i))}>
+                  <View style={[styles.actionIcon, styles.closeIcon]}><Icon name="close" size={16} color={palette.danger} /></View>
+                </Pressable>
               </View>
-              <View style={styles.itemControls}>
-                <Switch disabled={saving}
-                  accessibilityLabel={ui('Enable {name}', { name: item.name || itemLabel })}
-                  value={item.enabled}
-                  trackColor={{ false: palette.lineStrong, true: palette.mintDark }}
-                  onValueChange={(enabled) => update(i, { enabled })}
-                />
-                {items.length > 1 ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={ui('Delete {name}', { name: item.name || itemLabel })}
-                    disabled={saving}
-                    style={styles.removeItem}
-                    onPress={() => {
-                      const next = items.filter((_, position) => i !== position);
-                      updateDraft(next);
-                    }}>
-                    <Icon name="close" size={16} color={palette.danger} />
-                  </Pressable>
-                ) : null}
-              </View>
+              {error ? <Text style={styles.error}>{error}</Text> : null}
             </View>
           );
         })}
-        <Button disabled={saving} label={ui('Add another item')} variant="secondary" onPress={() => {
-          if (!valid()) return;
-          setValidate(false);
-          const next = [...items, { name: '', enabled: true }];
-          updateDraft(next);
-        }} />
+        {!editing ? (
+          <Pressable accessibilityRole="button" disabled={saving} style={styles.addItem}
+            onPress={() => updateDraft([...items, { name: '', enabled: true, draftName: '' }])}>
+            <Icon name="plus" size={19} color={palette.accentDark} />
+            <Text style={styles.addLabel}>{ui('Add another item')}</Text>
+          </Pressable>
+        ) : null}
       </Card>
 
       {setup.options.length ? (
@@ -248,8 +270,16 @@ const styles = StyleSheet.create({
   editorTitleCopy: { flex: 1, minWidth: 0 },
   itemRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
   itemInput: { flex: 1, minWidth: 0 },
-  itemControls: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingBottom: 2 },
-  removeItem: { width: 36, height: 36, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.dangerSoft },
+  addedRow: { alignItems: 'center', backgroundColor: palette.accentSoft, borderRadius: radius.md, padding: spacing.xs, gap: spacing.xs },
+  itemAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  actionIcon: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surface },
+  closeIcon: { backgroundColor: palette.dangerSoft },
+  disabled: { opacity: 0.35 },
+  error: { color: palette.danger },
+  confirmItem: { width: 44, height: 44, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accent },
+  removeItem: { width: 44, height: 44, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.dangerSoft },
+  addItem: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: palette.accent },
+  addLabel: { color: palette.accentDark, fontWeight: '700' },
   optionList: { gap: spacing.sm },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line },
   optionCopy: { flex: 1, gap: 2 },

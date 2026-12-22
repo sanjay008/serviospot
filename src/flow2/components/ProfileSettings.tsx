@@ -117,8 +117,8 @@ function SettingsRow({ icon, label, onPress, trailing, first }: { first?: boolea
 }
 
 const styles = StyleSheet.create({
-  rows: { ...market.panel, overflow: 'hidden', paddingHorizontal: 14, paddingVertical: 4 },
-  settingRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line },
+  rows: { ...market.panel, overflow: 'hidden', paddingHorizontal: 14, paddingVertical: 3 },
+  settingRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line },
   rowIcon: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accentSoft },
   rowLabel: { color: palette.ink, flex: 1, fontWeight: '600' },
   languageValue: { maxWidth: '46%', flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 3 },
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   optionText: { flexShrink: 1, color: palette.ink },
   optionTextSelected: { color: palette.accentDark, fontWeight: '700' },
   accountActions: { gap: 0 },
-  actionRow: { paddingVertical: 10, minHeight: 58, width: '100%', flexDirection: 'row', alignItems: 'center', gap: 18, paddingHorizontal: 7, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line },
+  actionRow: { paddingVertical: 8, minHeight: 52, width: '100%', flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 7, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line },
   actionLabel: { flex: 1, color: palette.inkSecondary, fontWeight: '600' },
   deleteLabel: { color: palette.danger },
   modalRoot: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },

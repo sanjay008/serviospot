@@ -72,6 +72,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [draft, setDraft] = useState<RequestDraft>(() => initialDraft());
   const [requests, setRequests] = useState<RequestDraft[]>(() => [{ ...SAMPLE_REQUEST }]);
   const [proposalMap, setProposalMap] = useState<Record<string, Proposal[]>>(() => ({ [SAMPLE_REQUEST.id]: buildProposals(SAMPLE_REQUEST) }));
+  const onboardingReset = useRef(false);
   const [onboarding, setOnboarding] = useState<OnboardingDraft>(() => ({ ...initialOnboarding }));
   const [chatMessages, setChatMessages] = useState<Record<string, FlowChatMessage[]>>({});
   const [profileReady, setProfileReady] = useState(false);
@@ -91,7 +92,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           const saved = JSON.parse(raw) as { role?: 'customer' | 'vendor'; customerAccount?: CustomerAccount | null; onboarding?: Partial<OnboardingDraft> };
           if (saved.role === 'customer' || saved.role === 'vendor') setRole(saved.role);
           if (saved.customerAccount) setCustomerAccount(saved.customerAccount);
-          if (saved.onboarding) setOnboarding((current) => ({ ...current, ...saved.onboarding, password: '' }));
+          if (saved.onboarding && !onboardingReset.current) setOnboarding((current) => ({ ...current, ...saved.onboarding, password: '' }));
         } catch {
           // A broken profile just starts from the current login.
         }
@@ -203,7 +204,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const patchOnboarding = useCallback((patch: Partial<OnboardingDraft>) => setOnboarding((current) => ({ ...current, ...patch })), []);
-  const resetOnboarding = useCallback(() => setOnboarding({ ...initialOnboarding }), []);
+  const resetOnboarding = useCallback(() => {
+    // A pending storage read must not replace a newly started form.
+    onboardingReset.current = true;
+    setOnboarding({ ...initialOnboarding });
+  }, []);
   const submitOnboarding = useCallback(() => {
     // Temporary demo flow: completing onboarding activates the vendor dashboard directly.
     setOnboarding((current) => ({ ...current, status: 'approved' }));
