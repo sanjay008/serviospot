@@ -1,3 +1,4 @@
+import { recoveryFailure } from './accountRecovery';
 import { fieldErrorsOf } from './fieldErrors';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
@@ -15,7 +16,7 @@ const TOKEN_KEY = 'authToken';
 /** Routes documented in the ServioSpot API contract. */
 const ACTIVE_API_PATHS = new Set([
   'api/company_login',
-  'api/login_new',
+  'api/login_new', 'api/login_new2', 'login_new2',
   'api/verify_otp_new',
   'api/resend_otp',
   'company_login',
@@ -37,7 +38,7 @@ const ACTIVE_API_PATHS = new Set([
     'register', 'login', 'logout', 'switchRole', 'me', 'updateMe', 'verifyEmail', 'verifyPhone', 'savePushToken',
     'getNotifications', 'getUnreadCount', 'markNotificationRead', 'markAllNotificationsRead',
     'getNotificationSettings', 'updateNotificationSettings', 'getLegal', 'saveReport',
-    'exportAccount', 'deleteAccount', 'getConversations', 'getMessages', 'sendMessage',
+    'exportAccount', 'deleteAccount', 'contactAdmin', 'getConversations', 'getMessages', 'sendMessage',
     'getCategories', 'getPlans', 'getProviders', 'searchProviders', 'getProviderDetails',
     'getProviderOfferings', 'getProviderReviews', 'getOffering', 'getFavorites', 'saveFavorite',
     'deleteFavorite', 'saveRequestDraft', 'submitRequest', 'getRequests', 'getRequestDetails',
@@ -50,7 +51,8 @@ const ACTIVE_API_PATHS = new Set([
     'getSubscription', 'saveSubscription', 'createMolliePayment', 'getMolliePayment', 'getInvoices', 'getPreferences', 'savePreferences',
     'getCalendar', 'saveCalendar', 'getTemplates', 'saveTemplate', 'deleteTemplate',
     'getAnalytics', 'getVendorReviews', 'saveReviewResponse',
-  ].map((route) => `serviospot/${route}`),
+    'getVendorImages', 'uploadVendorImages', 'deleteVendorImage',
+  ].flatMap((route) => [`serviospot/${route}`, `api/serviospot/${route}`]),
 ]);
 const canUseStorage = () => Platform.OS !== 'web' || typeof window !== 'undefined';
 
@@ -212,6 +214,11 @@ export async function apiRequest<T>(
   }
 
   const record = reply && typeof reply === 'object' ? reply as Record<string, unknown> : null;
+  const failure = recoveryFailure(normalizedPath, response.status, record);
+  if (failure) {
+    const message = response.ok && record?.status === true ? failure.message : responseMessage(reply, failure.message);
+    throw new ApiError(message, failure.status, fieldErrorsOf(reply));
+  }
   const statusRejected = record?.status === false;
   if (!response.ok || statusRejected) {
     const message = responseMessage(reply, `Request failed (${response.status}).`);

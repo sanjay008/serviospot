@@ -1,5 +1,5 @@
 import { api } from '@/api/baseApi';
-import { setAuthToken } from '@/api/client';
+import { COMPANY_LOGIN } from '@/api/client';
 import type { ApiList, ApiRecord, Id, NotificationSettingsBody, ReportBody, UpdateMeBody } from '@/api/types';
 
 export const accountApi = api.injectEndpoints({
@@ -54,17 +54,7 @@ export const accountApi = api.injectEndpoints({
       query: () => ({ path: 'serviospot/exportAccount' }),
     }),
     deleteAccount: build.mutation<ApiRecord, void>({
-      query: () => ({ path: 'serviospot/deleteAccount' }),
-      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
-        try {
-          await queryFulfilled;
-        } catch {
-          // The screen shows the error and keeps the session.
-          return;
-        }
-        await setAuthToken(null);
-        dispatch(api.util.resetApiState());
-      },
+      query: () => ({ path: 'api/serviospot/deleteAccount', authMode: 'body', body: { company_login: COMPANY_LOGIN } }),
     }),
   }),
 });

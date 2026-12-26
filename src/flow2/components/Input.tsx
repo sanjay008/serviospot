@@ -1,8 +1,9 @@
 import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, type InputModeOptions, type KeyboardTypeOptions } from 'react-native';
 
+import { Icon, type IconName } from '@/flow2/components/Icon';
 import { control, palette, spacing } from '@/flow2/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
 
@@ -14,6 +15,8 @@ export function Input({
   placeholder,
   multiline,
   keyboardType,
+  inputMode,
+  maxLength,
   error,
   hint,
   required = false,
@@ -22,6 +25,7 @@ export function Input({
   autoCapitalize,
   editable = true,
   rightAction,
+  rightIcon,
 }: {
   containerRef?: React.Ref<View>;
   label?: string;
@@ -30,14 +34,17 @@ export function Input({
   placeholder?: string;
   multiline?: boolean;
   keyboardType?: KeyboardTypeOptions;
+  inputMode?: InputModeOptions;
+  maxLength?: number;
   error?: string;
   hint?: string;
-  required?: boolean;
+  required?: boolean | 'dot';
   optionalLabel?: string;
   secure?: boolean;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   editable?: boolean;
   rightAction?: { label: string; onPress: () => void; disabled?: boolean };
+  rightIcon?: IconName;
 }) {
   const [focused, setFocused] = useState(false);
   const ui = useUiText();
@@ -49,7 +56,7 @@ export function Input({
           {label ? (
             <Text numberOfLines={1} style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>
               {label}
-              {required ? <Text style={styles.required}> *</Text> : null}
+              {required ? <Text style={styles.required}>{required === 'dot' ? ' •' : ' *'}</Text> : null}
               {optionalLabel ? <Text style={styles.optional}> · {optionalLabel}</Text> : null}
             </Text>
           ) : (
@@ -64,30 +71,40 @@ export function Input({
           ) : null}
         </View>
       ) : null}
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={palette.mutedSoft}
-        multiline={multiline}
-        keyboardType={keyboardType}
-        secureTextEntry={secure}
-        autoCapitalize={autoCapitalize}
-        editable={editable}
-        autoCorrect={autoCapitalize === 'none' ? false : undefined}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        style={[
-          styles.input,
-          { fontSize: type.input },
-          multiline && { lineHeight: type.input + 4 },
-          multiline && styles.multi,
-          focused && styles.focused,
-          error ? styles.bad : null,
-          !editable && styles.readonly,
-        ]}
-        textAlignVertical={multiline ? 'top' : 'center'}
-      />
+      <View style={styles.field}>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={palette.mutedSoft}
+          multiline={multiline}
+          keyboardType={keyboardType}
+          inputMode={inputMode}
+          maxLength={maxLength}
+          secureTextEntry={secure}
+          autoCapitalize={autoCapitalize}
+          editable={editable}
+          autoCorrect={autoCapitalize === 'none' ? false : undefined}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          style={[
+            styles.input,
+            { fontSize: type.input },
+            multiline && { lineHeight: type.input + 4 },
+            multiline && styles.multi,
+            rightIcon ? styles.iconPadding : null,
+            focused && styles.focused,
+            error ? styles.bad : null,
+            !editable && styles.readonly,
+          ]}
+          textAlignVertical={multiline ? 'top' : 'center'}
+        />
+        {rightIcon ? (
+          <View pointerEvents="none" style={styles.accessory}>
+            <Icon name={rightIcon} size={20} color={palette.accentDark} />
+          </View>
+        ) : null}
+      </View>
       {error ? (
         <Text style={[styles.error, { fontSize: type.helper, lineHeight: leading(type.helper, 4) }]}>{ui(error)}</Text>
       ) : hint ? (
@@ -108,12 +125,15 @@ const styles = StyleSheet.create({
   label: { fontWeight: '700', color: palette.ink },
   required: { color: palette.danger, fontWeight: '800' },
   optional: { color: palette.muted, fontWeight: '500' },
+  field: { position: 'relative' },
   input: {
     ...market.field,
     paddingHorizontal: spacing.lg,
     color: palette.ink,
     includeFontPadding: false,
   },
+  iconPadding: { paddingRight: 48 },
+  accessory: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
   actionText: { color: palette.accentDark, fontWeight: '700' },
   actionDisabled: { color: palette.muted },
   focused: {

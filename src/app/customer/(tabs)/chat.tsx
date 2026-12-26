@@ -2,7 +2,7 @@ import { useTabBarStyle } from '@/hooks/use-tab-bar-style';
 import { useUiText } from '@/localization/useUiText';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { BackHandler, StyleSheet } from 'react-native';
-import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useFocusEffect, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { ConversationList } from '@/components/ConversationList';
 import { RealtimeChat } from '@/components/RealtimeChat';
 import { ChatTopBar } from '@/components/ChatTopBar';
@@ -16,9 +16,10 @@ export default function CustomerChatTab() {
   const navigation = useNavigation();
   const tabBarStyle = useTabBarStyle();
   const { session, restored } = useSession();
-  const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'customer';
+  const focused = useIsFocused();
+  const enabled = focused && API_ENABLED && restored && session.signedIn && session.mode === 'customer';
   const { conversation } = useLocalSearchParams<{ conversation?: string }>();
-  const query = useGetConversationsQuery(undefined, { skip: !enabled });
+  const query = useGetConversationsQuery(undefined, { skip: !enabled, refetchOnMountOrArgChange: true });
   const conversations = rowsOf(query.data).map((row) => {
     const id = textOf(row, 'conversation_id', 'id') || '';
     const preview = textOf(row, 'last_message');

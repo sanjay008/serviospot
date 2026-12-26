@@ -1,5 +1,5 @@
 import { useUiText } from '@/localization/useUiText';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/flow2/components/Icon';
@@ -12,13 +12,18 @@ export function Stepper({
   onChange,
   min = 0,
   max = 999,
+  disabled = false,
+  onLabelPress,
 }: {
   label?: string;
   value: number;
   onChange: (value: number) => void;
   min?: number;
   max?: number;
+  disabled?: boolean;
+  onLabelPress?: (anchor: View) => void;
 }) {
+  const rowRef = useRef<View>(null);
   const ui = useUiText();
   const clamp = (next: number) => Math.max(min, Math.min(max, next));
   const type = useType();
@@ -27,6 +32,7 @@ export function Stepper({
   const displayValue = editing ? text : String(value);
 
   const apply = (raw: string) => {
+    if (disabled) return;
     const digits = raw.replace(/\D/g, '');
     if (!digits) {
       onChange(min);
@@ -41,8 +47,23 @@ export function Stepper({
   };
 
   return (
-    <View style={styles.row}>
-      {label ? <Text style={[styles.label, { fontSize: type.body }]}>{label}</Text> : null}
+    <View ref={rowRef} collapsable={false} style={styles.row}>
+      {label ? (
+        onLabelPress ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            onPress={() => {
+              if (rowRef.current) onLabelPress(rowRef.current);
+            }}
+            style={styles.labelPress}>
+            <Text style={[styles.label, { fontSize: type.body }]}>{label}</Text>
+            <Icon name="info" color={palette.accent} size={16} />
+          </Pressable>
+        ) : (
+          <Text style={[styles.label, { fontSize: type.body }]}>{label}</Text>
+        )
+      ) : null}
       <View style={styles.controls}>
         <Pressable
           accessibilityRole="button"
@@ -51,13 +72,14 @@ export function Stepper({
             setEditing(false);
             onChange(clamp(value - 1));
           }}
-          disabled={value <= min}
-          style={[styles.btn, value <= min && styles.disabled]}>
+          disabled={disabled || value <= min}
+          style={[styles.btn, (disabled || value <= min) && styles.disabled]}>
           <Icon name="minus" color={palette.accentDark} size={16} />
         </Pressable>
         <TextInput
           accessibilityLabel={label ? `${label} · ${ui('Value')}` : ui('Value')}
-          value={displayValue}
+          editable={!disabled}
+          value={disabled ? String(value) : displayValue}
           onChangeText={(next) => {
             setEditing(true);
             const digits = next.replace(/\D/g, '').slice(0, String(max).length);
@@ -79,8 +101,8 @@ export function Stepper({
             setEditing(false);
             onChange(clamp(value + 1));
           }}
-          disabled={value >= max}
-          style={[styles.btn, value >= max && styles.disabled]}>
+          disabled={disabled || value >= max}
+          style={[styles.btn, (disabled || value >= max) && styles.disabled]}>
           <Icon name="plus" color={palette.accentDark} size={16} />
         </Pressable>
       </View>
@@ -97,6 +119,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   label: { flex: 1, color: palette.inkSecondary, fontWeight: '600' },
+  labelPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   controls: {
     flexDirection: 'row',
     alignItems: 'center',

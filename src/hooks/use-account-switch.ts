@@ -82,7 +82,7 @@ export function useAccountSwitch() {
   const [pendingRole, setPendingRole] = useState<AccountRole | null>(null);
   const switching = useRef(false);
 
-  const switchAccount = async (next: AccountRole, beforeSessionCommit?: () => void): Promise<AccountSwitchResult> => {
+  const switchAccount = async (next: AccountRole): Promise<AccountSwitchResult> => {
     if (switching.current) return { ok: false, message: 'An account switch is already in progress.', expiredAuth: false };
     if (!session.signedIn) return { ok: false, message: 'Please log in to switch accounts.', expiredAuth: false };
     switching.current = true;
@@ -101,7 +101,6 @@ export function useAccountSwitch() {
       const account = readSwitch(reply, next);
       await setAuthToken(account.token);
       store.dispatch(api.util.resetApiState());
-      beforeSessionCommit?.();
       setRole(next);
       setCustomerAccount({ name: account.name, email: account.emailRequired ? '' : account.email, phone: account.phone, emailRequired: account.emailRequired });
       const destination = startSession({

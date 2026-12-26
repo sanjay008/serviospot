@@ -77,13 +77,15 @@ export default function VendorDashboardScreen() {
       <View style={styles.sectionHeading}>
         <View style={styles.sectionTitleRow}>
           <Text style={[styles.sectionTitle, { fontSize: type.sectionTitle, lineHeight: type.sectionTitle + 6 }]}>{t(b('Jouw pakketten', 'Your packages'))}</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={ui('Add package')}
-            onPress={() => router.push('/vendor/add-package')}
-            style={({ pressed }) => [styles.addPackageButton, pressed && styles.addPackageButtonPressed]}>
-            <Icon name="plus" color="#FFFFFF" size={21} />
-          </Pressable>
+          {offerings.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={ui('Add package')}
+              onPress={() => router.push('/vendor/add-package')}
+              style={({ pressed }) => [styles.addPackageButton, pressed && styles.addPackageButtonPressed]}>
+              <Icon name="plus" color="#FFFFFF" size={21} />
+            </Pressable>
+          ) : null}
         </View>
         <Text style={[styles.sectionSub, { fontSize: type.sectionSub, lineHeight: type.sectionSub + 5 }]}>{t(b('Gerechten die je kunt aanbieden, en voor hoeveel mensen.', 'Dishes you can offer, and for how many people.'))}</Text>
       </View>
@@ -92,7 +94,7 @@ export default function VendorDashboardScreen() {
       {offeringsQuery.isSuccess
         ? offerings?.length
           ? offerings.map((item) => <OfferingSummaryCard key={item.id} item={item} />)
-          : <EmptyState icon="food" title={ui('No packages yet')} body={ui('Add your catering packages so customers can see what you offer.')} action={ui('Add package')} onAction={() => router.push('/vendor/add-package')} />
+          : <EmptyState icon="food" title={ui('No packages yet')} body={t(b('Voeg je cateringpakketten toe zodat klanten zien wat je aanbiedt.', 'Add your catering packages so customers can see what you offer.'))} actionVariant="primary" action={ui('Add package')} onAction={() => router.push('/vendor/add-package')} />
         : null}
     </Screen>
   );

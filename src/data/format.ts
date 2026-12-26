@@ -70,6 +70,13 @@ export function toggleIn(list: string[], item: string) {
   return list.includes(item) ? list.filter((entry) => entry !== item) : [...list, item];
 }
 
+export function normalizeVendorPhone(input: string) {
+  const compact = input.replace(/[\s().-]/g, '');
+  // Require a full national number after both prefixes to preserve Dutch area codes starting with 31.
+  const duplicate = compact.match(/^(?:\+|00)?31(?:\+|00)?310?(\d{9})$/);
+  return duplicate ? `+31 ${duplicate[1]}` : input.trim();
+}
+
 /** Splits "+31 6 1234 5678" or "06 1234 5678" into the country code and number the API expects. */
 export function splitPhone(input: string) {
   const digits = input.replace(/[^\d+]/g, '');

@@ -1,12 +1,12 @@
 import { market } from '@/components/MarketDesign';
-import { currentLanguage } from '@/localization/i18n';
+import { changedPackageFields, packageDraft } from '@/flow2/data/packages';
 import { useUiText } from '@/localization/useUiText';
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useRef, useState } from 'react';
+import { Pressable, type ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
-import { API_ENABLED, useGetCategoriesQuery, useSaveOfferingMutation } from '@/api';
-import { rowsOf, textOf } from '@/api/mappers';
+import { API_ENABLED, useGetVendorOfferingsQuery, useSaveOfferingMutation, useUpdateOfferingMutation, type VendorOffering, type ApiFailure } from '@/api';
+import { usePackageOptions } from '@/flow2/data/usePackageOptions';
 import { useApp as useSession } from '@/state/store';
 import { Button } from '@/flow2/components/Button';
 import { Card } from '@/flow2/components/Card';
@@ -16,30 +16,50 @@ import { Icon } from '@/flow2/components/Icon';
 import { Input } from '@/flow2/components/Input';
 import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
-import { Stepper } from '@/flow2/components/Stepper';
 import { palette } from '@/flow2/constants/theme';
 import { useType } from '@/hooks/use-type';
 
 export default function AddPackageScreen() {
   const ui = useUiText();
-  const lang = currentLanguage();
-  const { session } = useSession();
-  const enabled = API_ENABLED && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
-  const categoriesQuery = useGetCategoriesQuery(undefined, { skip: !enabled });
-  const categories = rowsOf(categoriesQuery.data).map((row) => ({
-    code: String(row.code ?? row.category_id ?? row.id ?? ''),
-    label: textOf(row, `label_${lang}`, `name_${lang}`, 'name', 'title', 'label', 'label_en') || String(row.code ?? row.category_id ?? row.id ?? ''),
-  })).filter((item) => item.code && item.label);
+  const { offering_id } = useLocalSearchParams<{ offering_id?: string }>();
+  const { session, restored } = useSession();
+  const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
+  const query = useGetVendorOfferingsQuery(undefined, { skip: !enabled || !offering_id });
+  const item = query.data?.offerings?.find(row => String(row.offering_id ?? row.id) === offering_id);
+  if (offering_id && !item) {
+    return (
+      <Screen header={<Header title={ui('Edit package')} back />} loading={!restored || query.isFetching}>
+        <Notice tone="error" body={ui('Package unavailable')} />
+        {enabled && <Button label={ui('Try again')} onPress={() => void query.refetch()} />}
+      </Screen>
+    );
+  }
+  return <PackageForm key={offering_id ?? 'new'} item={item} enabled={enabled} />;
+}
+
+function PackageForm({ item, enabled }: { item?: VendorOffering; enabled: boolean }) {
+  const ui = useUiText();
+  const { categories, categoriesQuery, optionsQuery, capabilities, diet } = usePackageOptions({ refreshCategories: true });
   const [saveOffering, saveState] = useSaveOfferingMutation();
-  const [name, setName] = useState('');
-  const [people, setPeople] = useState(50);
-  const [price, setPrice] = useState('');
-  const [category, setCategory] = useState('');
+  const [updateOffering, updateState] = useUpdateOfferingMutation();
+  const saving = saveState.isLoading || updateState.isLoading;
+  const [original] = useState(() => packageDraft(item));
+  const [name, setName] = useState(original.title);
+  const [people, setPeople] = useState(String(original.number_of_guests ?? ''));
+  const [price, setPrice] = useState(original.price_cents ? (original.price_cents / 100).toFixed(2) : '');
+  const [category, setCategory] = useState(original.category);
+  const [description, setDescription] = useState(original.description);
+  const [selected, setSelected] = useState({ capabilities: original.capabilities, diet: original.diet });
+  const scroll = useRef<ScrollView>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const issue = (key: string) => errors[key] ? <Text accessibilityRole="alert" style={styles.fieldError}>{errors[key]}</Text> : null;
   const [dishInput, setDishInput] = useState('');
-  const [dishes, setDishes] = useState<string[]>([]);
+  const [dishes, setDishes] = useState(original.dishes);
   const [error, setError] = useState('');
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const type = useType();
+  const categoriesMissing = categories.length === 0;
+  const loadingCategories = categoriesQuery.isFetching && categoriesMissing;
   const selectedCategory = categories.find((item) => item.code === category);
 
   const addDish = () => {
@@ -50,57 +70,83 @@ export default function AddPackageScreen() {
   };
 
   const save = async () => {
-    if (!name.trim()) {
-      setError(ui('Enter a package name.'));
+    if (!enabled || saving) return;
+    setError('');
+    const issues: Record<string, string> = {};
+    const cents = Math.round(Number(price.trim().replace(',', '.')) * 100);
+    if (!name.trim()) issues.title = ui('Enter a package name.');
+    if ((!item || people || original.number_of_guests !== null) && (!/^[0-9]{1,4}$/.test(people) || Number(people) < 1)) {
+      issues.number_of_guests = ui('Enter between 1 and 9999 guests.');
+    }
+    if (!selectedCategory && (!item || category !== original.category)) issues.category = ui('Enter a category.');
+    if (!dishes.length && (!item || original.dishes.length)) issues.dishes = ui('Add at least one dish, separated by commas.');
+    if (!Number.isSafeInteger(cents) || cents < 1) issues.price_cents = ui('Enter a price per person greater than €0.');
+    setErrors(issues);
+    if (Object.keys(issues).length) {
+      setError(Object.values(issues)[0]);
+      scroll.current?.scrollTo({ y: 0 });
       return;
     }
-    if (!category) {
-      setError(ui('Enter a category.'));
-      return;
-    }
-    if (dishes.length === 0) {
-      setError(ui('Add at least one dish, separated by commas.'));
-      return;
-    }
-    const amount = Number(price.trim().replace(',', '.'));
-    if (!Number.isFinite(amount) || amount <= 0) {
-      setError(ui('Enter a starting price greater than €0.'));
-      return;
-    }
-    if (!API_ENABLED || !session.signedIn || session.mode !== 'provider' || !session.hasProviderProfile) {
-      setError(ui('Sign in as a vendor and enable the API before saving an offering.'));
-      return;
-    }
+    const fields = {
+      title: name.trim(), number_of_guests: Number(people), category, description: description.trim(),
+      price_cents: cents, dishes, ...selected,
+    };
     try {
-      await saveOffering({
-        title: name.trim(),
-        category,
-        description: `Serves ${people} people. Includes: ${dishes.join(', ')}`,
-        price_cents: Math.round(amount * 100),
-        price_type: 'per_person',
-        is_active: true,
-      }).unwrap();
+      if (item) {
+        const changes = changedPackageFields(original, { ...fields, number_of_guests: people ? Number(people) : null });
+        if (Object.keys(changes).length) {
+          await updateOffering({ offering_id: item.offering_id ?? item.id, ...changes }).unwrap();
+        }
+      } else {
+        await saveOffering({ ...fields, price_type: 'per_person', is_active: true }).unwrap();
+      }
       router.back();
     } catch (cause) {
+      const issues: Record<string, string> = {};
+      for (const [path, message] of Object.entries((cause as ApiFailure).errors ?? {})) {
+        issues[path.split('.')[0]] = message;
+      }
+      setErrors(issues);
+      scroll.current?.scrollTo({ y: 0 });
       setError(cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' ? cause.message : ui('Could not save this offering.'));
     }
   };
 
   return (
     <Screen
-      loading={categoriesQuery.isLoading}
-      refreshing={categoriesQuery.isFetching && !categoriesQuery.isLoading}
-      onRefresh={() => { void categoriesQuery.refetch(); }}
-      header={<Header title={ui('Add package')} subtitle={ui('Name, people, category and dishes')} back />}
-      footer={<Button label={ui('Save offering')} loading={saveState.isLoading} onPress={save} style={styles.save} />}>
+      scrollRef={scroll}
+      liftFooter={false}
+      loading={categoriesQuery.isLoading || optionsQuery.isLoading}
+      refreshing={categoriesQuery.isFetching && !categoriesQuery.isLoading && !categoriesMissing}
+      onRefresh={enabled ? () => { void categoriesQuery.refetch(); void optionsQuery.refetch(); } : undefined}
+      header={<Header title={ui(item ? 'Edit package' : 'Add package')} subtitle={ui('Name, people, category and dishes')} back />}
+      footer={<Button label={ui(item ? 'Save changes' : 'Save offering')} disabled={!enabled || (categoriesMissing && !item) || !optionsQuery.currentData} loading={saving} onPress={save} style={styles.save} />}>
       <Card style={styles.form}>
-        <Input label={ui('Package name')} value={name} onChangeText={setName} placeholder={ui('e.g. My package one')} autoCapitalize="words" />
-        <Stepper label={ui('Number of people')} value={people} onChange={setPeople} min={1} max={9999} />
+        {error ? <Notice tone="error" body={error} /> : null}
+        {optionsQuery.isError && <Notice tone="error" body={ui('Could not load package options. Pull down to retry.')} />}
+        <Input label={ui('Package name')} value={name} error={errors.title} onChangeText={setName} placeholder={ui('e.g. My package one')} autoCapitalize="words" />
+        <Input
+          label={ui('Number of guests')}
+          value={people}
+          rightIcon="people"
+          keyboardType="number-pad"
+          inputMode="numeric"
+          maxLength={4}
+          placeholder="50"
+          error={errors.number_of_guests}
+          onChangeText={text => setPeople(text.replace(/\D/g, ''))}
+        />
         <Field label={ui('Category')}>
-          {categoriesQuery.isLoading ? <Text style={styles.helper}>{ui('Loading categories…')}</Text> : null}
-          {categoriesQuery.isError ? <Notice tone="error" body={ui('Could not load categories from the server.')} /> : null}
-          {categoriesQuery.isSuccess && categories.length === 0 ? <Text style={styles.helper}>{ui('The server returned no categories.')}</Text> : null}
-          {categories.length > 0 ? (
+          {loadingCategories ? (
+            <Text style={styles.helper}>{ui('Loading categories…')}</Text>
+          ) : categoriesMissing ? (
+            <>
+              <Notice tone="error" body={ui(categoriesQuery.isError
+                ? 'Could not load categories from the server.'
+                : 'No categories available. Please try again.')} />
+              {enabled && <Button label={ui('Try again')} variant="secondary" onPress={() => void categoriesQuery.refetch()} />}
+            </>
+          ) : (
             <>
               <Pressable
                 accessibilityRole="button"
@@ -109,7 +155,7 @@ export default function AddPackageScreen() {
                 onPress={() => setCategoriesOpen((open) => !open)}
                 style={({ pressed }) => [styles.dropdown, market.field, categoriesOpen && styles.dropdownOpen, pressed && styles.buttonPressed]}>
                 <Text style={[styles.dropdownText, { fontSize: type.input }, !selectedCategory && styles.placeholder]} numberOfLines={1}>
-                  {selectedCategory?.label || ui('Select a category')}
+                  {selectedCategory?.label || category || ui('Select a category')}
                 </Text>
                 <Icon name="chevron" color={palette.muted} size={16} />
               </Pressable>
@@ -129,9 +175,11 @@ export default function AddPackageScreen() {
                 </View>
               ) : null}
             </>
-          ) : null}
+          )}
         </Field>
-        <Input label={ui('Starting price (€)')} value={price} onChangeText={setPrice} placeholder="25.00" keyboardType="decimal-pad" />
+        {issue('category')}
+        <Input label={ui('Description')} optionalLabel={ui('Optional')} multiline value={description} error={errors.description} onChangeText={setDescription} />
+        <Input label={`${ui(item?.price_type === 'fixed' ? 'Price' : 'Price per person')} (${item?.currency && item.currency !== 'EUR' ? item.currency : '€'})`} error={errors.price_cents} value={price} onChangeText={setPrice} placeholder="25.00" keyboardType="decimal-pad" />
         <Field label={ui('Dishes')} hint={ui('Type one dish and tap the check button to add it.')}>
           <View style={styles.dishInputRow}>
             <TextInput
@@ -170,14 +218,45 @@ export default function AddPackageScreen() {
             ))}
           </View>
         </Field>
-        {error ? <Notice tone="error" body={error} /> : null}
+        {issue('dishes')}
+        {(['capabilities', 'diet'] as const).map(group => {
+          const options = group === 'capabilities' ? capabilities : diet;
+          const title = ui(group === 'capabilities' ? 'Catering capabilities' : 'Dietary options');
+          return options.length ? (
+            <View key={group} style={styles.optionSection}>
+              <Text accessibilityRole="header" style={[styles.optionHeading, { fontSize: type.cardTitle }]}>{title}</Text>
+              {issue(group)}
+              {options.map(({ code, label }) => (
+                <View key={code} style={styles.optionRow}>
+                  <Text style={[styles.optionLabel, { fontSize: type.body }]}>{label}</Text>
+                  <Switch
+                    accessibilityLabel={label}
+                    disabled={saving}
+                    value={selected[group].includes(code)}
+                    onValueChange={(active) => setSelected(current => ({
+                      ...current,
+                      [group]: active ? [...new Set([...current[group], code])] : current[group].filter(value => value !== code),
+                    }))}
+                    trackColor={{ false: palette.lineStrong, true: palette.mintDark }}
+                    thumbColor={palette.surface}
+                  />
+                </View>
+              ))}
+            </View>
+          ) : null;
+        })}
       </Card>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  fieldError: { color: palette.danger, fontWeight: '600' },
   form: { gap: 14 },
+  optionSection: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line, paddingTop: 14 },
+  optionHeading: { color: palette.ink, fontWeight: '700', marginBottom: 4 },
+  optionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46 },
+  optionLabel: { flex: 1, color: palette.inkSecondary, fontWeight: '500' },
   save: { minHeight: 52 },
   helper: { color: palette.muted, fontSize: 12 },
   dropdown: { minHeight: 42, borderRadius: 10, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },

@@ -8,6 +8,15 @@ export function planPrice(row?: Record<string, unknown>) {
   return Number(row?.price_cents ?? row?.monthly_cents);
 }
 
+function textOf(row: Record<string, unknown> | undefined, ...keys: string[]) {
+  if (!row) return '';
+  for (const key of keys) {
+    const value = row[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return '';
+}
+
 export function planCards(data: unknown, tx: (key: string) => string) {
   const planRows = rowsOf(data);
   return (['free', 'gold', 'platinum'] as const).map((code) => {
@@ -29,6 +38,8 @@ export function planCards(data: unknown, tx: (key: string) => string) {
           : '',
       summary: typeof row?.summary === 'string' ? row.summary : typeof row?.description === 'string' ? row.description : '',
       features,
+      trialLabel: textOf(row, 'trial_label', 'free_until_label', 'promo_label', 'promo', 'badge'),
+      trialUntil: textOf(row, 'free_until', 'trial_until', 'trial_ends_at', 'trial_end', 'free_until_date'),
     };
   });
 }
@@ -52,4 +63,3 @@ function knownPlan(value?: string) {
   const code = value?.trim().toLowerCase();
   return code === 'free' || code === 'gold' || code === 'platinum' ? code : '';
 }
-

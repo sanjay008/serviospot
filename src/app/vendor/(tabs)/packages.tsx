@@ -6,9 +6,8 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { Header } from '@/flow2/components/Header';
 import { Icon } from '@/flow2/components/Icon';
 import { Screen } from '@/flow2/components/Screen';
-import { API_ENABLED, useGetVendorOfferingsQuery, useSetOfferingActiveMutation } from '@/api';
+import { API_ENABLED, useGetVendorOfferingsQuery, useUpdateOfferingMutation } from '@/api';
 import { useApp as useSession } from '@/state/store';
-import { rowsOf, textOf } from '@/api/mappers';
 import { Notice } from '@/flow2/components/Notice';
 import { palette } from '@/flow2/constants/theme';
 import { OfferingSummaryCard } from '@/flow2/components/OfferingSummaryCard';
@@ -23,18 +22,16 @@ export default function VendorPackagesTab() {
   const type = useType();
   const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
   const query = useGetVendorOfferingsQuery(undefined, { skip: !enabled });
-  const [setOfferingActive, activeState] = useSetOfferingActiveMutation();
+  const [updateOffering, activeState] = useUpdateOfferingMutation();
   const [error, setError] = useState('');
   const [pendingId, setPendingId] = useState('');
-  const offerings = rowsOf(query.data).map((row) => ({
-    id: String(row.id ?? row.offering_id ?? ''),
-    title: textOf(row, 'title', 'name') || ui('Untitled offering'),
-    category: textOf(row, 'category', 'category_name'),
-    description: textOf(row, 'description'),
-    price: row.price_cents == null ? null : Number(row.price_cents),
-    dishes: Array.isArray(row.dishes) ? row.dishes as string[] : undefined,
-    isActive: activeFromApi(row.is_active ?? row.active),
-  })).filter((row) => row.id);
+  const offerings = (query.data?.offerings ?? []).map(row => ({
+    ...row,
+    id: String(row.offering_id ?? row.id),
+    title: row.title || ui('Untitled offering'),
+    isActive: activeFromApi(row.is_active),
+  }));
+  const limit = query.data?.limit;
   const visibleCount = offerings.filter((item) => item.isActive).length;
 
   const toggleActive = async (id: string, next: boolean) => {
@@ -42,7 +39,7 @@ export default function VendorPackagesTab() {
     setError('');
     setPendingId(id);
     try {
-      await setOfferingActive({ offering_id: id, is_active: next }).unwrap();
+      await updateOffering({ offering_id: id, is_active: next }).unwrap();
     } catch {
       setError(ui('Could not update package visibility. Please try again.'));
     } finally {
@@ -74,6 +71,7 @@ export default function VendorPackagesTab() {
           <View style={styles.summaryCopy}>
             <Text style={[styles.summaryTitle, { fontSize: type.body }]}>{ui('Customer visibility')}</Text>
             <Text style={[styles.summaryText, { fontSize: type.small }]}>{visibleCount} {ui('of')} {offerings.length} {ui('packages are currently shown')}</Text>
+            {limit != null && <Text style={[styles.summaryText, { fontSize: type.small }]}>{ui('Package limit: {limit}', { limit })}</Text>}
             <View style={styles.track}>
               <View style={[styles.fill, { width: `${offerings.length ? visibleCount * 100 / offerings.length : 0}%` }]} />
             </View>
@@ -95,8 +93,14 @@ export default function VendorPackagesTab() {
       {offerings.map((item) => (
         <View key={item.id} style={styles.packageItem}>
           <OfferingSummaryCard
-            item={{ id: item.id, title: item.title, category: item.category, description: item.description, dishes: item.dishes, price_cents: item.price, is_active: item.isActive }}
+            item={item}
             footer={(
+              <>
+              <Pressable accessibilityRole="button" style={styles.editAction}
+                onPress={() => router.push({ pathname: '/vendor/add-package', params: { offering_id: item.id } })}>
+                <Icon name="edit" size={17} color={palette.accentDark} />
+                <Text style={[styles.summaryTitle, { fontSize: type.small }]}>{ui('Edit package')}</Text>
+              </Pressable>
               <View style={styles.visibilityRow}>
                 <View style={[styles.visibilityIndicator, item.isActive ? styles.visibilityOn : styles.visibilityOff]}>
                   <View style={[styles.visibilityDot, item.isActive ? styles.visibilityDotOn : styles.visibilityDotOff]} />
@@ -114,6 +118,7 @@ export default function VendorPackagesTab() {
                   thumbColor={item.isActive ? palette.mintDark : '#FFFFFF'}
                 />
               </View>
+              </>
             )}
           />
         </View>
@@ -123,6 +128,7 @@ export default function VendorPackagesTab() {
 }
 
 const styles = StyleSheet.create({
+  editAction: { flexDirection: 'row', gap: 8, alignItems: 'center', minHeight: 44, marginBottom: 6 },
   emptyContent: { flexGrow: 1 },
   emptyState: { flex: 1, minHeight: 320, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, gap: 10 },
   emptyIcon: { width: 58, height: 58, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accentSoft, marginBottom: 4 },

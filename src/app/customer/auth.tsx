@@ -1,3 +1,4 @@
+import { AccountRecovery } from '@/flow2/components/AccountRecovery';
 import { AuthLanguageMenu } from '@/components/AuthLanguageMenu';
 import { market, PlaceSetting } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
@@ -132,6 +133,7 @@ export default function CustomerAuthScreen() {
   const [countryCode, setCountryCode] = useState("31");
   const [countryName, setCountryName] = useState("Netherlands");
   const [phone, setPhone] = useState("06");
+  const [blocked, setBlocked] = useState<{ detail: string; countryCode?: string } | null>(null);
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [pending, setPending] = useState<PendingOtp | null>(null);
@@ -194,13 +196,21 @@ export default function CustomerAuthScreen() {
           `[AUTH FLOW] OTP login started (role=${role}, method=${method}).`,
         );
       await companyLogin({ company_login: COMPANY_LOGIN }).unwrap();
-      const reply: OtpStartReply = await loginNew({
+      const result = await loginNew({
         company_login: COMPANY_LOGIN,
         role,
         ...(method === "email"
           ? { email: cleanEmail }
           : { country_code: countryCode, whatsapp_number: phoneDigits }),
-      }).unwrap();
+      });
+      if (result.error) {
+        if ('status' in result.error && result.error.status === 403) {
+          setBlocked(method === 'email' ? { detail: cleanEmail } : { detail: '+' + countryCode + phoneDigits, countryCode });
+          return;
+        }
+        throw result.error;
+      }
+      const reply: OtpStartReply = result.data;
       const user = reply.user;
       if (!user?.id || !user.verify_token || !reply.type)
         throw new Error(
@@ -395,6 +405,7 @@ export default function CustomerAuthScreen() {
 
   return (
     <Screen>
+      {blocked && <AccountRecovery initial={blocked} onClose={() => setBlocked(null)} />}
       <View style={styles.authBar}>
         <Pressable accessibilityRole="button" accessibilityLabel={ui('Go back')} onPress={() => router.canGoBack() ? router.back() : router.replace('/')} style={styles.backButton}>
           <Icon name="back" color={palette.ink} size={18} />

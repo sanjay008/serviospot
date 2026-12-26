@@ -1,4 +1,5 @@
-import { Linking, StyleSheet, Switch, Text, View } from 'react-native';
+import { NotificationRow } from '@/components/NotificationRow';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { market } from '@/components/MarketDesign';
 import { useNotificationPreferences } from '@/components/NotificationSetup';
@@ -15,23 +16,18 @@ import { useUiText } from '@/localization/useUiText';
 export default function NotificationSettings() {
   const ui = useUiText();
   const type = useType();
-  const { prefs, ready, enabled, error, disabled, loading, retry, change, blocked } = useNotificationPreferences();
+  const { prefs, ready, enabled, error, loading, retry, blocked } = useNotificationPreferences();
 
   function row(key: keyof NotifyPrefs, title: string, icon: IconName, first = false) {
     const channel = key === 'push' || key === 'email';
     const inactive = key !== 'push' && !prefs.push;
-    const checked = prefs[key];
     return (
-      <View style={[styles.row, !first && styles.divider, inactive && styles.inactive]}>
+      <NotificationRow field={key} title={title} style={[styles.row, !first && styles.divider, inactive && styles.inactive]}>
         <View style={channel ? styles.icon : styles.smallIcon}>
           <Icon name={icon} color={channel ? palette.accentDark : palette.muted} size={channel ? 21 : 18} />
         </View>
         <Text style={[styles.label, { fontSize: channel ? type.body : type.secondary }]}>{title}</Text>
-        <Switch accessibilityLabel={title} disabled={disabled || inactive} value={checked}
-          onValueChange={(value) => void change(key, value)}
-          trackColor={{ false: palette.lineStrong, true: palette.accentMid }}
-          thumbColor={checked ? palette.accent : palette.white} />
-      </View>
+      </NotificationRow>
     );
   }
 

@@ -1,7 +1,10 @@
-import { subscriptionPlan } from '@/payments/planCards';
+import { OnboardingSheet } from '@/flow2/components/OnboardingSheet';
+import { useAppOptions } from '@/flow2/data/appOptions';
+import { ProfileOfferings } from '@/flow2/components/ProfileOfferings';
+import { planCards, planPrice, subscriptionPlan } from '@/payments/planCards';
 import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
@@ -24,7 +27,6 @@ import {
   useSaveReviewResponseMutation,
   useSaveSubscriptionMutation,
   useSaveTemplateMutation,
-  useSaveVendorServicesMutation,
   useSaveVendorOnboardingMutation,
   useSaveVerificationMutation,
   type PlanName,
@@ -35,21 +37,18 @@ import { profileErrors, validateDelivery, type ProfileErrors } from '@/flow2/dat
 import { Stepper } from '@/flow2/components/Stepper';
 import { Button } from '@/flow2/components/Button';
 import { Card } from '@/flow2/components/Card';
-import { validateCustomCuisine } from '@/flow2/data/customCuisines';
-import { ChipGroup } from '@/flow2/components/Chip';
 import { Header } from '@/flow2/components/Header';
 import { Icon, type IconName } from '@/flow2/components/Icon';
 import { Input } from '@/flow2/components/Input';
 import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
-import { control, palette, radius, shadowSoft, spacing } from '@/flow2/constants/theme';
-import { useAppOptions, type AppChoice } from '@/flow2/data/appOptions';
+import { palette, shadowSoft } from '@/flow2/constants/theme';
 import { useApp as useFlow2 } from '@/flow2/state/app';
 import { useType } from '@/hooks/use-type';
 import { checkoutUrlOf, clearMollieSuccess, currentMollieSuccess, mollieReturnUrl, openMollieCheckout, paymentIdOf, paymentPlanOf, paymentStatusOf, publishMollieSuccess, rememberMollieCheckout, subscribeMollieSuccess } from '@/payments/mollie';
 import { useApp as useSession } from '@/state/store';
 
-const STEP_IDS = ['verification', 'services', 'availability', 'templates', 'reviews', 'subscription'] as const;
+const STEP_IDS = ['verification', 'services', 'delivery', 'area', 'availability', 'templates', 'reviews', 'subscription'] as const;
 type GuestLimits = {
   min_delivery: string;
   max_delivery: string;
@@ -71,84 +70,36 @@ function booleanValue(value: unknown) {
 
 type FieldProps = { error?: string; containerRef?: React.Ref<View> };
 
-function ProfileDropdown({ title, summary, placeholder, children, error, containerRef, reveal }: FieldProps & {
-  reveal?: boolean;
+function SelectionButton({ title, summary, children, error, containerRef }: FieldProps & {
   title: string;
-  summary?: string;
-  placeholder?: string;
+  summary: string;
   children: React.ReactNode;
 }) {
-  const invalid = Boolean(reveal || error);
-  const [expanded, setOpen] = useState(invalid);
-  const [wasInvalid, setWasInvalid] = useState(invalid);
-  if (invalid !== wasInvalid) {
-    setWasInvalid(invalid);
-    if (invalid) setOpen(true);
-  }
-  const { t } = useFlow2();
-  const type = useType();
-  const display = summary || placeholder || t({ en: 'Select options', nl: 'Selecteer opties' });
+  const [visible, setVisible] = useState(false);
+  const ui = useUiText();
+  const close = () => setVisible(false);
   return (
-    <View ref={containerRef} collapsable={!containerRef} style={styles.dropdownField}>
-      <Text style={[styles.dropdownLabel, { fontSize: type.label }]}>{title}</Text>
-      <View style={[styles.dropdown, market.field, expanded && styles.dropdownOpen, error && styles.invalid]}>
-        <Pressable
-          style={styles.dropdownHeader}
-          accessibilityRole="button"
-          accessibilityLabel={title}
-          accessibilityValue={{ text: display }}
-          accessibilityState={{ expanded }}
-          onPress={() => setOpen(!expanded)}>
-          <Text numberOfLines={1} style={[styles.dropdownValue, { fontSize: type.secondary }, !summary && styles.placeholder]}>
-            {display}
-          </Text>
-          <View style={[styles.dropdownArrow, expanded && styles.dropdownArrowOpen]}>
-            <Icon name="chevron" size={16} color={palette.accentDark} />
-          </View>
-        </Pressable>
-        {error ? <Text accessibilityRole="alert" style={styles.fieldError}>{error}</Text> : null}
-        {expanded ? <View style={styles.dropdownBody}>{children}</View> : null}
-      </View>
+    <View ref={containerRef} collapsable={false}>
+      <Button label={title} variant="secondary" onPress={() => setVisible(true)} />
+      {!!summary && <Text style={styles.summary}>{summary}</Text>}
+      {!!error && <Text style={styles.fieldError}>{error}</Text>}
+      {visible && (
+        <OnboardingSheet visible onClose={close} animationType="slide">
+          <Text style={styles.stepTitle}>{title}</Text>
+          {children}
+          <Button label={ui('Done')} onPress={close} />
+        </OnboardingSheet>
+      )}
     </View>
   );
 }
 
-function ChoiceDropdown({ title, choices, selected, onToggle, ...field }: FieldProps & {
-  title: string;
-  choices: AppChoice[];
-  selected: string[];
-  onToggle: (code: string) => void;
-}) {
-  const { t } = useFlow2();
-  const type = useType();
-  const names = choices.filter(({ value }) => selected.includes(value)).map(({ label }) => t(label));
-  return (
-    <ProfileDropdown {...field} title={title} summary={names.join(', ')}>
-      <ScrollView nestedScrollEnabled style={styles.choiceList} keyboardShouldPersistTaps="handled">
-        {choices.length === 0 && <Text style={styles.hint}>{t({ en: 'No options available', nl: 'Geen opties beschikbaar' })}</Text>}
-        {choices.map(({ value, label }) => {
-          const checked = selected.includes(value);
-          return (
-            <Pressable key={value} accessibilityRole="checkbox" accessibilityState={{ checked }}
-              style={[styles.choiceRow, checked && styles.checkedRow]} onPress={() => onToggle(value)}>
-              <Text style={[styles.formSubTitle, { fontSize: type.secondary }]}>{t(label)}</Text>
-              <View style={[styles.checkbox, checked && styles.checkboxSelected]}>
-                {checked && <Icon name="check" color={palette.white} size={14} />}
-              </View>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-    </ProfileDropdown>
-  );
-}
-
-function FulfilmentToggle({ title, value, onChange }: { title: string; value: boolean; onChange: (value: boolean) => void }) {
+function FulfilmentToggle({ title, value, onChange, disabled }: { disabled?: boolean; title: string; value: boolean; onChange: (value: boolean) => void }) {
   const type = useType();
   return (
     <View style={styles.fulfilmentRow}>
       <Text style={[styles.formSubTitle, { fontSize: type.body }]}>{title}</Text>
-      <Switch value={value} onValueChange={onChange} trackColor={{ false: palette.line, true: palette.mintDark }} thumbColor={palette.surface} />
+      <Switch accessibilityLabel={title} disabled={disabled} value={value} onValueChange={onChange} trackColor={{ false: palette.line, true: palette.mintDark }} thumbColor={palette.surface} />
     </View>
   );
 }
@@ -176,10 +127,10 @@ function GuestLimitInputs({ values, setValues, minKey, maxKey, tx, field, clear 
 
 export default function CompleteProfileScreen() {
   const ui = useUiText();
+  const appOptions = useAppOptions();
   const params = useLocalSearchParams<{ step?: string }>();
   const requested = STEP_IDS.includes(params.step as typeof STEP_IDS[number]) ? params.step : '';
   const { onboarding, t } = useFlow2();
-  const appOptions = useAppOptions();
   const tx = (en: string) => t({ en, nl: en });
   const { session, restored } = useSession();
   const type = useType();
@@ -191,12 +142,11 @@ export default function CompleteProfileScreen() {
   const calendarQuery = useGetCalendarQuery(undefined, { skip: !enabled });
   const templatesQuery = useGetTemplatesQuery(undefined, { skip: !enabled });
   const reviewsQuery = useGetVendorReviewsQuery(undefined, { skip: !enabled });
-  const subscriptionQuery = useGetSubscriptionQuery(undefined, { skip: !enabled });
+  const subscriptionQuery = useGetSubscriptionQuery(undefined, { skip: !enabled, refetchOnMountOrArgChange: true });
   const invoicesQuery = useGetInvoicesQuery(undefined, { skip: !enabled });
   const plansQuery = useGetPlansQuery(undefined, { skip: !enabled });
 
   const [saveVerification, verificationState] = useSaveVerificationMutation();
-  const [saveVendorServices, servicesState] = useSaveVendorServicesMutation();
   const [saveVendorOnboarding, onboardingSaveState] = useSaveVendorOnboardingMutation();
   const [saveSubscription, subscriptionState] = useSaveSubscriptionMutation();
   const [createMolliePayment, mollieCreateState] = useCreateMolliePaymentMutation();
@@ -210,16 +160,7 @@ export default function CompleteProfileScreen() {
   const [kvk, setKvk] = useState('');
   const [vat, setVat] = useState('');
   const [legalName, setLegalName] = useState(onboarding.company || '');
-  const [servicesText, setServicesText] = useState('');
   const [radiusKm, setRadiusKm] = useState(String(onboarding.radius || 25));
-  const [cuisineRegions, setCuisineRegions] = useState<string[]>(onboarding.cuisineRegions);
-  const [customCuisines, setCustomCuisines] = useState<string[]>(onboarding.customCuisines);
-  const [customName, setCustomName] = useState('');
-  const [customError, setCustomError] = useState('');
-  const [cuisines, setCuisines] = useState<string[]>(onboarding.cuisines);
-  const [drinkOfferings, setDrinkOfferings] = useState<string[]>(onboarding.drinkOfferings);
-  const [serviceOfferings, setServiceOfferings] = useState<string[]>(onboarding.serviceOfferings);
-  const [rentalItems, setRentalItems] = useState<string[]>(onboarding.rentalItems);
   const [delivery, setDelivery] = useState(onboarding.delivery);
   const [pickup, setPickup] = useState(onboarding.pickup);
   const [onsite, setOnsite] = useState(onboarding.onsite);
@@ -231,10 +172,8 @@ export default function CompleteProfileScreen() {
   const [templateMessage, setTemplateMessage] = useState('');
   const [reviewReply, setReviewReply] = useState('');
   const [stepFeedback, setStepFeedback] = useState<{ id: string; tone: 'success' | 'error'; message: string } | null>(null);
-  const [openStep, setOpenStep] = useState(requested || '');
   const scrollRef = useRef<ScrollView>(null);
   const stepOffsets = useRef<Record<string, number>>({});
-  const scrolled = useRef(false);
 
   useEffect(() => {
     const profile = recordOf(vendorProfileQuery.data, 'profile', 'vendor', 'provider');
@@ -248,10 +187,6 @@ export default function CompleteProfileScreen() {
     if (prefs && typeof prefs === 'object') {
       const radius = (prefs as { radius_km?: unknown }).radius_km;
       if (typeof radius === 'number') setRadiusKm(String(radius));
-      const services = Array.isArray((prefs as { services?: unknown }).services)
-        ? ((prefs as { services: unknown[] }).services).map(String).filter(Boolean)
-        : [];
-      if (services.length) setServicesText(services.join(', '));
     }
   }, [prefsQuery.data, vendorProfileQuery.data]);
 
@@ -259,20 +194,8 @@ export default function CompleteProfileScreen() {
     const data = recordOf(vendorOnboardingQuery.data, 'onboarding', 'vendor_onboarding') ?? vendorOnboardingQuery.data;
     if (!data || typeof data !== 'object' || Array.isArray(data)) return;
     const saved = data as Record<string, unknown>;
-    const regions = stringArray(saved.cuisine_regions);
-    const savedCuisines = stringArray(saved.cuisines);
-    const drinks = stringArray(saved.drink_offerings);
-    const services = stringArray(saved.service_offerings);
-    const rentals = stringArray(saved.rental_items);
     // The server response hydrates editable controls after this screen mounts.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (regions) setCuisineRegions(regions);
-    const custom = stringArray(saved.custom_cuisines);
-    if (custom) setCustomCuisines(custom.map((name) => name.trim()));
-    if (savedCuisines) setCuisines(savedCuisines);
-    if (drinks) setDrinkOfferings(drinks);
-    if (services) setServiceOfferings(services);
-    if (rentals) setRentalItems(rentals);
     if (typeof saved.lead_days === 'number') setLeadDays(saved.lead_days);
     const savedDelivery = booleanValue(saved.delivery);
     const savedPickup = booleanValue(saved.pickup);
@@ -293,15 +216,39 @@ export default function CompleteProfileScreen() {
   const profile = recordOf(vendorProfileQuery.data, 'profile', 'vendor', 'provider');
   const savedLegalName = textOf(profile, 'legal_name', 'registered_name', 'company_legal_name') || onboarding.company;
   const savedKvk = textOf(profile, 'kvk_number', 'kvk') || onboarding.kvk;
-  const profileCategories = Array.isArray(profile?.categories) ? profile.categories.map(String).filter(Boolean) : [];
-  const prefsRecord = recordOf(prefsQuery.data, 'preferences');
-  const savedServices = Array.isArray(prefsRecord?.services) ? prefsRecord.services.map(String).filter(Boolean) : [];
+  const prefsRecord = recordOf(prefsQuery.data, 'preferences') ?? recordOf(prefsQuery.data);
   const savedRadius = typeof prefsRecord?.radius_km === 'number' ? prefsRecord.radius_km : undefined;
   const calendarDays = rowsOf(calendarQuery.data);
   const templateRows = rowsOf(templatesQuery.data);
   const reviewRows = rowsOf(reviewsQuery.data);
   const firstOpenReview = reviewRows.find((row) => !textOf(row, 'vendor_response', 'response'));
-  const planCode = subscriptionPlan(subscriptionQuery.data) || 'free';
+  const [calendarDialog, setCalendarDialog] = useState<'upgrade' | 'access' | null>(null);
+  const [savingVisibility, setSavingVisibility] = useState(false);
+  const hidden = booleanValue(prefsRecord?.hide_profile) ?? false;
+  const offers = booleanValue(prefsRecord?.receive_offers_while_hidden) ?? false;
+  const planCode = subscriptionPlan(recordOf(subscriptionQuery.data) ?? subscriptionQuery.data);
+  const planLabel = planCode === 'gold' ? 'Gold' : planCode === 'platinum' ? 'Platinum'
+    : planCode === 'free' ? tx('Free') : subscriptionQuery.isFetching ? '…' : ui('Unknown');
+  const subscription = recordOf(subscriptionQuery.data, 'subscription');
+  const currentPlan = planCards(plansQuery.data, ui).find(item => item.code === planCode);
+  const monthlyCents = [subscription, recordOf(subscription?.plan)]
+    .map(row => planPrice(row ?? undefined))
+    .find(value => Number.isFinite(value) && value >= 0);
+  const price = monthlyCents !== undefined && planCode !== 'free'
+    ? `€${(monthlyCents / 100).toFixed(2)} / ${ui('month')}`
+    : currentPlan?.price;
+  const paymentStatus = (textOf(subscription, 'payment_status') || textOf(subscriptionQuery.data ?? null, 'payment_status')
+    || textOf(subscription, 'status'))?.trim().toLowerCase();
+  const statusLabels: Record<string, string> = {
+    paid: 'Paid', pending: 'Pending', open: 'Pending', unpaid: 'Unpaid', active: 'Active', authorized: 'Authorized',
+  };
+  const statusLabel = booleanValue(subscription?.is_paid) === true ? 'Paid'
+    : paymentStatus && Object.hasOwn(statusLabels, paymentStatus) ? statusLabels[paymentStatus] : '';
+  const isGold = planCode === 'gold';
+  const showPrice = !!planCode && planCode !== 'free';
+  const confirmed = statusLabel === 'Paid' || statusLabel === 'Active';
+  const unpaid = statusLabel === 'Unpaid';
+  const statusColor = confirmed ? palette.accentDark : unpaid ? palette.danger : palette.inkSecondary;
   const plansPayload = plansQuery.data && !Array.isArray(plansQuery.data) ? plansQuery.data : null;
   const paymentMode = (textOf(plansPayload, 'payment') || textOf(subscriptionQuery.data ?? null, 'payment') || 'preview').toLowerCase();
   const mollieReady = paymentMode === 'mollie' || paymentMode === 'live';
@@ -309,36 +256,30 @@ export default function CompleteProfileScreen() {
     .map((row) => String(row.code ?? row.plan ?? row.id ?? ''))
     .filter((code): code is PlanName => code === 'free' || code === 'gold' || code === 'platinum');
   const verificationDone = onboarding.status === 'approved' || Boolean(savedLegalName.trim() && savedKvk.trim());
-  const servicesDone = (savedServices.length > 0 || profileCategories.length > 0 || cuisines.length > 0 || customCuisines.length > 0 || onboarding.capabilities.length > 0) && (savedRadius !== undefined || Boolean(onboarding.city.trim()));
+  const saved = recordOf(vendorOnboardingQuery.data, 'onboarding', 'vendor_onboarding');
+  const initial = {
+    cuisine_regions: stringArray(saved?.cuisine_regions) ?? onboarding.cuisineRegions,
+    cuisines: stringArray(saved?.cuisines) ?? onboarding.cuisines,
+    custom_cuisines: stringArray(saved?.custom_cuisines) ?? onboarding.customCuisines,
+    drink_offerings: stringArray(saved?.drink_offerings) ?? onboarding.drinkOfferings,
+    service_offerings: stringArray(saved?.service_offerings) ?? onboarding.serviceOfferings,
+    rental_items: stringArray(saved?.rental_items) ?? onboarding.rentalItems,
+  };
+  const servicesDone = Object.entries(initial).some(([key, values]) => key !== 'cuisine_regions' && values.length > 0);
   const steps = [
     { id: 'verification', title: tx('Business verification'), detail: tx('Legal name and registration.'), icon: 'verified' as const, done: verificationDone },
-    { id: 'services', title: tx('Services & coverage'), detail: tx('What you offer and how far you travel.'), icon: 'pin' as const, done: servicesDone },
+    { id: 'services', title: tx('Cuisine & offerings'), detail: tx('What do you provide?'), icon: 'food' as const, done: servicesDone },
+    { id: 'delivery', title: tx('Delivery options'), detail: [delivery && tx('Delivery'), pickup && tx('Pickup'), onsite && tx('On-site')].filter(Boolean).join(', '), icon: 'check' as const, done: delivery || pickup || onsite },
+    { id: 'area', title: tx('Service area'), detail: tx('Maximum travel distance (km)'), icon: 'pin' as const, done: !!savedRadius },
     { id: 'availability', title: tx('Availability'), detail: tx('Dates you can take bookings.'), icon: 'calendar' as const, done: calendarDays.length > 0 },
     { id: 'templates', title: tx('Quote reply templates'), detail: tx('Reusable replies for requests.'), icon: 'doc' as const, done: templateRows.length > 0 },
     { id: 'reviews', title: tx('Customer reviews'), detail: firstOpenReview ? tx('A review is waiting for your reply.') : tx('Reply when a customer leaves a review.'), icon: 'star' as const, done: !firstOpenReview },
     { id: 'subscription', title: tx('Subscription plan'), detail: mollieReady ? tx('Gold and Platinum open Mollie checkout.') : tx('Choose a subscription plan.'), icon: 'card' as const, done: planCode === 'free' || planCode === 'gold' || planCode === 'platinum' },
   ];
-  const focusId = requested || steps.find((step) => !step.done)?.id || steps[0].id;
 
-  useEffect(() => {
-    if (!openStep) setOpenStep(focusId);
-  }, [focusId, openStep]);
-
+  const active = steps.find((step) => step.id === requested);
   useEffect(() => subscribeMollieSuccess(() => setPaidPlan(currentMollieSuccess())), []);
 
-  const scrollTo = (id: string) => {
-    const y = stepOffsets.current[id];
-    if (y == null) return false;
-    scrollRef.current?.scrollTo({ y: Math.max(0, y - 8), animated: true });
-    return true;
-  };
-
-  useEffect(() => {
-    if (scrolled.current || !focusId) return;
-    if (scrollTo(focusId)) scrolled.current = true;
-  });
-
-  const selectedRegions = appOptions.cuisineRegions.filter((region) => cuisineRegions.includes(region.value));
   const [errors, setErrors] = useState<ProfileErrors>({});
   const firstInvalid = useRef<View>(null);
   const [target, setTarget] = useState<{ key: string; id: string } | null>(null);
@@ -373,10 +314,9 @@ export default function CompleteProfileScreen() {
   }, [target]);
 
   const showErrors = (id: string, issues: ProfileErrors, message: string) => {
-    const fields = profileErrors(issues, cuisines, selectedRegions);
+    const fields = profileErrors(issues, [], []);
     const key = Object.keys(fields)[0];
     setErrors(fields);
-    setOpenStep(id);
     setTarget({ key, id });
     setStepFeedback({ id, tone: 'error', message });
   };
@@ -405,12 +345,37 @@ export default function CompleteProfileScreen() {
       const message = cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' && cause.message.trim()
         ? cause.message
         : ui('Could not save. Try again.');
+      if (id === 'availability' && /gold.*platinum|busy.day calendar/i.test(message)) {
+        const refreshed = await subscriptionQuery.refetch();
+        const current = subscriptionPlan(recordOf(refreshed.data) ?? refreshed.data);
+        setCalendarDialog(!refreshed.error && current === 'free' ? 'upgrade' : 'access');
+        return;
+      }
       showErrors(id, fieldErrorsOf(cause), message);
     }
   };
 
-  const deliveryError = Object.keys(errors).some((key) =>
-    ['delivery', 'pickup', 'onsite', 'fulfilment', 'lead_days', 'services', 'radius_km'].includes(key) || key in guestLimits);
+  const changeVisibility = async (hide: boolean, receive: boolean) => {
+    setSavingVisibility(true);
+    setStepFeedback(null);
+    try {
+      await savePreferences({ hide_profile: hide, receive_offers_while_hidden: receive }).unwrap();
+      const saved = recordOf(await prefsQuery.refetch().unwrap(), 'preferences');
+      if (booleanValue(saved?.hide_profile) !== hide ||
+          (hide && booleanValue(saved?.receive_offers_while_hidden) !== receive)) {
+        throw new Error('Unconfirmed preferences');
+      }
+    } catch {
+      setStepFeedback({ id: 'visibility', tone: 'error', message: ui('Could not confirm profile visibility. Try again.') });
+    } finally {
+      setSavingVisibility(false);
+    }
+  };
+
+  const markDay = (status: 'available' | 'unavailable') => {
+    void run('availability', () => saveCalendar({ date: calendarDate.trim(), status }).unwrap(), tx('Calendar day saved.'));
+  };
+
   const issue = (key: string) => errors[key] ? (
     <View ref={field(key).containerRef} collapsable={false}>
       <Text accessibilityRole="alert" style={styles.fieldError}>{ui(errors[key])}</Text>
@@ -425,11 +390,47 @@ export default function CompleteProfileScreen() {
     return <Notice tone={stepFeedback.tone} body={stepFeedback.message} />;
   };
 
+  if (requested === 'services') {
+    if (!restored || vendorOnboardingQuery.isLoading || (vendorOnboardingQuery.isError && !vendorOnboardingQuery.data) || !enabled) {
+      return (
+        <Screen header={<Header title={tx('Cuisine & offerings')} back />} loading={!restored || vendorOnboardingQuery.isLoading}>
+          <Notice tone="error" body={t({ en: 'Could not load your selections.', nl: 'Je keuzes konden niet worden geladen.' })} />
+          {enabled && <Button label={t({ en: 'Try again', nl: 'Opnieuw proberen' })} onPress={() => void vendorOnboardingQuery.refetch()} />}
+        </Screen>
+      );
+    }
+    return <ProfileOfferings initial={initial} />;
+  }
+
   return (
     <Screen
       scrollRef={scrollRef}
-      header={<Header title={tx('Complete profile')} subtitle={tx('Update any step. The first unfinished step is open.')} back />}>
-      {steps.map((step, index) => (
+      header={<Header title={tx('Complete profile')} back />}>
+      {(active?.id === 'availability' || active?.id === 'subscription') && (
+        <Card style={styles.subscriptionCard}>
+          <View accessible={false} style={[styles.planSeal, isGold && styles.goldSeal]}>
+            <View style={[styles.sealRing, isGold && styles.goldRing]}>
+              <Icon name={isGold ? 'star' : planCode === 'platinum' ? 'spark' : 'card'}
+                color={isGold ? palette.gold : palette.accentDark} size={22} />
+            </View>
+          </View>
+          <View style={styles.planDetails}>
+            <Text style={[styles.stepTitle, { fontSize: type.cardTitle }]}>{planLabel}</Text>
+            {showPrice && (
+              <Text style={[styles.planPrice, { fontSize: type.small }]}>
+                {price || (plansQuery.isFetching ? '…' : ui('Price unavailable'))}
+              </Text>
+            )}
+          </View>
+          {showPrice && !!statusLabel && (
+            <View style={[styles.subscriptionStatus, { backgroundColor: confirmed ? palette.accentSoft : unpaid ? palette.dangerSoft : palette.well }]}>
+              <Icon name={confirmed ? 'check' : unpaid ? 'warning' : 'clock'} size={15} color={statusColor} />
+              <Text style={[styles.statusText, { fontSize: type.small, color: statusColor }]}>{ui(statusLabel)}</Text>
+            </View>
+          )}
+        </Card>
+      )}
+      {steps.map((step, index) => active && active.id !== step.id ? null : (
         <ProfileStep
           key={step.id}
           number={String(index + 1)}
@@ -437,9 +438,9 @@ export default function CompleteProfileScreen() {
           subtitle={step.detail}
           icon={step.icon}
           done={step.done}
-          expanded={openStep === step.id}
+          expanded={!!active}
           onLayout={(y) => { stepOffsets.current[step.id] = y; }}
-          onPress={() => setOpenStep(openStep === step.id ? '' : step.id)}
+          onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: step.id } })}
           type={type}>
           {step.id === 'verification' ? (
             <>
@@ -451,79 +452,9 @@ export default function CompleteProfileScreen() {
               <Button label={tx('Save verification')} loading={verificationState.isLoading} onPress={() => void run('verification', () => saveVerification({ kvk_number: kvk.trim(), vat_number: vat.trim() || undefined, legal_name: legalName.trim() }).unwrap(), tx('Verification details submitted.'))} />
             </>
           ) : null}
-          {step.id === 'services' ? (
+          {step.id === 'delivery' ? (
             <>
-              {notice('services')}
-              <Text style={[styles.hint, { fontSize: type.small }]}>{tx('Customers use this information to find vendors who can serve their event.')}</Text>
-              <Text style={[styles.formSectionTitle, { fontSize: type.cardTitle }]}>{tx('Cuisine')}</Text>
-              <Text style={[styles.hint, { fontSize: type.small }]}>{tx('Choose your cuisine regions and the cuisines you offer.')}</Text>
-              <ChoiceDropdown
-                {...field('cuisine_regions')}
-                title={tx('Cuisine regions')}
-                choices={appOptions.cuisineRegions}
-                selected={cuisineRegions}
-                onToggle={(region) => {
-                  clear('cuisine_regions', 'cuisines', `cuisines.${region}`, 'offerings');
-                  const removing = cuisineRegions.includes(region);
-                  setCuisineRegions(removing ? cuisineRegions.filter((item) => item !== region) : [...cuisineRegions, region]);
-                  if (removing) {
-                    const removed = appOptions.cuisineRegions.find((item) => item.value === region)?.cuisines.map((item) => item.value) ?? [];
-                    setCuisines(cuisines.filter((item) => !removed.includes(item)));
-                  }
-                }}
-              />
-              {selectedRegions.map((region) => (
-                <ChoiceDropdown
-                  key={region.value}
-                  {...field(`cuisines.${region.value}`)}
-                  title={t(region.label)}
-                  choices={region.cuisines}
-                  selected={cuisines}
-                  onToggle={(code) => { clear('cuisines', `cuisines.${region.value}`, 'offerings'); setCuisines(cuisines.includes(code) ? cuisines.filter((item) => item !== code) : [...cuisines, code]); }}
-                />
-              ))}
-              {issue('cuisines')}
-              <ProfileDropdown {...field('custom_cuisines')} title={tx('Custom cuisines')} placeholder={tx('Add a cuisine')} summary={customCuisines.join(', ')}>
-                <Input label={tx('Cuisine name')} value={customName} error={customError}
-                  placeholder={tx('e.g. Indonesian')} hint={tx('Maximum 80 characters.')}
-                  onChangeText={(value) => { setCustomName(value); setCustomError(''); }} />
-                <Button label={tx('Add cuisine')} variant="secondary" disabled={!customName.trim()} onPress={() => {
-                  const issue = validateCustomCuisine(customName, customCuisines, appOptions.cuisineRegions);
-                  if (issue) return setCustomError(tx(issue));
-                  clear('custom_cuisines', 'offerings');
-                  setCustomCuisines([...customCuisines, customName.trim()]);
-                  setCustomName('');
-                  setCustomError('');
-                }} />
-                {customCuisines.length > 0 && (
-                  <>
-                    <Text style={[styles.hint, { fontSize: type.small }]}>{tx('Cuisines you added. Tap one to remove it.')}</Text>
-                    <ChipGroup options={customCuisines} selected={customCuisines}
-                      onToggle={(name) => {
-                        clear('custom_cuisines', 'offerings');
-                        setCustomCuisines(customCuisines.filter((item) => item !== name));
-                        setCustomError('');
-                      }} />
-                  </>
-                )}
-              </ProfileDropdown>
-              {([
-                { key: 'drink_offerings', title: tx('Drinks'), choices: appOptions.drinkOfferings, selected: drinkOfferings, update: setDrinkOfferings },
-                { key: 'service_offerings', title: tx('Services'), choices: appOptions.serviceOfferings, selected: serviceOfferings, update: setServiceOfferings },
-                { key: 'rental_items', title: tx('Rentals'), choices: appOptions.rentalItems, selected: rentalItems, update: setRentalItems },
-              ] as const).map((group) => (
-                <ChoiceDropdown
-                  key={group.key}
-                  {...field(group.key)}
-                  title={group.title}
-                  choices={group.choices}
-                  selected={group.selected}
-                  onToggle={(code) => { clear(group.key, 'offerings'); group.update(group.selected.includes(code) ? group.selected.filter((item) => item !== code) : [...group.selected, code]); }}
-                />
-              ))}
-              {issue('offerings')}
-              <Button label={tx('Save cuisine & offerings')} loading={onboardingSaveState.isLoading} onPress={() => void run('services', () => saveVendorOnboarding({ step: 2, cuisine_regions: cuisineRegions, cuisines, custom_cuisines: customCuisines, drink_offerings: drinkOfferings, service_offerings: serviceOfferings, rental_items: rentalItems }).unwrap(), tx('Cuisine and offerings saved.'))} />
-              <ProfileDropdown reveal={deliveryError} title={tx('Delivery options')} summary={[delivery && tx('Delivery'), pickup && tx('Pickup'), onsite && tx('On-site')].filter(Boolean).join(', ')}>
+              {notice('delivery')}
                 <FulfilmentToggle title={tx('Do you deliver the food?')} value={delivery} onChange={(value) => {
                   clear('delivery', 'min_delivery', 'max_delivery', 'fulfilment');
                   setDelivery(value);
@@ -546,12 +477,10 @@ export default function CompleteProfileScreen() {
                 <Stepper label={tx('Minimum preparation time (days)')} value={leadDays} min={0} max={30}
                   onChange={(value) => { clear('lead_days'); setLeadDays(value); }} />
                 {issue('lead_days')}
-                <Input label={tx('What do you provide?')} value={servicesText} {...input('services', setServicesText)} placeholder={tx('Food, drinks, staff')} hint={tx('Separate each service with a comma.')} />
-                <Input label={tx('Maximum travel distance (km)')} value={radiusKm} {...input('radius_km', setRadiusKm)} keyboardType="number-pad" />
                 <Button label={tx('Save delivery options')} loading={onboardingSaveState.isLoading} variant="secondary" onPress={() => {
                   const issues = validateDelivery({ delivery, pickup, onsite }, guestLimits, radiusKm, tx);
-                  if (Object.keys(issues).length) return showErrors('services', issues, '');
-                  void run('services', () => saveVendorOnboarding({
+                  if (Object.keys(issues).length) return showErrors('delivery', issues, '');
+                  void run('delivery', () => saveVendorOnboarding({
                     step: 3,
                     delivery,
                     pickup,
@@ -566,17 +495,27 @@ export default function CompleteProfileScreen() {
                     max_onsite: onsite ? Number(guestLimits.max_onsite) : null,
                   }).unwrap(), tx('Delivery options saved.'));
                 }} />
-                <Button label={tx('Save services')} loading={servicesState.isLoading} onPress={() => void run('services', () => saveVendorServices(servicesText.split(',').map((item) => item.trim()).filter(Boolean)).unwrap(), tx('Services saved.'))} />
-                <Button label={tx('Save preferences')} loading={preferencesState.isLoading} variant="secondary" onPress={() => void run('services', () => savePreferences({ city: onboarding.city || undefined, radius_km: Number(radiusKm) || undefined, cuisines: cuisines.length ? cuisines : undefined }).unwrap(), tx('Preferences saved.'))} />
-              </ProfileDropdown>
+              {errors.radius_km && <Button label={tx('Service area')} onPress={() => router.push('/vendor/complete-profile?step=area')} />}
+            </>
+          ) : null}
+          {step.id === 'area' ? (
+            <>
+              {notice('area')}
+                <Input label={tx('Maximum travel distance (km)')} value={radiusKm} {...input('radius_km', setRadiusKm)} keyboardType="number-pad" />
+                <Button label={tx('Save preferences')} loading={preferencesState.isLoading} variant="secondary" onPress={() => {
+                  if (!Number.isFinite(Number(radiusKm)) || Number(radiusKm) < 1) {
+                    return showErrors('area', { radius_km: tx('Enter a travel distance of at least 1 km.') }, '');
+                  }
+                  void run('area', () => savePreferences({ city: onboarding.city || undefined, radius_km: Number(radiusKm) }).unwrap(), tx('Preferences saved.'));
+                }} />
             </>
           ) : null}
           {step.id === 'availability' ? (
             <>
               {notice('availability')}
               <Input label={tx('Date (year-month-day)')} value={calendarDate} {...input('date', setCalendarDate)} autoCapitalize="none" hint={tx('Example: 2026-12-25')} />
-              <Button label={tx('Mark available')} loading={calendarState.isLoading} onPress={() => void run('availability', () => saveCalendar({ date: calendarDate.trim(), status: 'available' }).unwrap(), tx('Calendar day saved.'))} />
-              <Button label={tx('Mark unavailable')} variant="secondary" loading={calendarState.isLoading} onPress={() => void run('availability', () => saveCalendar({ date: calendarDate.trim(), status: 'unavailable' }).unwrap(), tx('Calendar day saved.'))} />
+              <Button label={tx('Mark available')} disabled={subscriptionQuery.isFetching} loading={calendarState.isLoading} onPress={() => markDay('available')} />
+              <Button label={tx('Mark unavailable')} variant="secondary" disabled={subscriptionQuery.isFetching} loading={calendarState.isLoading} onPress={() => markDay('unavailable')} />
             </>
           ) : null}
           {step.id === 'templates' ? (
@@ -586,13 +525,13 @@ export default function CompleteProfileScreen() {
               <Input label={tx('Message customers will receive')} value={templateMessage} {...input('body', setTemplateMessage)} multiline />
               <Button label={tx('Save template')} loading={templateState.isLoading} onPress={() => void run('templates', () => saveTemplate({ name: templateName.trim(), body: { message: templateMessage.trim() } }).unwrap(), tx('Template saved.'))} />
               {templateRows.length > 0 && (
-                <ProfileDropdown title={tx('Saved templates')} summary={`${templateRows.length} ${tx('saved')}`}>
+                <SelectionButton title={tx('Saved templates')} summary={`${templateRows.length} ${tx('saved')}`}>
                   {templateRows.map((row) => {
                     const id = String(row.id ?? row.template_id ?? '');
                     if (!id) return null;
                     return <Button key={id} label={`${tx('Delete')} ${textOf(row, 'name') || id}`} variant="danger" loading={deleteTemplateState.isLoading} onPress={() => void run('templates', () => deleteTemplate(id).unwrap(), tx('Template deleted.'))} />;
                   })}
-                </ProfileDropdown>
+                </SelectionButton>
               )}
             </>
           ) : null}
@@ -613,7 +552,7 @@ export default function CompleteProfileScreen() {
           {step.id === 'subscription' ? (
             <>
               {notice('subscription')}
-              <ProfileDropdown {...field('plan')} title={tx('Plans')} summary={planCode === 'free' ? tx('Free') : planCode}>
+              <SelectionButton {...field('plan')} title={tx('Plans')} summary={planLabel}>
                 {(planOptions.length ? planOptions : appOptions.plans.map((item) => item.value).filter((code): code is PlanName => code === 'free' || code === 'gold' || code === 'platinum')).map((plan) => {
                   const planRow = rowsOf(plansQuery.data).find((row) => String(row.code ?? row.plan ?? '') === plan);
                   const cents = typeof planRow?.price_cents === 'number' ? planRow.price_cents : null;
@@ -650,11 +589,44 @@ export default function CompleteProfileScreen() {
                     />
                   );
                 })}
-              </ProfileDropdown>
+              </SelectionButton>
             </>
           ) : null}
         </ProfileStep>
       ))}
+      {active?.id === 'availability' && (
+        <Card>
+          <FulfilmentToggle title={ui('Hide my public profile')} value={hidden}
+            disabled={!prefsQuery.data || savingVisibility || prefsQuery.isFetching}
+            onChange={(value) => void changeVisibility(value, offers)} />
+          {hidden && (
+            <FulfilmentToggle title={ui('Keep receiving offers while hidden')} value={offers}
+              disabled={savingVisibility || prefsQuery.isFetching}
+              onChange={(value) => void changeVisibility(true, value)} />
+          )}
+          {notice('visibility')}
+          {prefsQuery.isError && <Button label={tx('Try again')} onPress={() => void prefsQuery.refetch()} />}
+        </Card>
+      )}
+      <Modal visible={!!calendarDialog} transparent animationType="fade" onRequestClose={() => setCalendarDialog(null)}>
+        <View style={styles.popupBackdrop}>
+          <View style={[styles.popupCard, market.dialog]}>
+            <Icon name="calendar" color={palette.accentDark} size={34} />
+            <Text style={[styles.popupTitle, { fontSize: type.sectionTitle }]}>
+              {calendarDialog === 'upgrade' ? ui('Unlock your calendar') : ui('Calendar access unavailable')}
+            </Text>
+            <Text style={styles.summary}>{calendarDialog === 'upgrade'
+              ? ui('Choose Gold or Platinum to manage booking dates and block busy days.')
+              : ui('We could not confirm calendar access for {plan}. Refresh your subscription and try again.', { plan: planLabel })}</Text>
+            <Button style={styles.popupButton} label={calendarDialog === 'upgrade' ? ui('Upgrade') : ui('Refresh subscription')} onPress={() => {
+              setCalendarDialog(null);
+              if (calendarDialog === 'upgrade') router.push('/vendor/plans');
+              else void subscriptionQuery.refetch();
+            }} />
+            <Button style={styles.popupButton} variant="secondary" label={tx('Close')} onPress={() => setCalendarDialog(null)} />
+          </View>
+        </View>
+      </Modal>
       <Modal visible={!!paidPlan} transparent animationType="fade" onRequestClose={() => clearMollieSuccess()}>
         <View style={styles.popupBackdrop}>
           <View style={[styles.popupCard, market.dialog]}>
@@ -687,7 +659,7 @@ function ProfileStep({
   return (
     <View onLayout={(event) => onLayout?.(event.nativeEvent.layout.y)}>
       <Card style={[styles.stepCard, expanded && styles.stepCardExpanded]}>
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={onPress} style={styles.stepHeader}>
+        <Pressable accessibilityRole="button" disabled={expanded} onPress={onPress} style={styles.stepHeader}>
           <View style={[styles.stepIcon, done && styles.stepIconDone]}>
             <Icon name={icon} color={done ? palette.accentDark : palette.accent} size={16} />
             <Text style={[styles.stepIndex, { fontSize: type.micro }]}>{number}</Text>
@@ -705,29 +677,22 @@ function ProfileStep({
 }
 
 const styles = StyleSheet.create({
+  summary: { color: palette.muted, textAlign: 'center', marginTop: 6 },
   hint: { color: palette.muted, lineHeight: 20 },
-  formSectionTitle: { color: palette.ink, fontWeight: '800', marginTop: 4 },
   formSubTitle: { color: palette.ink, fontWeight: '700', flex: 1 },
-  invalid: { borderColor: palette.danger },
   fieldError: { color: palette.danger, fontWeight: '600', paddingHorizontal: 10, paddingVertical: 6 },
-  dropdownField: { gap: spacing.xs },
-  dropdownLabel: { color: palette.muted, fontWeight: '600' },
-  dropdown: { borderRadius: radius.md, borderWidth: 1.5, borderColor: palette.line, backgroundColor: palette.surface },
-  dropdownOpen: { borderColor: palette.accent },
-  dropdownHeader: { minHeight: control.height, paddingLeft: spacing.lg, paddingRight: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  dropdownValue: { flex: 1, color: palette.ink, fontWeight: '500', paddingVertical: 12 },
-  placeholder: { color: palette.mutedSoft },
-  dropdownArrow: { width: 34, height: 34, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.well, borderWidth: 1, borderColor: palette.line, transform: [{ rotate: '90deg' }] },
-  dropdownArrowOpen: { transform: [{ rotate: '-90deg' }], backgroundColor: palette.accentSoft },
-  dropdownBody: { gap: 10, padding: spacing.sm, borderTopWidth: 1, borderTopColor: palette.line },
-  checkbox: { width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: palette.mutedSoft, alignItems: 'center', justifyContent: 'center' },
-  checkboxSelected: { backgroundColor: palette.accentDark, borderColor: palette.accentDark },
-  choiceList: { maxHeight: 240 },
-  choiceRow: { minHeight: 46, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 8 },
-  checkedRow: { backgroundColor: palette.accentSoft },
   fulfilmentRow: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 10 },
   limitRow: { flexDirection: 'row', gap: 10 },
   limitColumn: { flex: 1 },
+  subscriptionCard: { ...market.profileRow, flexWrap: 'wrap', padding: 14 },
+  planSeal: { width: 46, height: 46, borderRadius: 23, padding: 4, backgroundColor: palette.accentSoft },
+  goldSeal: { backgroundColor: palette.goldSoft },
+  sealRing: { flex: 1, borderRadius: 19, borderWidth: 1, borderColor: palette.accentMid, alignItems: 'center', justifyContent: 'center' },
+  goldRing: { borderColor: palette.saffron },
+  planDetails: { flexGrow: 1, flexBasis: 104, gap: 2 },
+  planPrice: { color: palette.muted, fontWeight: '500', fontVariant: ['tabular-nums'] },
+  subscriptionStatus: { marginStart: 'auto', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
+  statusText: { flexShrink: 1, fontWeight: '700' },
   stepCard: { padding: 0, overflow: 'hidden', gap: 0 },
   stepCardExpanded: { borderColor: palette.accentMid, borderWidth: 1.5 },
   stepHeader: { minHeight: 72, paddingHorizontal: 12, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },

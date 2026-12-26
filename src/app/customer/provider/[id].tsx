@@ -1,3 +1,8 @@
+import { Card } from '@/flow2/components/Card';
+import { VendorGallery } from '@/flow2/components/VendorGallery';
+import { parseVendorImages } from '@/api/vendorImages';
+import { packageMoney } from '@/flow2/data/packages';
+import { usePackageOptions } from '@/flow2/data/usePackageOptions';
 import { currentLanguage } from '@/localization/i18n';
 import { useUiText } from '@/localization/useUiText';
 import { Image } from 'expo-image';
@@ -34,7 +39,7 @@ import { useResponsive } from '@/hooks/use-responsive';
 import { useType } from '@/hooks/use-type';
 import { useApp as useSession } from '@/state/store';
 
-const COVER_KEYS = ['photo', 'image', 'image_url', 'photo_url', 'cover_image', 'cover_photo', 'photos', 'images', 'gallery'];
+const COVER_KEYS = ['header_image', 'header', 'photos', 'images', 'cover_image', 'cover_photo', 'photo', 'image', 'image_url', 'photo_url'];
 const LOGO_KEYS = ['logo', 'profile_photo'];
 const FOOD_FALLBACK = require('../../../../assets/images/welcome-scene.png');
 
@@ -52,13 +57,13 @@ export default function ProviderDetailScreen() {
   const { gutter, width, isCompact, isTablet } = useResponsive();
   const frameWidth = Math.min(width, 960);
   const signedIn = API_ENABLED && restored && session.signedIn && session.mode === 'customer';
-  const detailsQuery = useGetProviderDetailsQuery(id, { skip: !API_ENABLED || !id });
+  const detailsQuery = useGetProviderDetailsQuery(id, { skip: !API_ENABLED || !id, refetchOnMountOrArgChange: true });
   const offeringsQuery = useGetProviderOfferingsQuery(id, { skip: !API_ENABLED || !id });
   const reviewsQuery = useGetProviderReviewsQuery(id, { skip: !API_ENABLED || !id });
   const favoritesQuery = useGetFavoritesQuery(undefined, { skip: !signedIn });
   const [saveFavorite, saveFavoriteState] = useSaveFavoriteMutation();
   const [deleteFavorite, deleteFavoriteState] = useDeleteFavoriteMutation();
-  const provider = recordOf(detailsQuery.data, 'provider', 'vendor', 'provider_details', 'details');
+  const provider = recordOf(detailsQuery.currentData, 'provider', 'vendor', 'provider_details', 'details');
   const offerings = rowsOf(offeringsQuery.data).filter((item) => item.is_active !== false && item.active !== false);
   const reviews = rowsOf(reviewsQuery.data);
   const favorite = useMemo(() => {
@@ -112,7 +117,9 @@ export default function ProviderDetailScreen() {
     );
   }
 
+  const gallery = parseVendorImages(provider).gallery ?? [];
   const covers = provider ? imagesOf(provider, COVER_KEYS) : [];
+  if (!covers.length && gallery.length) covers.push(gallery[0].url);
   const logo = provider ? imagesOf(provider, LOGO_KEYS)[0] : undefined;
   const showLogo = !!logo && failedLogoId !== id;
   const description = present(textOf(provider, 'description', 'story', 'about', 'short_description', 'intro'));
@@ -199,6 +206,11 @@ export default function ProviderDetailScreen() {
           </View>
 
           <View style={[styles.sections, { paddingHorizontal: gutter }]}>
+            {gallery.length > 0 && (
+              <Card>
+                <VendorGallery key={id} images={gallery} outlined />
+              </Card>
+            )}
             {serviceFacts.length ? <FactList title={tx('Service')} facts={serviceFacts} /> : null}
             {offerFacts.length ? <FactList title={tx('What they offer')} facts={offerFacts} /> : null}
           </View>
@@ -307,23 +319,30 @@ function OfferingCard({ offering, lang, wide }: { offering: ApiRecord; lang: Lan
   const ui = useUiText();
   const type = useType();
   const [imageFailed, setImageFailed] = useState(false);
+  const { categories, capabilities, diet: dietary, labels } = usePackageOptions();
+  const [expanded, setExpanded] = useState(false);
   const offeringId = String(offering.offering_id ?? offering.id ?? '');
-  const detailQuery = useGetOfferingQuery(offeringId, { skip: !API_ENABLED || !offeringId });
-  const detail = recordOf(detailQuery.data, 'offering') ?? {};
+  const detailQuery = useGetOfferingQuery(offeringId, { skip: !API_ENABLED || !offeringId || !expanded });
+  const detail = recordOf(detailQuery.currentData, 'offering') ?? {};
   const row = { ...offering, ...detail };
   const title = present(textOf(row, 'title', 'name', 'offering_name', 'package_name'));
   const image = imagesOf(row)[0];
   const showImage = !!image && !imageFailed;
   const amount = priceValue(row);
   const unit = prettyUnit(textOf(row, 'price_type', 'price_unit', 'unit'));
-  const category = prettyLabel(textOf(row, 'category_name', 'category', 'cuisine'));
-  const parsed = splitDescription(present(textOf(row, 'description', 'details', 'package_description')));
-  const included = listOf(row, 'included', 'dishes', 'items', 'contents');
+  const category = labels(categories, textOf(row, 'category', 'category_name', 'cuisine') ?? '');
+  const description = present(textOf(row, 'description', 'details', 'package_description'));
+  const parsed = row.number_of_guests != null && !/^Serves \d+ people\. Includes:/i.test(description ?? '')
+    ? { body: description, includes: [] } : splitDescription(description);
+  const included = listOf(row, 'dishes', 'included', 'items', 'contents');
   const extras = included.length ? included : parsed.includes;
-  const diet = listOf(row, 'diet', 'dietary', 'allergens');
+  const diet = [
+    ...listOf(row, 'capabilities').map(code => labels(capabilities, code)),
+    ...listOf(row, 'diet', 'dietary', 'allergens').map(code => labels(dietary, code)),
+  ];
   const serves = servesLabel(row, ui);
 
-  if (!title && !parsed.body && !amount) return null;
+  if (row.is_active === false || (!title && !parsed.body && !amount)) return null;
 
   return (
     <View style={[styles.offeringCard, wide && showImage && styles.offeringCardWide]}>
@@ -345,7 +364,7 @@ function OfferingCard({ offering, lang, wide }: { offering: ApiRecord; lang: Lan
           </View>
           {amount ? (
             <View style={styles.priceBadge}>
-              <Text style={[styles.offeringPrice, { fontSize: type.cardTitle }]}>{money(amount.value, lang)}</Text>
+              <Text style={[styles.offeringPrice, { fontSize: type.cardTitle }]}>{packageMoney(amount.value * 100, row.currency, lang)}</Text>
               {unit ? <Text style={[styles.priceUnit, { fontSize: type.micro }]}>{ui(unit)}</Text> : null}
             </View>
           ) : null}
@@ -356,28 +375,37 @@ function OfferingCard({ offering, lang, wide }: { offering: ApiRecord; lang: Lan
             <Text style={[styles.servesText, { fontSize: type.small }]}>{serves}</Text>
           </View>
         ) : null}
-        {parsed.body ? <Text style={[styles.description, { fontSize: type.secondary, lineHeight: type.secondary + 6 }]}>{parsed.body.replace(/^Serves (\d+) people$/i, (_, count: string) => ui('Serves {count}', { count }))}</Text> : null}
-        {extras.length ? (
-          <View style={styles.includedBlock}>
-            <Text style={[styles.blockLabel, { fontSize: type.micro }]}>{ui('Included')}</Text>
-            <View style={styles.tags}>
-              {extras.map((item) => (
-                <View key={item} style={styles.menuChip}>
-                  <Text style={[styles.menuChipText, { fontSize: type.small }]}>{prettyLabel(item)}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        ) : null}
         {diet.length ? (
           <View style={styles.tags}>
-            {diet.map((item) => (
-              <View key={item} style={styles.dietChip}>
-                <Text style={[styles.dietText, { fontSize: type.small }]}>{prettyLabel(item)}</Text>
+            {diet.map((item, index) => (
+              <View key={index} style={styles.dietChip}>
+                <Text style={[styles.dietText, { fontSize: type.small }]}>{item}</Text>
               </View>
             ))}
           </View>
         ) : null}
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded }} style={styles.packageDetails}
+          onPress={() => setExpanded(value => !value)}>
+          <Text style={[styles.servesText, { fontSize: type.small }]}>{ui(expanded ? 'Hide details' : 'Package details')}</Text>
+          <Icon name={expanded ? 'minus' : 'plus'} size={16} color={palette.accent} />
+        </Pressable>
+        {expanded && <>
+          {detailQuery.isLoading && <Text style={styles.description}>{ui('Loading…')}</Text>}
+          {detailQuery.isError && <Pressable onPress={() => void detailQuery.refetch()}><Text style={styles.description}>{ui('Could not load package details. Tap to retry.')}</Text></Pressable>}
+          {parsed.body && !(serves && /^Serves (\d+) people$/i.test(parsed.body)) ? <Text style={[styles.description, { fontSize: type.secondary, lineHeight: type.secondary + 6 }]}>{parsed.body.replace(/^Serves (\d+) people$/i, (_, count: string) => ui('Serves {count}', { count }))}</Text> : null}
+          {extras.length ? (
+            <View style={styles.includedBlock}>
+              <Text style={[styles.blockLabel, { fontSize: type.micro }]}>{ui('Included')}</Text>
+              <View style={styles.tags}>
+                {extras.map((item) => (
+                  <View key={item} style={styles.menuChip}>
+                    <Text style={[styles.menuChipText, { fontSize: type.small }]}>{item}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : null}
+        </>}
       </View>
     </View>
   );
@@ -443,7 +471,7 @@ function reviewDate(value: string | undefined, lang: Lang) {
 
 function servesLabel(record: ApiRecord, ui: ReturnType<typeof useUiText>) {
   const min = positiveNumber(record, 'min_guests', 'minimum_guests');
-  const max = positiveNumber(record, 'max_guests', 'maximum_guests', 'serves', 'guest_count', 'people');
+  const max = positiveNumber(record, 'number_of_guests', 'max_guests', 'maximum_guests', 'serves', 'guest_count', 'people');
   if (min && max) return `${min}–${max} ${ui('guests')}`;
   if (max) return ui('Serves {count}', { count: max });
   if (min) return `${ui('From')} ${min} ${ui('guests')}`;
@@ -660,6 +688,7 @@ const styles = StyleSheet.create({
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { flex: 1, marginEnd: 8, color: palette.ink, fontWeight: '700' },
   sectionCount: { minWidth: 28, textAlign: 'center', paddingHorizontal: 8, paddingVertical: 4, overflow: 'hidden', borderRadius: 999, backgroundColor: palette.accentSoft, color: palette.accentDark, fontWeight: '800' },
+  packageDetails: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, borderTopWidth: 1, borderTopColor: palette.line },
   offeringCard: { overflow: 'hidden', borderRadius: radius.xl, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface },
   offeringCardWide: { flexDirection: 'row' },
   offeringImage: { width: '100%', height: 176, backgroundColor: palette.well },

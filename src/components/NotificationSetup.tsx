@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, AppState, Linking, Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { allNotifications } from '@/notifications/preferences';
 import { registerExpoPush } from '@/notifications/expoPush';
@@ -61,13 +61,6 @@ function usePreferences() {
     if (prefs.push && current.push) return registerExpoPush();
   }, [session.email, session.mode, prefs.push, current.push]);
 
-  const confirmEnable = () => new Promise<boolean>((resolve) => {
-    Alert.alert(ui('Allow notifications?'), ui('Turn on push, email and all notification categories?'), [
-      { text: ui('Cancel'), style: 'cancel', onPress: () => resolve(false) },
-      { text: ui('Allow'), onPress: () => resolve(true) },
-    ], { cancelable: true, onDismiss: () => resolve(false) });
-  });
-
   const change = async (key: keyof NotifyPrefs, value: boolean) => {
     if (!ready || locked.current || (key !== 'push' && !prefs.push)) return;
     const auth = getAuthToken();
@@ -77,17 +70,9 @@ function usePreferences() {
     setError('');
     try {
       if (key === 'push' && value) {
-        const existing = await notificationPermission();
-        if (existing === 'granted' && !await confirmEnable()) return;
         const status = await prepareNotifications();
         setPermission(status);
-        if (status !== 'granted') {
-          Alert.alert(ui('Push notifications'), ui('Notification permission is blocked. Allow notifications in your phone settings.'), [
-            { text: ui('Cancel'), style: 'cancel' },
-            { text: ui('Open phone settings'), onPress: () => void Linking.openSettings() },
-          ]);
-          return;
-        }
+        if (status !== 'granted') return 'blocked' as const;
         setSaving(next);
       }
       if (auth !== getAuthToken()) return;
@@ -110,7 +95,7 @@ function usePreferences() {
     }
   };
 
-  return { prefs, ready, error, change, blocked, enabled, loading: settings.isLoading,
+  return { prefs, granted: permission === 'granted', ready, error, change, blocked, enabled, loading: settings.isLoading,
     retry: settings.refetch, disabled: !ready || permission === undefined || saving !== null || settings.isFetching };
 }
 

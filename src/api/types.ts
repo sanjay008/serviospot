@@ -107,12 +107,15 @@ export type ProposalBody = {
 };
 
 export type OfferingBody = {
+  number_of_guests?: number;
+  dishes?: string[];
   title: string;
   category: string;
   description?: string;
   price_cents: number;
   price_type?: string;
   cuisine?: string;
+  capabilities?: string[];
   diet?: string[];
   photo?: string;
   image?: string;
@@ -135,14 +138,68 @@ export type VendorProfileBody = {
   story?: string;
   photo?: string;
   logo?: string;
+  header_image?: string;
   business_name?: string;
   from_price?: string | number;
   from_price_cents?: number;
 };
 
+export type VendorImageSpec = {
+  max_images?: number;
+  aspect_ratio?: string;
+  orientation?: string;
+  tolerance?: number;
+  message?: string;
+};
+
+export type VendorGalleryImage = {
+  id: number;
+  url: string;
+  width?: number;
+  height?: number;
+  sort_order?: number;
+};
+
+export type VendorImagesReply = {
+  logo?: string | null;
+  photo?: string | null;
+  header_image?: string | null;
+  gallery?: VendorGalleryImage[];
+  count?: number;
+  max_images?: number;
+  remaining?: number;
+  spec?: VendorImageSpec;
+};
+
+export type VendorImageReject = {
+  index?: number;
+  name?: string;
+  status?: string;
+  code?: 'invalid_aspect_ratio' | 'max_images_exceeded' | string;
+  width?: number;
+  height?: number;
+  reason?: string;
+};
+
+export type UploadVendorImagesBody = {
+  logo?: string;
+  photo?: string;
+  header_image?: string;
+  header?: string;
+  images?: string[];
+  replace_image_id?: number;
+};
+
+export type UploadVendorImagesReply = VendorImagesReply & {
+  accepted?: VendorGalleryImage[];
+  rejected?: VendorImageReject[];
+};
+
+export type DeleteVendorImageBody = { image_id: number } | { type: 'logo' | 'header_image' };
+
 export type VerificationBody = { kvk_number: string; vat_number?: string; legal_name: string };
 
-export type PreferencesBody = { city?: string; min_guests?: number; max_guests?: number; cuisines?: string[]; radius_km?: number };
+export type PreferencesBody = { hide_profile?: boolean; receive_offers_while_hidden?: boolean; city?: string; min_guests?: number; max_guests?: number; cuisines?: string[]; radius_km?: number };
 
 export type CalendarBody = { date: string; status: 'available' | 'limited' | 'unavailable' };
 

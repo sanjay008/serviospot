@@ -4,7 +4,7 @@ import test from 'node:test';
 
 import {
   confirmedMenu, verifyMenuSave, menuRecord, menuRequest, menuSnapshot, saveMenu, offeringRequest, dishLabel, dishNameError, draftNameError, dishSetup, enabledItems, hasFood,
-  readDishGroups, resumePage, toggleSection, wizardPages,
+  foodCategories, profileDishGroups, profileMenuOfferings, isDrinkDishType, readDishGroups, resumePage, toggleSection, wizardPages,
 } from '../src/flow2/data/vendorDishes.ts';
 
 const contract = readFileSync(new URL('../docs/vendor-dishes-backend.md', import.meta.url), 'utf8');
@@ -14,8 +14,11 @@ test('saved menus require an official or custom cuisine', () => {
   assert.equal(hasFood(['dutch'], []), true);
   assert.equal(hasFood([], ['Indonesian']), true);
   assert.equal(hasFood([], ['  ']), false);
-  assert.deepEqual(wizardPages(hasFood([], [])), [0, 1, 2, 3, 4]);
+  assert.deepEqual(wizardPages(false), [0, 1, 2, 3, 4]);
   assert.deepEqual(wizardPages(true), [0, 1, 'dishes', 2, 3, 4]);
+  assert.equal(isDrinkDishType('drink'), true);
+  assert.equal(isDrinkDishType('drinks'), true);
+  assert.equal(isDrinkDishType('vegetarian'), false);
 });
 
 test('resume keeps the backend step numbers and skips the menu without food', () => {
@@ -23,6 +26,7 @@ test('resume keeps the backend step numbers and skips the menu without food', ()
   assert.equal(resumePage([1], true, false), 1);
   assert.equal(resumePage([1, 2], true, false), 'dishes');
   assert.equal(resumePage([1, 2], false, false), 2);
+  assert.equal(resumePage([1, 2], true, false, false), 'dishes');
   assert.equal(resumePage(reply.data.completed_steps, true, reply.data.dishes_completed), 2);
   assert.equal(resumePage([1, 2, 3], true, 1), 3);
   assert.equal(resumePage([1, 2, 3, 4], true, true), 4);
@@ -85,13 +89,14 @@ test('editing checks all other names and keeps the original available for cancel
 
 test('Foods & Drinks toggles Menu immediately without losing other sections', () => {
   const selected = ['drinks', 'service', 'rentals'];
-  const pages = (sections) => wizardPages(sections.includes('foods_drinks'));
-  assert.deepEqual(pages(selected), [0, 1, 2, 3, 4]);
+  const pages = (sections) => wizardPages(sections.length > 0);
+  assert.deepEqual(pages(selected), [0, 1, 'dishes', 2, 3, 4]);
   const food = toggleSection(selected, 'foods_drinks');
   assert.equal(pages(food)[2], 'dishes');
   const removed = toggleSection(food, 'foods_drinks');
   assert.deepEqual(removed, selected);
-  assert.equal(pages(removed)[2], 2);
+  assert.equal(pages(removed)[2], 'dishes');
+  assert.deepEqual(pages([]), [0, 1, 2, 3, 4]);
 });
 
 test('menu includes the same offerings as step 2 without personal fields', () => {
@@ -127,15 +132,11 @@ const menuOffers = offeringRequest({
   serviceOfferings: [], rentalItems: [],
 }, ['suriname_caribbean']);
 
-test('menu sends the documented subsection first and retries only missing offerings once', async () => {
+test('Dutch snack submission includes the selected offerings in the same request', async () => {
   const sent = [];
-  const result = await saveMenu(request.dish_groups, 'en', menuOffers, async (payload) => {
-    sent.push(payload);
-    if (sent.length === 1) throw { status: 422, errors: { offerings: 'Choose at least one offering' } };
-    return payload.section === 'dishes_drinks' ? reply.data : { step_completed: 2 };
-  });
-  assert.deepEqual(sent, [{ ...request, lang: 'en' }, menuOffers, { ...request, lang: 'en' }]);
-  assert.ok(confirmedMenu(result));
+  const groups = [{ type_code: 'snack', items: [{ name: 'Tes4', enabled: true }], option_codes: [] }];
+  await saveMenu(groups, 'nl', menuOffers, async (payload) => sent.push(payload));
+  assert.deepEqual(sent, [{ ...menuOffers, step: 2, section: 'dishes_drinks', lang: 'nl', dish_groups: groups }]);
 });
 
 test('a valid menu save never sends a second request', async () => {
@@ -153,28 +154,21 @@ test('never retry network, authentication, dish validation or server failures', 
   }
 });
 
-test('repeated offering validation terminates after offerings save and one menu retry', async () => {
+test('offering validation is returned without repeating the rejected write', async () => {
   let calls = 0;
-  const failure = { status: 400, message: 'Choose at least one offering in Foods and Drinks' };
-  await assert.rejects(saveMenu([], 'en', menuOffers, async (payload) => {
+  const failure = { status: 422, errors: { offerings: 'Choose at least one offering' } };
+  await assert.rejects(saveMenu([], 'en', menuOffers, async () => {
     calls++;
-    if (payload.section === 'dishes_drinks') throw failure;
-    return { step_completed: 2 };
+    throw failure;
   }), (e) => e === failure);
-  assert.equal(calls, 3);
+  assert.equal(calls, 1);
 });
 
-test('production offering retry does not mistake ordinary step 2 for a menu save', async () => {
+test('ordinary step 2 acknowledgement does not confirm a menu save', async () => {
   const groups = request.dish_groups;
-  let calls = 0;
   const ordinary = { step_completed: 2, dishes_completed: false, dish_groups: [] };
-  const saved = await saveMenu(groups, 'en', menuOffers, async (payload) => {
-    calls++;
-    if (calls === 1) throw { status: 422, errors: { offerings: 'Missing' } };
-    return payload.section === 'dishes_drinks' ? ordinary : { step_completed: 2 };
-  });
+  const saved = await saveMenu(groups, 'en', menuOffers, async () => ordinary);
   const result = await verifyMenuSave(saved, groups, async () => ordinary);
-  assert.equal(calls, 3);
   assert.equal(result.groups, null);
   assert.equal(result.status, 'not-saved/not-saved');
 });
@@ -223,4 +217,32 @@ test('production PHP maps and string flags still confirm the saved menu', async 
   const result = await verifyMenuSave(saved, groups, async () => assert.fail('unexpected read'));
   assert.deepEqual(result.groups, groups);
   assert.deepEqual(menuSnapshot(groups), groups);
+});
+
+test('food categories keep vendor labels, order and options without adding request categories', () => {
+  const types = dishSetup([
+    { code: 'snack' }, { code: 'drink' },
+    { code: 'chicken', label_en: 'Meat', options: [{ code: 'halal' }] },
+  ]);
+  const rows = foodCategories(types);
+  assert.deepEqual(rows.map(row => row.code), ['snack', 'chicken']);
+  assert.equal(rows[1].label.en, 'Meat');
+  assert.equal(rows[1].options[0].code, 'halal');
+  assert.deepEqual(foodCategories([]), []);
+});
+
+test('profile dishes retain disabled items and dietary options but exclude drink groups', () => {
+  const snack = { type_code: 'snack', option_codes: ['halal'], items: [{ name: 'Samosa', enabled: false }] };
+  const saved = { onboarding: { dish_groups: { 1: snack, 2: { ...snack, type_code: 'drink' } } } };
+  assert.deepEqual(profileDishGroups(saved), [snack]);
+  assert.deepEqual(profileDishGroups({ dish_groups: [] }), []);
+});
+
+test('editing a profile menu keeps existing offerings and omits unrelated profile fields', () => {
+  const choices = {
+    cuisine_regions: ['asia'], cuisines: ['thai'], custom_cuisines: ['Family recipes'],
+    drink_offerings: ['tea'], service_offerings: ['staff'], rental_items: ['chairs'],
+  };
+  const saved = { vendor_onboarding: { ...choices, city: 'Amsterdam', dish_groups: [] } };
+  assert.deepEqual(profileMenuOfferings(saved), { step: 2, ...choices });
 });

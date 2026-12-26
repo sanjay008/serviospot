@@ -1,10 +1,11 @@
 import { market } from '@/components/MarketDesign';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { shallowEqual, useDispatch } from 'react-redux';
 
 import { API_ENABLED, api, customerApi, useGetRequestsQuery } from '@/api';
+import { useApp as useSession } from '@/state/store';
 import { useAppSelector } from '@/store';
 import { rowsOf } from '@/api/mappers';
 import type { ApiRecord } from '@/api/types';
@@ -27,7 +28,10 @@ import { leading, useType } from '@/hooks/use-type';
 export default function RequestsScreen() {
   const { t, resetDraft } = useApp();
   const { requireLogin, gate } = useLoginGate();
-  const requestsQuery = useGetRequestsQuery(undefined, { skip: !API_ENABLED });
+  const { session, restored } = useSession();
+  const focused = useIsFocused();
+  const enabled = focused && API_ENABLED && restored && session.signedIn && session.mode === 'customer';
+  const requestsQuery = useGetRequestsQuery(undefined, { skip: !enabled, refetchOnMountOrArgChange: true });
   const dispatch = useDispatch();
   const type = useType();
   const [selected, setSelected] = useState<'pending' | 'answered' | null>(null);
@@ -70,11 +74,11 @@ export default function RequestsScreen() {
     <Screen
       loading={requestsQuery.isLoading}
       refreshing={requestsQuery.isFetching && !requestsQuery.isLoading}
-      onRefresh={refresh}
+      onRefresh={enabled ? refresh : undefined}
       canvas={palette.bg}
       header={<Header title={t(b('Mijn aanvragen', 'My requests'))} subtitle={t(b('Volg uitnodigingen, voorstellen en deadlines.', 'Track invitations, proposals and deadlines.'))} back />}>
       {gate}
-      {requests.map(({ id }) => id ? <ProposalSubscription key={id} id={id} /> : null)}
+      {enabled && requests.map(({ id }) => id ? <ProposalSubscription key={id} id={id} /> : null)}
       <View style={styles.switcher}>
         <Button label={`${t(b('In afwachting', 'Pending'))} (${pending.length})`} variant={view === 'pending' ? 'primary' : 'secondary'} onPress={() => setSelected('pending')} style={styles.switchButton} labelStyle={labelStyle} />
         <Button label={`${t(b('Beantwoord', 'Answered'))} (${answered.length})`} variant={view === 'answered' ? 'primary' : 'secondary'} onPress={() => setSelected('answered')} style={styles.switchButton} labelStyle={labelStyle} />
@@ -106,7 +110,7 @@ export default function RequestsScreen() {
 
 // Keep both groups subscribed so changing tabs never loses counts or triggers extra fetches.
 function ProposalSubscription({ id }: { id: string }) {
-  customerApi.endpoints.getProposals.useQuerySubscription(id);
+  customerApi.endpoints.getProposals.useQuerySubscription(id, { refetchOnMountOrArgChange: true });
   return null;
 }
 

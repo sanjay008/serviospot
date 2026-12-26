@@ -97,19 +97,29 @@ export function hasFood(cuisines: string[], custom: string[]) {
   return [...cuisines, ...custom].some((name) => name.trim().length > 0);
 }
 
+export const isDrinkDishType = (code: string) => /^(drink|drinks)$/i.test(code.trim());
+
+export function profileDishGroups(reply: Record<string, unknown>) {
+  return readDishGroups(menuRecord(reply).dish_groups).filter((group) => !isDrinkDishType(group.type_code));
+}
+
+export function foodCategories(types: DishType[]): DishType[] {
+  return types.filter((type) => !isDrinkDishType(type.code));
+}
+
 export function toggleSection(selected: string[], code: string) {
   return selected.includes(code) ? selected.filter((item) => item !== code) : [...selected, code];
 }
 
 export type WizardPage = number | 'dishes';
-export function wizardPages(food: boolean): WizardPage[] {
-  return food ? [0, 1, 'dishes', 2, 3, 4] : [0, 1, 2, 3, 4];
+export function wizardPages(showMenu: boolean): WizardPage[] {
+  return showMenu ? [0, 1, 'dishes', 2, 3, 4] : [0, 1, 2, 3, 4];
 }
 
-export function resumePage(completed: number[], food: boolean, dishesCompleted: unknown): WizardPage {
+export function resumePage(completed: number[], showMenu: boolean, dishesCompleted: unknown, food = showMenu): WizardPage {
   if (!completed.includes(1)) return 0;
   if (!completed.includes(2)) return 1;
-  if (food && !isEnabled(dishesCompleted)) return 'dishes';
+  if (showMenu && !completed.includes(3) && !(food && isEnabled(dishesCompleted))) return 'dishes';
   return !completed.includes(3) ? 2 : !completed.includes(4) ? 3 : 4;
 }
 
@@ -130,37 +140,27 @@ export function offeringRequest(selection: OfferingSelection, regions: string[])
   };
 }
 
-export function menuRequest(groups: DishGroup[], lang: Lang, offerings?: ReturnType<typeof offeringRequest>) {
+export function profileMenuOfferings(reply: Record<string, unknown>) {
+  const source = menuRecord(reply);
+  const codes = (key: string) => listOf(source[key]).filter((code): code is string => typeof code === 'string' && !!code.trim());
+  return offeringRequest({
+    cuisines: codes('cuisines'),
+    customCuisines: codes('custom_cuisines'),
+    drinkOfferings: codes('drink_offerings'),
+    serviceOfferings: codes('service_offerings'),
+    rentalItems: codes('rental_items'),
+  }, codes('cuisine_regions'));
+}
+
+export function menuRequest(groups: DishGroup[], lang: Lang, offerings: ReturnType<typeof offeringRequest>) {
   return { ...offerings, step: 2 as const, section: 'dishes_drinks' as const, lang, dish_groups: groups };
 }
 
-function requiresOfferingFields(failure: unknown) {
-  if (!failure || typeof failure !== 'object') return false;
-  const { status, errors, message } = failure as { status?: number; errors?: Record<string, string>; message?: string };
-  if (status !== 400 && status !== 422 && status !== 200) return false;
-  const keys = Object.keys(errors ?? {});
-  if (keys.length) return keys.every((key) => /^(vendor_)?offerings?$/i.test(key));
-  return /(?:choose|select|provide) at least one offering/i.test(message ?? '');
-}
-
-type OnboardingWrite = ReturnType<typeof offeringRequest> | ReturnType<typeof menuRequest>;
-
 export async function saveMenu<T>(
   groups: DishGroup[], lang: Lang, offerings: ReturnType<typeof offeringRequest>,
-  send: (request: OnboardingWrite) => Promise<T>,
+  send: (request: ReturnType<typeof menuRequest>) => Promise<T>,
 ): Promise<T> {
-  const snapshot = menuSnapshot(groups);
-  // The menu endpoint normally uses the previously saved cuisines.
-  try {
-    return await send(menuRequest(snapshot, lang));
-  } catch (failure) {
-    // Retry only an explicit step 2 validation rejection, never an ambiguous write.
-    // Save offerings as ordinary step 2 first. Mixing cuisine fields into the
-    // dishes subsection can make production treat the write as a normal step 2.
-    if (!requiresOfferingFields(failure) || !hasFood(offerings.cuisines, offerings.custom_cuisines)) throw failure;
-    await send(offerings);
-    return send(menuRequest(snapshot, lang));
-  }
+  return send(menuRequest(menuSnapshot(groups), lang, offerings));
 }
 
 export function confirmedMenu(saved: Record<string, unknown>) {

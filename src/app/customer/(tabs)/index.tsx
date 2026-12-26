@@ -1,7 +1,7 @@
 import { FloatingBarHeight } from '@/hooks/use-tab-bar-style';
 import { market, PlaceSetting } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useContext, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -29,25 +29,27 @@ export default function CustomerHomeScreen() {
   const tabHeight = useContext(FloatingBarHeight);
   const { t, lang } = useApp();
   const { session, restored } = useSession();
-  const signedIn = API_ENABLED && restored && session.signedIn && session.mode === 'customer';
+  const focused = useIsFocused();
+  const enabled = API_ENABLED && focused && restored && (!session.signedIn || session.mode === 'customer');
+  const signedIn = enabled && session.signedIn;
   const type = useType();
   const [query, setQuery] = useState('');
   const [cuisine, setCuisine] = useState('all');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const hasActiveFilters = Boolean(query.trim()) || cuisine !== 'all';
-  const categoriesQuery = useGetCategoriesQuery(undefined, { skip: !API_ENABLED });
+  const categoriesQuery = useGetCategoriesQuery(undefined, { skip: !enabled, refetchOnMountOrArgChange: true });
   const filters = { ...(query.trim() ? { q: query.trim() } : {}), ...(cuisine !== 'all' ? { category: cuisine } : {}) };
-  const searchQuery = useSearchProvidersQuery(filters, { skip: !API_ENABLED || Object.keys(filters).length === 0 });
-  const providersQuery = useGetProvidersQuery(undefined, { skip: !API_ENABLED || Object.keys(filters).length > 0 });
+  const searchQuery = useSearchProvidersQuery(filters, { skip: !enabled || !hasActiveFilters, refetchOnMountOrArgChange: true });
+  const providersQuery = useGetProvidersQuery(undefined, { skip: !enabled || hasActiveFilters, refetchOnMountOrArgChange: true });
   const resultsQuery = hasActiveFilters ? searchQuery : providersQuery;
   const { cuisineRegions } = useAppOptions();
   const labels = useMemo(() => new Map(cuisineRegions.flatMap((region) =>
     region.cuisines.map((item) => [item.value, optionText(item.label, lang)] as const)
   )), [cuisineRegions, lang]);
-  const isLoading = (Object.keys(filters).length ? searchQuery : providersQuery).isLoading;
-  const isFetching = (Object.keys(filters).length ? searchQuery : providersQuery).isFetching;
+  const isLoading = resultsQuery.isLoading || (API_ENABLED && (!restored || (enabled && resultsQuery.isUninitialized)));
+  const isFetching = resultsQuery.isFetching;
   const categoryRows = rowsOf(categoriesQuery.data);
-  const favoritesQuery = useGetFavoritesQuery(undefined, { skip: !signedIn });
+  const favoritesQuery = useGetFavoritesQuery(undefined, { skip: !signedIn, refetchOnMountOrArgChange: true });
   const [saveFavorite, saveState] = useSaveFavoriteMutation();
   const [deleteFavorite, deleteState] = useDeleteFavoriteMutation();
   const [favoriteError, setFavoriteError] = useState('');
@@ -133,7 +135,7 @@ export default function CustomerHomeScreen() {
           style={styles.list}
           contentContainerStyle={{ paddingBottom: tabHeight + spacing.sm }}
           keyboardShouldPersistTaps="handled"
-          refreshControl={<RefreshControl refreshing={isFetching && !isLoading} onRefresh={() => { void resultsQuery.refetch(); void categoriesQuery.refetch(); if (signedIn) void favoritesQuery.refetch(); }} tintColor={palette.accent} colors={[palette.accent]} />}
+          refreshControl={<RefreshControl refreshing={isFetching && !isLoading} onRefresh={enabled ? () => { void resultsQuery.refetch(); void categoriesQuery.refetch(); if (signedIn) void favoritesQuery.refetch(); } : undefined} tintColor={palette.accent} colors={[palette.accent]} />}
           ListHeaderComponent={
             <View style={styles.resultsHeading}>
               <Text style={[styles.resultsTitle, { fontSize: type.cardTitle, lineHeight: type.cardTitle + 4 }]}>{t(b('Beschikbare cateraars', 'Available caterers'))}</Text>

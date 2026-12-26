@@ -2,7 +2,7 @@ import { AppVersionFooter } from '@/components/AppVersionFooter';
 import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { API_ENABLED, useGetMeQuery } from '@/api';
@@ -23,7 +23,11 @@ export default function CustomerAccountTab() {
   const { t, customerAccount } = useApp();
   const { signOut, deleteAccount, session, restored } = useSession();
   const type = useType();
-  const meQuery = useGetMeQuery(session.accountId, { skip: !API_ENABLED || !restored || !session.signedIn || session.accountId === undefined });
+  const focused = useIsFocused();
+  const meQuery = useGetMeQuery(session.accountId, {
+    skip: !focused || !API_ENABLED || !restored || !session.signedIn || session.mode !== 'customer' || session.accountId === undefined,
+    refetchOnMountOrArgChange: true,
+  });
   const me = session.signedIn ? meQuery.data ?? null : null;
   const name = textOf(me, 'full_name', 'name') || customerAccount?.name || ui('Guest');
   const email = textOf(me, 'email') || customerAccount?.email || '';
@@ -75,7 +79,7 @@ export default function CustomerAccountTab() {
       <ProfileSettings
         showSessionActions={!isGuest}
         onLogout={() => { signOut(); router.replace('/'); }}
-        onDeleteAccount={async () => { const result = await deleteAccount(); if (result.ok) router.replace('/'); }}
+        onDeleteAccount={async () => { const result = await deleteAccount(); if (result.ok) router.replace('/customer/auth?role=customer'); else return result.reason; }}
       />
       <AppVersionFooter />
     </Screen>

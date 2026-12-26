@@ -1,4 +1,219 @@
 {
+  "Photo gallery": {
+    "en": "Photo gallery",
+    "nl": "Fotogalerij",
+    "ar": "معرض الصور"
+  },
+  "Photo {index} of {count}": {
+    "en": "Photo {index} of {count}",
+    "nl": "Foto {index} van {count}",
+    "ar": "الصورة {index} من {count}"
+  },
+  "Manage gallery": {
+    "en": "Manage gallery",
+    "nl": "Galerij beheren",
+    "ar": "إدارة المعرض"
+  },
+  "Replace image": {
+    "en": "Replace image",
+    "nl": "Afbeelding vervangen",
+    "ar": "استبدال الصورة"
+  },
+  "No categories available. Please try again.": {
+    "en": "No categories available. Please try again.",
+    "nl": "Geen categorieën beschikbaar. Probeer het opnieuw.",
+    "ar": "لا توجد فئات متاحة. حاول مرة أخرى."
+  },
+  "Edit package": {
+    "en": "Edit package",
+    "nl": "Pakket bewerken",
+    "ar": "تعديل الباقة"
+  },
+  "Package unavailable": {
+    "en": "Package unavailable",
+    "nl": "Pakket niet beschikbaar",
+    "ar": "الباقة غير متاحة"
+  },
+  "Package limit: {limit}": {
+    "en": "Package limit: {limit}",
+    "nl": "Pakketlimiet: {limit}",
+    "ar": "حد الباقات: {limit}"
+  },
+  "Package details": {
+    "en": "Package details",
+    "nl": "Pakketdetails",
+    "ar": "تفاصيل الباقة"
+  },
+  "Hide details": {
+    "en": "Hide details",
+    "nl": "Details verbergen",
+    "ar": "إخفاء التفاصيل"
+  },
+  "Description": {
+    "en": "Description",
+    "nl": "Beschrijving",
+    "ar": "الوصف"
+  },
+  "Could not load package details. Tap to retry.": {
+    "en": "Could not load package details. Tap to retry.",
+    "nl": "Pakketdetails laden is mislukt. Tik om het opnieuw te proberen.",
+    "ar": "تعذر تحميل تفاصيل الباقة. اضغط للمحاولة مجددًا."
+  },
+  "Could not load package options. Pull down to retry.": {
+    "en": "Could not load package options. Pull down to retry.",
+    "nl": "Pakketopties laden is mislukt. Trek omlaag om het opnieuw te proberen.",
+    "ar": "تعذر تحميل خيارات الباقة. اسحب للأسفل للمحاولة مجددًا."
+  },
+  "Price": {
+    "en": "Price",
+    "nl": "Prijs",
+    "ar": "السعر"
+  },
+  "Loading…": {
+    "en": "Loading…",
+    "nl": "Laden…",
+    "ar": "جارٍ التحميل…"
+  },
+  "Deleting your account deactivates it. To sign in or register again with the same email or phone number, you will need to contact admin.": {
+    "en": "Deleting your account deactivates it. To sign in or register again with the same email or phone number, you will need to contact admin.",
+    "nl": "Je account wordt gedeactiveerd. Wil je later met hetzelfde e-mailadres of telefoonnummer inloggen of je opnieuw registreren? Neem dan contact op met beheer.",
+    "ar": "سيتم تعطيل حسابك. لتسجيل الدخول أو التسجيل مجددًا بنفس البريد الإلكتروني أو رقم الهاتف، عليك التواصل مع الإدارة."
+  },
+  "Account deletion was not confirmed. Please try again.": {
+    "en": "Account deletion was not confirmed. Please try again.",
+    "nl": "De verwijdering is niet bevestigd. Probeer het opnieuw.",
+    "ar": "لم يتم تأكيد حذف الحساب. حاول مجددًا."
+  },
+  "Your account has been deleted. Please contact admin.": {
+    "en": "Your account has been deleted. Please contact admin.",
+    "nl": "Je account is verwijderd. Neem contact op met beheer.",
+    "ar": "تم حذف حسابك. يرجى التواصل مع الإدارة."
+  },
+  "Contact Admin": {
+    "en": "Contact Admin",
+    "nl": "Neem contact op met beheer",
+    "ar": "التواصل مع الإدارة"
+  },
+  "Account deleted": {
+    "en": "Account deleted",
+    "nl": "Account verwijderd",
+    "ar": "تم حذف الحساب"
+  },
+  "Ticket submitted": {
+    "en": "Ticket submitted",
+    "nl": "Ticket ingediend",
+    "ar": "تم إرسال التذكرة"
+  },
+  "Ticket {number} submitted. Admin will contact you soon.": {
+    "en": "Ticket {number} submitted. Admin will contact you soon.",
+    "nl": "Ticket {number} is ingediend. Beheer neemt binnenkort contact met je op.",
+    "ar": "تم إرسال التذكرة {number}. ستتواصل معك الإدارة قريبًا."
+  },
+  "Back to login": {
+    "en": "Back to login",
+    "nl": "Terug naar inloggen",
+    "ar": "العودة لتسجيل الدخول"
+  },
+  "Login details": {
+    "en": "Login details",
+    "nl": "Inloggegevens",
+    "ar": "بيانات تسجيل الدخول"
+  },
+  "Optional": {
+    "en": "Optional",
+    "nl": "Optioneel",
+    "ar": "اختياري"
+  },
+  "Enter an email or a phone number with +31 or +91.": {
+    "en": "Enter an email or a phone number with +31 or +91.",
+    "nl": "Vul een e-mailadres of telefoonnummer met +31 of +91 in.",
+    "ar": "أدخل بريدًا إلكترونيًا أو رقم هاتف يبدأ بـ +31 أو +91."
+  },
+  "Enter a message.": {
+    "en": "Enter a message.",
+    "nl": "Vul een bericht in.",
+    "ar": "أدخل رسالة."
+  },
+  "Ticket submission could not be confirmed.": {
+    "en": "Ticket submission could not be confirmed.",
+    "nl": "De verzending van je ticket kon niet worden bevestigd.",
+    "ar": "تعذر تأكيد إرسال التذكرة."
+  },
+  "Tell us why you want to reactivate your account.": {
+    "en": "Tell us why you want to reactivate your account.",
+    "nl": "Vertel waarom je je account opnieuw wilt activeren.",
+    "ar": "أخبرنا لماذا تريد إعادة تفعيل حسابك."
+  },
+  "Submit ticket": {
+    "en": "Submit ticket",
+    "nl": "Ticket indienen",
+    "ar": "إرسال التذكرة"
+  },
+  "Paid": {
+    "en": "Paid",
+    "nl": "Betaald",
+    "ar": "مدفوع"
+  },
+  "Unpaid": {
+    "en": "Unpaid",
+    "nl": "Onbetaald",
+    "ar": "غير مدفوع"
+  },
+  "Authorized": {
+    "en": "Authorized",
+    "nl": "Geautoriseerd",
+    "ar": "مصرّح به"
+  },
+  "Price unavailable": {
+    "en": "Price unavailable",
+    "nl": "Prijs niet beschikbaar",
+    "ar": "السعر غير متاح"
+  },
+  "Hide my public profile": {
+    "en": "Hide my public profile",
+    "nl": "Mijn openbare profiel verbergen",
+    "ar": "إخفاء ملفي العام"
+  },
+  "Keep receiving offers while hidden": {
+    "en": "Keep receiving offers while hidden",
+    "nl": "Aanbiedingen blijven ontvangen als mijn profiel verborgen is",
+    "ar": "متابعة تلقي العروض أثناء إخفاء الملف"
+  },
+  "Could not confirm profile visibility. Try again.": {
+    "en": "Could not confirm profile visibility. Try again.",
+    "nl": "De zichtbaarheid van je profiel kon niet worden bevestigd. Probeer het opnieuw.",
+    "ar": "تعذر تأكيد ظهور ملفك. حاول مجددًا."
+  },
+  "Unlock your calendar": {
+    "en": "Unlock your calendar",
+    "nl": "Ontgrendel je agenda",
+    "ar": "افتح التقويم"
+  },
+  "Calendar access unavailable": {
+    "en": "Calendar access unavailable",
+    "nl": "Geen toegang tot je agenda",
+    "ar": "التقويم غير متاح"
+  },
+  "Choose Gold or Platinum to manage booking dates and block busy days.": {
+    "en": "Choose Gold or Platinum to manage booking dates and block busy days.",
+    "nl": "Kies Gold of Platinum om boekingsdatums te beheren en drukke dagen te blokkeren.",
+    "ar": "اختر Gold أو Platinum لإدارة مواعيد الحجز وحظر الأيام المشغولة."
+  },
+  "We could not confirm calendar access for {plan}. Refresh your subscription and try again.": {
+    "en": "We could not confirm calendar access for {plan}. Refresh your subscription and try again.",
+    "nl": "We konden agendatoegang voor {plan} niet bevestigen. Vernieuw je abonnementgegevens en probeer het opnieuw.",
+    "ar": "تعذر تأكيد الوصول للتقويم لخطة {plan}. حدّث بيانات الاشتراك وحاول مجددًا."
+  },
+  "Upgrade": {
+    "en": "Upgrade",
+    "nl": "Upgraden",
+    "ar": "ترقية"
+  },
+  "Refresh subscription": {
+    "en": "Refresh subscription",
+    "nl": "Abonnementsgegevens vernieuwen",
+    "ar": "تحديث بيانات الاشتراك"
+  },
   "Allow notifications?": {
     "en": "Allow notifications?",
     "nl": "Meldingen toestaan?",
@@ -699,6 +914,11 @@
     "nl": "Creools",
     "ar": "كريولي"
   },
+  "Click on the dish to get more info.": {
+    "en": "Click on the dish to get more info.",
+    "nl": "Tik op een gerecht voor meer informatie.",
+    "ar": "اضغط على الطبق لمزيد من المعلومات."
+  },
   "Cuisine": {
     "en": "Cuisine",
     "nl": "Keuken",
@@ -919,10 +1139,15 @@
     "nl": "Nederlands",
     "ar": "هولندي"
   },
-  "e.g. Asha’s birthday": {
-    "en": "e.g. Asha’s birthday",
-    "nl": "bijv. Verjaardag van Asha",
-    "ar": "مثال: عيد ميلاد عائشة"
+  "e.g. Elise’s birthday": {
+    "en": "e.g. Elise’s birthday",
+    "nl": "bijv. Verjaardag van Elise",
+    "ar": "مثال: عيد ميلاد Elise"
+  },
+  "e.g. 50": {
+    "en": "e.g. 50",
+    "nl": "bijv. 50",
+    "ar": "مثال: 50"
   },
   "Each dish counts once in one category. Specific dish names are optional in comments.": {
     "en": "Each dish counts once in one category. Specific dish names are optional in comments.",
@@ -1464,6 +1689,11 @@
     "nl": "Voldoet aan aanvraag",
     "ar": "يلبي الطلب"
   },
+  "Menu": {
+    "en": "Menu",
+    "nl": "Menu",
+    "ar": "القائمة"
+  },
   "Menu details": {
     "en": "Menu details",
     "nl": "Menu",
@@ -1718,6 +1948,11 @@
     "en": "Notifications",
     "nl": "Meldingen",
     "ar": "الإشعارات"
+  },
+  "Enter between 1 and 9999 guests.": {
+    "en": "Enter between 1 and 9999 guests.",
+    "nl": "Vul een aantal gasten tussen 1 en 9999 in.",
+    "ar": "أدخل عدد الضيوف من 1 إلى 9999."
   },
   "Number of guests": {
     "en": "Number of guests",
@@ -3541,6 +3776,11 @@
     "en": "Used for your service area. Not shown publicly.",
     "nl": "Dit adres bepaalt je werkgebied en is niet openbaar."
   },
+  "Used for internal purposes only. Not shown publicly.": {
+    "en": "Used for internal purposes only. Not shown publicly.",
+    "nl": "Alleen voor intern gebruik. Niet openbaar zichtbaar.",
+    "ar": "يُستخدم للأغراض الداخلية فقط. غير ظاهر للعامة."
+  },
   "Street": {
     "en": "Street",
     "nl": "Straat"
@@ -4774,5 +5014,360 @@
     "en": "Select at least one offering within a category.",
     "nl": "Kies minstens één optie binnen een categorie.",
     "ar": "اختر عرضًا واحدًا على الأقل ضمن إحدى الفئات."
+  },
+  "Save & add new dish": {
+    "en": "Save & add new dish",
+    "nl": "Opslaan en nieuw gerecht toevoegen",
+    "ar": "حفظ وإضافة طبق جديد"
+  },
+  "Save & finish": {
+    "en": "Save & finish",
+    "nl": "Opslaan en afronden",
+    "ar": "حفظ وإنهاء"
+  },
+  "Collapse": {
+    "en": "Collapse",
+    "nl": "Invouwen",
+    "ar": "طي"
+  },
+  "Expand": {
+    "en": "Expand",
+    "nl": "Uitvouwen",
+    "ar": "توسيع"
+  },
+  "Choose a dish or drink type": {
+    "en": "Choose a dish or drink type",
+    "nl": "Kies een gerecht- of dranktype",
+    "ar": "اختر نوع الطبق أو المشروب"
+  },
+  "Choose a dish type": {
+    "en": "Choose a dish type",
+    "nl": "Kies een gerechtstype",
+    "ar": "اختر نوع الطبق"
+  },
+  "Select a type to add its items and dietary options.": {
+    "en": "Select a type to add its items and dietary options.",
+    "nl": "Selecteer een type om items en dieetopties toe te voegen.",
+    "ar": "اختر نوعًا لإضافة الأصناف والخيارات الغذائية."
+  },
+  "Add the items you offer in this category.": {
+    "en": "Add the items you offer in this category.",
+    "nl": "Voeg de items toe die je in deze categorie aanbiedt.",
+    "ar": "أضف الأصناف التي تقدمها في هذه الفئة."
+  },
+  "Free until": {
+    "en": "Free until",
+    "nl": "Gratis tot",
+    "ar": "مجاني حتى"
+  },
+  "Free until 1 June 2027": {
+    "en": "Free until 1 June 2027",
+    "nl": "Gratis tot 1 juni 2027",
+    "ar": "مجاني حتى 1 يونيو 2027"
+  },
+  "Select": {
+    "en": "Select",
+    "nl": "Kies",
+    "ar": "اختر"
+  },
+  "Selected": {
+    "en": "Selected",
+    "nl": "Geselecteerd",
+    "ar": "محدد"
+  },
+  "What you offer": {
+    "en": "What you offer",
+    "nl": "Wat je aanbiedt",
+    "ar": "ما تقدمه"
+  },
+  "Add your dishes, then check the drinks you offer.": {
+    "en": "Add your dishes, then check the drinks you offer.",
+    "nl": "Voeg je gerechten toe en controleer daarna de dranken.",
+    "ar": "أضف أطباقك، ثم راجع المشروبات التي تقدمها."
+  },
+  "Add the dishes customers can order. Tap + to choose a dish type.": {
+    "en": "Add the dishes customers can order. Tap + to choose a dish type.",
+    "nl": "Voeg de gerechten toe die klanten kunnen bestellen. Tik op + om een gerechtstype te kiezen.",
+    "ar": "أضف الأطباق التي يمكن للعملاء طلبها. اضغط + لاختيار نوع الطبق."
+  },
+  "These are the drinks you offer. Tap + to change them.": {
+    "en": "These are the drinks you offer. Tap + to change them.",
+    "nl": "Dit zijn de dranken die je aanbiedt. Tik op + om ze te wijzigen.",
+    "ar": "هذه المشروبات التي تقدمها. اضغط + لتغييرها."
+  },
+  "These are the services you offer. Tap + to change them.": {
+    "en": "These are the services you offer. Tap + to change them.",
+    "nl": "Dit zijn de diensten die je aanbiedt. Tik op + om ze te wijzigen.",
+    "ar": "هذه الخدمات التي تقدمها. اضغط + لتغييرها."
+  },
+  "These are the items you rent out. Tap + to change them.": {
+    "en": "These are the items you rent out. Tap + to change them.",
+    "nl": "Dit zijn de artikelen die je verhuurt. Tik op + om ze te wijzigen.",
+    "ar": "هذه الأصناف التي تؤجرها. اضغط + لتغييرها."
+  },
+  "Review each category. Tap + to change a selection.": {
+    "en": "Review each category. Tap + to change a selection.",
+    "nl": "Bekijk elke categorie. Tik op + om een keuze te wijzigen.",
+    "ar": "راجع كل فئة. اضغط + لتغيير اختيار."
+  },
+  "Tap + to change these drinks.": {
+    "en": "Tap + to change these drinks.",
+    "nl": "Tik op + om deze dranken te wijzigen.",
+    "ar": "اضغط + لتغيير هذه المشروبات."
+  },
+  "Tap + to change these services.": {
+    "en": "Tap + to change these services.",
+    "nl": "Tik op + om deze diensten te wijzigen.",
+    "ar": "اضغط + لتغيير هذه الخدمات."
+  },
+  "Tap + to change these items.": {
+    "en": "Tap + to change these items.",
+    "nl": "Tik op + om deze artikelen te wijzigen.",
+    "ar": "اضغط + لتغيير هذه الأصناف."
+  },
+  "Swipe left or right to compare plans.": {
+    "en": "Swipe left or right to compare plans.",
+    "nl": "Veeg naar links of rechts om abonnementen te vergelijken.",
+    "ar": "اسحب يمينًا أو يسارًا لمقارنة الخطط."
+  },
+  "Turn on every option that applies to this category.": {
+    "en": "Turn on every option that applies to this category.",
+    "nl": "Zet elke optie aan die bij deze categorie hoort.",
+    "ar": "فعّل كل خيار ينطبق على هذه الفئة."
+  },
+  "Upload images": {
+    "en": "Upload images",
+    "nl": "Foto's uploaden",
+    "ar": "رفع الصور"
+  },
+  "Profile images": {
+    "en": "Profile images",
+    "nl": "Profielafbeeldingen",
+    "ar": "صور الملف"
+  },
+  "Header image": {
+    "en": "Header image",
+    "nl": "Kopafbeelding",
+    "ar": "صورة الغلاف"
+  },
+  "Profile logo": {
+    "en": "Profile logo",
+    "nl": "Profiellogo",
+    "ar": "شعار الملف"
+  },
+  "Logo and header are separate from gallery images.": {
+    "en": "Logo and header are separate from gallery images.",
+    "nl": "Logo en kopafbeelding staan los van de galerij.",
+    "ar": "الشعار وصورة الغلاف منفصلان عن صور المعرض."
+  },
+  "Image specification": {
+    "en": "Image specification",
+    "nl": "Afbeeldingsspecificatie",
+    "ar": "مواصفات الصورة"
+  },
+  "Upload up to 10 portrait images in 9:16 format.": {
+    "en": "Upload up to 10 portrait images in 9:16 format.",
+    "nl": "Upload maximaal 10 staande afbeeldingen in 9:16-formaat.",
+    "ar": "ارفع حتى 10 صور عمودية بنسبة 9:16."
+  },
+  "{count} of {max} images": {
+    "en": "{count} of {max} images",
+    "nl": "{count} van {max} afbeeldingen",
+    "ar": "{count} من {max} صور"
+  },
+  "You can upload {count} more images.": {
+    "en": "You can upload {count} more images.",
+    "nl": "Je kunt nog {count} afbeeldingen uploaden.",
+    "ar": "يمكنك رفع {count} صور إضافية."
+  },
+  "Gallery is full. Delete an image to add another.": {
+    "en": "Gallery is full. Delete an image to add another.",
+    "nl": "De galerij is vol. Verwijder een afbeelding om een nieuwe toe te voegen.",
+    "ar": "المعرض ممتلئ. احذف صورة لإضافة صورة أخرى."
+  },
+  "Image rejected": {
+    "en": "Image rejected",
+    "nl": "Afbeelding geweigerd",
+    "ar": "تم رفض الصورة"
+  },
+  "Image rejected: must be 9:16 portrait.": {
+    "en": "Image rejected: must be 9:16 portrait.",
+    "nl": "Afbeelding geweigerd: moet 9:16 staand zijn.",
+    "ar": "تم رفض الصورة: يجب أن تكون عمودية بنسبة 9:16."
+  },
+  "Crop or delete this image.": {
+    "en": "Crop or delete this image.",
+    "nl": "Snijd deze afbeelding bij of verwijder deze.",
+    "ar": "اقتص هذه الصورة أو احذفها."
+  },
+  "Crop to 9:16": {
+    "en": "Crop to 9:16",
+    "nl": "Bijsnijden naar 9:16",
+    "ar": "اقتصاص إلى 9:16"
+  },
+  "Delete image": {
+    "en": "Delete image",
+    "nl": "Afbeelding verwijderen",
+    "ar": "حذف الصورة"
+  },
+  "Continue to gallery": {
+    "en": "Continue to gallery",
+    "nl": "Doorgaan naar galerij",
+    "ar": "المتابعة إلى المعرض"
+  },
+  "Images must be portrait 9:16. You can crop or delete a rejected image.": {
+    "en": "Images must be portrait 9:16. You can crop or delete a rejected image.",
+    "nl": "Afbeeldingen moeten staand 9:16 zijn. Een geweigerde afbeelding kun je bijsnijden of verwijderen.",
+    "ar": "يجب أن تكون الصور عمودية بنسبة 9:16. يمكنك اقتصاص الصورة المرفوضة أو حذفها."
+  },
+  "Profile logo saved.": {
+    "en": "Profile logo saved.",
+    "nl": "Profiellogo opgeslagen.",
+    "ar": "تم حفظ شعار الملف."
+  },
+  "Header image saved.": {
+    "en": "Header image saved.",
+    "nl": "Kopafbeelding opgeslagen.",
+    "ar": "تم حفظ صورة الغلاف."
+  },
+  "Profile logo removed.": {
+    "en": "Profile logo removed.",
+    "nl": "Profiellogo verwijderd.",
+    "ar": "تم حذف شعار الملف."
+  },
+  "Header image removed.": {
+    "en": "Header image removed.",
+    "nl": "Kopafbeelding verwijderd.",
+    "ar": "تم حذف صورة الغلاف."
+  },
+  "Gallery images saved.": {
+    "en": "Gallery images saved.",
+    "nl": "Galerijafbeeldingen opgeslagen.",
+    "ar": "تم حفظ صور المعرض."
+  },
+  "Image deleted.": {
+    "en": "Image deleted.",
+    "nl": "Afbeelding verwijderd.",
+    "ar": "تم حذف الصورة."
+  },
+  "Could not upload images. Try again.": {
+    "en": "Could not upload images. Try again.",
+    "nl": "Afbeeldingen uploaden is mislukt. Probeer het opnieuw.",
+    "ar": "تعذر رفع الصور. حاول مرة أخرى."
+  },
+  "Could not delete image. Try again.": {
+    "en": "Could not delete image. Try again.",
+    "nl": "Afbeelding verwijderen is mislukt. Probeer het opnieuw.",
+    "ar": "تعذر حذف الصورة. حاول مرة أخرى."
+  },
+  "Could not crop this image. Try again.": {
+    "en": "Could not crop this image. Try again.",
+    "nl": "Deze afbeelding bijsnijden is mislukt. Probeer het opnieuw.",
+    "ar": "تعذر اقتصاص هذه الصورة. حاول مرة أخرى."
+  },
+  "Could not load profile images. Pull down to retry.": {
+    "en": "Could not load profile images. Pull down to retry.",
+    "nl": "Profielafbeeldingen laden is mislukt. Trek omlaag om opnieuw te proberen.",
+    "ar": "تعذر تحميل صور الملف. اسحب للأسفل لإعادة المحاولة."
+  },
+  "Upload gallery images": {
+    "en": "Upload gallery images",
+    "nl": "Galerijafbeeldingen uploaden",
+    "ar": "رفع صور المعرض"
+  },
+  "Add profile image": {
+    "en": "Add profile image",
+    "nl": "Profielfoto toevoegen",
+    "ar": "إضافة صورة الملف"
+  },
+  "Add header image": {
+    "en": "Add header image",
+    "nl": "Kopafbeelding toevoegen",
+    "ar": "إضافة صورة الغلاف"
+  },
+  "Add other images": {
+    "en": "Add other images",
+    "nl": "Andere afbeeldingen toevoegen",
+    "ar": "إضافة صور أخرى"
+  },
+  "Profile image": {
+    "en": "Profile image",
+    "nl": "Profielfoto",
+    "ar": "صورة الملف"
+  },
+  "Other images": {
+    "en": "Other images",
+    "nl": "Andere afbeeldingen",
+    "ar": "صور أخرى"
+  },
+  "{count} of {max}": {
+    "en": "{count} of {max}",
+    "nl": "{count} van {max}",
+    "ar": "{count} من {max}"
+  },
+  "Add 1 profile image, 1 header image, and up to 10 other images.": {
+    "en": "Add 1 profile image, 1 header image, and up to 10 other images.",
+    "nl": "Voeg 1 profielfoto, 1 kopafbeelding en maximaal 10 andere afbeeldingen toe.",
+    "ar": "أضف صورة ملف واحدة وصورة غلاف واحدة وما يصل إلى 10 صور أخرى."
+  },
+  "Quote requests": {
+    "en": "Quote requests",
+    "nl": "Offerteaanvragen",
+    "ar": "طلبات عروض الأسعار"
+  },
+  "No quote requests": {
+    "en": "No quote requests",
+    "nl": "Geen offerteaanvragen",
+    "ar": "لا توجد طلبات عروض أسعار"
+  },
+  "Phone and email hidden": {
+    "en": "Phone and email hidden",
+    "nl": "Telefoonnummer en e-mailadres verborgen",
+    "ar": "رقم الهاتف والبريد الإلكتروني مخفيان"
+  },
+  "Phone and email on the public page": {
+    "en": "Phone and email on the public page",
+    "nl": "Telefoonnummer en e-mailadres op de openbare pagina",
+    "ar": "رقم الهاتف والبريد الإلكتروني على الصفحة العامة"
+  },
+  "Calendar": {
+    "en": "Calendar",
+    "nl": "Agenda",
+    "ar": "التقويم"
+  },
+  "Saved quotes": {
+    "en": "Saved quotes",
+    "nl": "Opgeslagen offertes",
+    "ar": "عروض الأسعار المحفوظة"
+  },
+  "Statistics": {
+    "en": "Statistics",
+    "nl": "Statistieken",
+    "ar": "الإحصائيات"
+  },
+  "Up to 5 dishes": {
+    "en": "Up to 5 dishes",
+    "nl": "Tot 5 gerechten",
+    "ar": "حتى 5 طبقًا"
+  },
+  "Up to 25 dishes": {
+    "en": "Up to 25 dishes",
+    "nl": "Tot 25 gerechten",
+    "ar": "حتى 25 طبقًا"
+  },
+  "Up to 100 dishes": {
+    "en": "Up to 100 dishes",
+    "nl": "Tot 100 gerechten",
+    "ar": "حتى 100 طبقًا"
+  },
+  "Price per person": {
+    "en": "Price per person",
+    "nl": "Prijs per persoon",
+    "ar": "السعر لكل شخص"
+  },
+  "Enter a price per person greater than €0.": {
+    "en": "Enter a price per person greater than €0.",
+    "nl": "Vul een prijs per persoon in die hoger is dan €0.",
+    "ar": "أدخل سعرًا للشخص الواحد أكبر من 0 يورو."
   }
 }

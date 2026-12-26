@@ -46,9 +46,8 @@ export function RequestSummary({ request }: { request: RequestDraft }) {
 
       <Card>
         <SectionTitle title={t(b('Cateringperiode', 'Catering period'))} />
-        <Row label={t(b('Catering start / einde', 'Catering start / end'))} value={`${request.start} - ${request.end}`} />
-        <Row label={t(b('Einddatum (na middernacht)', 'End date (overnight)'))} value={dateLong(request.endDate, lang)} />
-        <Row label={t(b('Bezorgen / ophalen', 'Delivery / pickup'))} value={request.staff === 'yes' ? t(b('Bediening op locatie', 'Staffed on-site')) : labelOf(lists.fulfilments, request.fulfilment, lang)} />
+        <Row label={t(b('Catering start / einde', 'Catering start / end'))} value={`${request.start || '19:00'} - ${request.end || '22:00'}`} />
+        <Row label={t(b('Bezorgen, ophalen of service', 'Pickup, delivery or service'))} value={labelOf(lists.fulfilments, request.fulfilment, lang)} />
         {request.staff === 'no' ? <Row label={t(b('Bezorg- / ophaaltijd', 'Delivery / pickup time'))} value={request.handoverTime} /> : null}
       </Card>
 

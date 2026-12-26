@@ -1,7 +1,9 @@
+import { NotificationRow } from '@/components/NotificationRow';
+import { useUiText } from '@/localization/useUiText';
 import { market } from '@/components/MarketDesign';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/flow2/components/Button';
@@ -15,27 +17,47 @@ import { useNotificationPreferences } from '@/components/NotificationSetup';
 
 const languageNames: Record<Lang, string> = { en: 'English', nl: 'Dutch', ar: 'Arabic' };
 
-export function ProfileSettings({ onLogout, onDeleteAccount, showSessionActions = true }: { onLogout: () => void; onDeleteAccount: () => void; showSessionActions?: boolean }) {
+export function ProfileSettings({ sectionTitle, onLogout, onDeleteAccount, showSessionActions = true }: { sectionTitle?: string; onLogout: () => void; onDeleteAccount: () => Promise<string | undefined>; showSessionActions?: boolean }) {
   const { lang, setLang, t } = useApp();
   const languages = useAppOptions().languages;
-  const { prefs, ready, disabled, change, error, blocked } = useNotificationPreferences();
+  const { prefs, ready, error, blocked } = useNotificationPreferences();
   const type = useType();
   const insets = useSafeAreaInsets();
   const [languageOpen, setLanguageOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState<'logout' | 'delete' | null>(null);
   const deleting = confirmAction === 'delete';
-  const dismissConfirm = () => setConfirmAction(null);
-  const performConfirm = () => {
-    const action = confirmAction;
+  const ui = useUiText();
+  const [busy, setBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const dismissConfirm = () => {
+    if (busy) return;
+    setDeleteError('');
     setConfirmAction(null);
-    if (action === 'delete') onDeleteAccount();
-    if (action === 'logout') onLogout();
+  };
+  const performConfirm = async () => {
+    if (busy) return;
+    if (!deleting) {
+      dismissConfirm();
+      onLogout();
+      return;
+    }
+    setBusy(true);
+    setDeleteError('');
+    try {
+      const reason = await onDeleteAccount();
+      if (reason) setDeleteError(reason);
+      else setConfirmAction(null);
+    } catch {
+      setDeleteError('Account deletion was not confirmed. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <>
       <View style={market.section}>
-        <Text style={[market.sectionTitle, { fontSize: type.caption }]}>{t({ en: 'Preferences', nl: 'Voorkeuren' })}</Text>
+        <Text style={[market.sectionTitle, { fontSize: type.caption }]}>{sectionTitle ?? t({ en: 'Preferences', nl: 'Voorkeuren' })}</Text>
         <View style={styles.rows}>
           <SettingsRow first icon="globe" label={t({ en: 'Language', nl: 'Taal' })} onPress={() => setLanguageOpen((open) => !open)} trailing={(
             <View style={styles.languageValue}><Text style={[styles.valueText, { fontSize: type.small }]}>{languageNames[lang]}</Text><Icon name="chevron" color={palette.mutedSoft} size={14} /></View>
@@ -51,12 +73,10 @@ export function ProfileSettings({ onLogout, onDeleteAccount, showSessionActions 
             </View>
           ) : null}
           {showSessionActions && ready ? (
-            <View style={styles.settingRow}>
+            <NotificationRow field="push" title={t({ en: 'Push notifications', nl: 'Pushmeldingen' })} style={styles.settingRow}>
               <View style={styles.rowIcon}><Icon name="bell" color={palette.accentDark} size={17} /></View>
               <Text style={[styles.rowLabel, { fontSize: type.secondary }]}>{t({ en: 'Push notifications', nl: 'Pushmeldingen' })}</Text>
-              <Switch accessibilityLabel={t({ en: 'Push notifications', nl: 'Pushmeldingen' })} disabled={disabled} value={prefs.push}
-                onValueChange={(value) => void change('push', value)} trackColor={{ false: palette.lineStrong, true: palette.accentMid }} thumbColor={prefs.push ? palette.accent : '#FFFFFF'} />
-            </View>
+            </NotificationRow>
           ) : null}
           {ready && (error || (blocked && prefs.push)) ? <Text style={{ color: palette.danger, padding: 12 }}>{error || t({ en: 'Push notifications are blocked in phone settings.', nl: 'Pushmeldingen zijn geblokkeerd in je telefooninstellingen.' })}</Text> : null}
           <SettingsRow icon="list" label={t({ en: 'Notification settings', nl: 'Meldingsinstellingen' })} onPress={() => router.push('/notification-settings' as never)} />
@@ -86,19 +106,20 @@ export function ProfileSettings({ onLogout, onDeleteAccount, showSessionActions 
       <Modal visible={confirmAction !== null} transparent animationType="fade" statusBarTranslucent onRequestClose={dismissConfirm}>
         <View style={[styles.modalRoot, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
           <Pressable accessibilityRole="button" accessibilityLabel={t({ en: 'Close confirmation', nl: 'Bevestiging sluiten' })} onPress={dismissConfirm} style={styles.backdrop} />
-          <View accessibilityViewIsModal style={[styles.dialog, market.dialog]}>
+          <ScrollView accessibilityViewIsModal style={[styles.dialog, market.dialog]} contentContainerStyle={styles.dialogContent}>
             <View style={[styles.dialogIcon, deleting && styles.deleteIcon]}><Icon name={deleting ? 'warning' : 'person'} color={deleting ? palette.danger : palette.accentDark} size={23} /></View>
             <Text style={[styles.dialogTitle, { fontSize: type.screenTitle }]}>{deleting ? t({ en: 'Delete your account?', nl: 'Je account verwijderen?' }) : t({ en: 'Log out of ServioSpot?', nl: 'Uitloggen bij ServioSpot?' })}</Text>
             <Text style={[styles.dialogBody, { fontSize: type.secondary, lineHeight: leading(type.secondary, 7) }]}>
               {deleting
-                ? t({ en: 'Your account and associated data will be removed. This action cannot be undone.', nl: 'Je account en bijbehorende gegevens worden verwijderd. Dit kan niet ongedaan worden gemaakt.' })
+                ? ui('Deleting your account deactivates it. To sign in or register again with the same email or phone number, you will need to contact admin.')
                 : t({ en: 'You will return to the customer home and can log in again whenever you need to.', nl: 'Je keert terug naar de startpagina en kunt later opnieuw inloggen.' })}
             </Text>
+            {!!deleteError && <Text accessibilityRole="alert" style={styles.deleteLabel}>{ui(deleteError)}</Text>}
             <View style={styles.dialogActions}>
-              <Button label={t({ en: 'Cancel', nl: 'Annuleren' })} variant="secondary" onPress={dismissConfirm} style={styles.dialogButton} />
-              <Button label={deleting ? t({ en: 'Delete account', nl: 'Verwijderen' }) : t({ en: 'Log out', nl: 'Uitloggen' })} variant={deleting ? 'danger' : 'primary'} onPress={performConfirm} style={styles.dialogButton} />
+              <Button label={t({ en: 'Cancel', nl: 'Annuleren' })} variant="secondary" disabled={busy} onPress={dismissConfirm} style={styles.dialogButton} />
+              <Button label={deleting ? t({ en: 'Delete account', nl: 'Verwijderen' }) : t({ en: 'Log out', nl: 'Uitloggen' })} variant={deleting ? 'danger' : 'primary'} loading={busy} onPress={performConfirm} style={styles.dialogButton} />
             </View>
-          </View>
+          </ScrollView>
         </View>
       </Modal>
     </>
@@ -134,7 +155,8 @@ const styles = StyleSheet.create({
   deleteLabel: { color: palette.danger },
   modalRoot: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: palette.overlay },
-  dialog: { width: '100%', maxWidth: 420, alignItems: 'center', borderRadius: 22, padding: 22, backgroundColor: palette.surface, gap: 12 },
+  dialog: { width: '100%', maxWidth: 420, flexGrow: 0, borderRadius: 22, backgroundColor: palette.surface },
+  dialogContent: { alignItems: 'center', padding: 22, gap: 12 },
   dialogIcon: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accentSoft },
   deleteIcon: { backgroundColor: palette.dangerSoft },
   dialogTitle: { color: palette.ink, fontWeight: '800', textAlign: 'center' },

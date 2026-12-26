@@ -14,6 +14,10 @@ import type {
   ProposalBody,
   TemplateBody,
   VendorProfileBody,
+  DeleteVendorImageBody,
+  UploadVendorImagesBody,
+  UploadVendorImagesReply,
+  VendorImagesReply,
   VerificationBody,
 } from '@/api/types';
 
@@ -70,6 +74,11 @@ export type VendorOnboardingBody = ApiRecord & {
   terms?: boolean;
 };
 export type VendorOffering = {
+  offering_id?: Id;
+  number_of_guests?: number | null;
+  capabilities?: string[];
+  diet?: string[];
+  currency?: string;
   id: string | number;
   title?: string | null;
   category?: string | null;
@@ -77,6 +86,9 @@ export type VendorOffering = {
   dishes?: string[] | string | null;
   image?: string | null;
   price_cents?: number | string | null;
+  price_type?: string | null;
+  price_unit?: string | null;
+  unit?: string | null;
   is_active?: boolean | null;
 };
 export type VendorOfferingsReply = { offerings?: VendorOffering[]; limit?: number } & ApiRecord;
@@ -151,28 +163,48 @@ export const vendorApi = api.injectEndpoints({
       invalidatesTags: ['Contact'],
     }),
     getVendorOfferings: build.query<VendorOfferingsReply, void>({
-      query: () => ({ path: 'api/serviospot/getVendorOfferings' }),
+      query: () => ({ path: 'api/serviospot/getVendorOfferings', authMode: 'body', body: { company_login: COMPANY_LOGIN } }),
       providesTags: ['VendorOffering'],
     }),
     saveOffering: build.mutation<ApiRecord, OfferingBody>({
-      query: (body) => ({ path: 'serviospot/saveOffering', body }),
+      query: (body) => ({ path: 'api/serviospot/saveOffering', authMode: 'body', body: { ...body, company_login: COMPANY_LOGIN } }),
       invalidatesTags: ['VendorOffering'],
     }),
     updateOffering: build.mutation<ApiRecord, Partial<OfferingBody> & { offering_id: Id }>({
-      query: (body) => ({ path: 'serviospot/updateOffering', body }),
+      query: (body) => ({ path: 'api/serviospot/updateOffering', authMode: 'body', body: { ...body, company_login: COMPANY_LOGIN } }),
       invalidatesTags: ['VendorOffering'],
     }),
     setOfferingActive: build.mutation<ApiRecord, { offering_id: Id; is_active: boolean }>({
-      query: (body) => ({ path: 'serviospot/setOfferingActive', body }),
+      query: (body) => ({ path: 'api/serviospot/setOfferingActive', authMode: 'body', body: { ...body, company_login: COMPANY_LOGIN } }),
       invalidatesTags: ['VendorOffering'],
     }),
     getVendorProfile: build.query<ApiRecord, void>({
-      query: () => ({ path: 'serviospot/getVendorProfile' }),
+      query: () => ({ path: 'api/serviospot/getVendorProfile', authMode: 'body', body: { company_login: COMPANY_LOGIN } }),
       providesTags: ['VendorProfile'],
     }),
     updateVendorProfile: build.mutation<ApiRecord, VendorProfileBody>({
       query: (body) => ({ path: 'serviospot/updateVendorProfile', body }),
-      invalidatesTags: ['VendorProfile', 'VendorOnboarding'],
+      invalidatesTags: ['VendorProfile', 'VendorOnboarding', 'VendorImages'],
+    }),
+    getVendorImages: build.query<VendorImagesReply, void>({
+      query: () => ({ path: 'api/serviospot/getVendorImages', authMode: 'body', body: { company_login: COMPANY_LOGIN } }),
+      providesTags: ['VendorImages'],
+    }),
+    uploadVendorImages: build.mutation<UploadVendorImagesReply, UploadVendorImagesBody>({
+      query: (body) => ({ path: 'api/serviospot/uploadVendorImages', authMode: 'body', body: { ...body, company_login: COMPANY_LOGIN } }),
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        const result = await queryFulfilled.catch(() => null);
+        if (result) dispatch(syncVendorImages(result.data));
+      },
+      invalidatesTags: ['VendorImages', 'VendorProfile'],
+    }),
+    deleteVendorImage: build.mutation<VendorImagesReply, DeleteVendorImageBody>({
+      query: (body) => ({ path: 'api/serviospot/deleteVendorImage', authMode: 'body', body: { ...body, company_login: COMPANY_LOGIN } }),
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        const result = await queryFulfilled.catch(() => null);
+        if (result) dispatch(syncVendorImages(result.data));
+      },
+      invalidatesTags: ['VendorImages', 'VendorProfile'],
     }),
     saveVerification: build.mutation<ApiRecord, VerificationBody>({
       query: (body) => ({ path: 'serviospot/saveVerification', body }),
@@ -246,6 +278,9 @@ export const {
   useSetOfferingActiveMutation,
   useGetVendorProfileQuery,
   useUpdateVendorProfileMutation,
+  useGetVendorImagesQuery,
+  useUploadVendorImagesMutation,
+  useDeleteVendorImageMutation,
   useSaveVerificationMutation,
   useGetPreferencesQuery,
   useSavePreferencesMutation,
@@ -258,3 +293,12 @@ export const {
   useGetVendorReviewsQuery,
   useSaveReviewResponseMutation,
 } = vendorApi;
+
+function syncVendorImages(images: VendorImagesReply) {
+  return vendorApi.util.updateQueryData('getVendorImages', undefined, draft => {
+    const { logo, header_image, gallery, count, remaining, max_images } = images;
+    if (logo !== undefined) draft.logo = draft.photo = logo;
+    if (header_image !== undefined) draft.header_image = header_image;
+    if (gallery) Object.assign(draft, { gallery, count, remaining, max_images });
+  });
+}

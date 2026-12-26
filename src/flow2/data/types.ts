@@ -15,6 +15,7 @@ export type Fulfilment = 'delivery' | 'pickup' | 'onsite';
 export type TaskKey = 'decorate' | 'buffet' | 'serve' | 'bar' | 'wash' | 'clean';
 
 export interface DishCounts {
+  veg_non_veg: number;
   base: number;
   chicken: number;
   pork: number;
@@ -77,9 +78,9 @@ export interface RequestDraft {
   address: string;
   coordinates?: AddressCoordinates;
   postcode: string;
-  venueType: 'home' | 'venue';
+  venueType: 'home' | 'venue' | '';
   venueName: string;
-  setting: 'indoor' | 'outdoor' | 'both';
+  setting: 'indoor' | 'outdoor' | 'both' | '';
   occasion: string;
   access: string;
 
@@ -92,7 +93,7 @@ export interface RequestDraft {
 
   staff: YesNo;
   warm: YesNo;
-  fulfilment: 'delivery' | 'pickup';
+  fulfilment: Fulfilment;
   handoverTime: string;
   ware: 'real' | 'plastic' | 'own';
   plates: YesNo;

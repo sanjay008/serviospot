@@ -60,9 +60,10 @@ export const YES_NO: { value: 'no' | 'yes'; label: { nl: string; en: string } }[
   { value: 'yes', label: b('Ja', 'Yes') },
 ];
 
-export const FULFILMENTS: { value: 'delivery' | 'pickup'; label: { nl: string; en: string } }[] = [
-  { value: 'delivery', label: b('Bezorgen', 'Delivery') },
-  { value: 'pickup', label: b('Ophalen', 'Pickup') },
+export const FULFILMENTS: { value: 'pickup' | 'delivery' | 'onsite'; label: { nl: string; en: string } }[] = [
+  { value: 'pickup', label: b('Alleen ophalen', 'Pickup only') },
+  { value: 'delivery', label: b('Alleen bezorgen', 'Delivery only') },
+  { value: 'onsite', label: b('Service op locatie', 'Service on location') },
 ];
 
 export const WARE: { value: 'real' | 'plastic' | 'own'; label: { nl: string; en: string } }[] = [
@@ -78,13 +79,14 @@ export const DRINK_TYPES: { value: 'soft' | 'alcohol' | 'both'; label: { nl: str
 ];
 
 export const COUNT_FIELDS: { key: keyof DishCounts; label: { nl: string; en: string }; animal: boolean }[] = [
+  { key: 'veg_non_veg', label: b('Aantal groentegerechten (niet-vegetarisch)', 'Vegetable dishes (non veg)'), animal: true },
   { key: 'base', label: b('Aantal basisgerechten', 'Base dishes'), animal: false },
   { key: 'chicken', label: b('Aantal kipgerechten', 'Chicken dishes'), animal: true },
   { key: 'pork', label: b('Aantal varkensgerechten', 'Pork dishes'), animal: true },
   { key: 'beef', label: b('Aantal rundgerechten', 'Beef dishes'), animal: true },
   { key: 'fish', label: b('Aantal visgerechten', 'Fish dishes'), animal: true },
   { key: 'shrimp', label: b('Aantal garnalengerechten', 'Shrimp dishes'), animal: true },
-  { key: 'veg', label: b('Aantal groentegerechten', 'Vegetable dishes'), animal: false },
+  { key: 'veg', label: b('Aantal groentegerechten (vegetarisch)', 'Vegetable dishes (veg)'), animal: false },
   { key: 'extraVeg', label: b('Aantal extra vegetarische gerechten', 'Extra vegetarian dishes'), animal: false },
   { key: 'starter', label: b('Aantal voorgerechten', 'Starters'), animal: false },
   { key: 'dessert', label: b('Aantal nagerechten', 'Desserts'), animal: false },
@@ -113,6 +115,7 @@ export const CAPABILITIES: { value: string; label: { nl: string; en: string } }[
 ];
 
 export const emptyCounts = (): DishCounts => ({
+  veg_non_veg: 0,
   base: 0,
   chicken: 0,
   pork: 0,

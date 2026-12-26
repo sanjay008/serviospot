@@ -1,9 +1,11 @@
+import { packageDraft, packageMoney } from '@/flow2/data/packages';
+import { usePackageOptions } from '@/flow2/data/usePackageOptions';
 import { useUiText } from '@/localization/useUiText';
 import { StyleSheet, Text, View } from 'react-native';
 import type { ReactNode } from 'react';
 
 import type { VendorOffering } from '@/api/vendorApi';
-import { euro } from '@/data/format';
+import { currentLanguage } from '@/localization/i18n';
 import { Card } from '@/flow2/components/Card';
 import { palette } from '@/flow2/constants/theme';
 import { useType } from '@/hooks/use-type';
@@ -11,25 +13,44 @@ import { useType } from '@/hooks/use-type';
 export function OfferingSummaryCard({ item, footer }: { item: VendorOffering; footer?: ReactNode }) {
   const ui = useUiText();
   const type = useType();
-  const description = item.description?.trim() ?? '';
-  const includesIndex = description.toLocaleLowerCase().indexOf('includes:');
-  const rawServing = includesIndex >= 0 ? description.slice(0, includesIndex).trim().replace(/\.$/, '') : '';
-  const serving = rawServing.replace(/^Serves (\d+) people$/i, (_, count: string) => ui('Serves {count}', { count }));
-  const descriptionDishes = includesIndex >= 0 ? description.slice(includesIndex + 'includes:'.length).trim() : '';
-  const dishes = Array.isArray(item.dishes) ? item.dishes.join(', ') : item.dishes || descriptionDishes;
-  const otherDescription = includesIndex < 0 && !item.dishes ? description : '';
+  const unit = (item.price_type || item.price_unit || item.unit || '').trim().toLowerCase();
+  const perPerson = item.price_cents != null && (!unit || unit === 'per_person' || unit === 'person');
+  const { categories, capabilities, diet, labels } = usePackageOptions();
+  const draft = packageDraft(item);
+  const serving = draft.number_of_guests ? ui('Serves {count}', { count: draft.number_of_guests }) : '';
+  const category = labels(categories, draft.category);
+  const dishes = draft.dishes;
+  const otherDescription = draft.description;
+  const tags = [...draft.capabilities.map(code => labels(capabilities, code)), ...draft.diet.map(code => labels(diet, code))];
 
   return (
     <Card style={styles.card}>
       <View style={styles.heading}>
         <Text style={[styles.title, { fontSize: type.cardTitle, lineHeight: type.cardTitle + 4 }]} numberOfLines={2}>{item.title || ui('Untitled offering')}</Text>
-        <Text style={[styles.price, { fontSize: type.body, lineHeight: type.body + 4 }]}>{euro(item.price_cents == null ? null : Number(item.price_cents))}</Text>
+        <View style={styles.priceGroup}>
+          <Text style={[styles.price, { fontSize: type.body, lineHeight: type.body + 4 }]}>{item.price_cents == null ? ui('On request') : packageMoney(Number(item.price_cents), item.currency, currentLanguage())}</Text>
+          {perPerson ? <Text style={[styles.priceUnit, { fontSize: type.small }]}>{ui('Price per person')}</Text> : null}
+        </View>
       </View>
       {(item.category || serving) ? (
-        <Text style={[styles.meta, { fontSize: type.small }]} numberOfLines={2}>{[item.category, serving].filter(Boolean).join(' · ')}</Text>
+        <Text style={[styles.meta, { fontSize: type.small }]} numberOfLines={2}>{[category, serving].filter(Boolean).join(' · ')}</Text>
       ) : null}
-      {dishes ? <Text style={[styles.details, { fontSize: type.caption, lineHeight: type.caption + 4 }]} numberOfLines={3}>{dishes}</Text> : null}
+      {dishes.length > 0 && (
+        <View style={styles.dishList}>
+          {dishes.map((dish, index) => (
+            <View key={`${index}-${dish}`} style={styles.dishRow}>
+              <Text style={[styles.bullet, { lineHeight: type.secondary + 5 }]}>•</Text>
+              <Text style={[styles.dishName, { fontSize: type.secondary, lineHeight: type.secondary + 5 }]}>{dish}</Text>
+            </View>
+          ))}
+        </View>
+      )}
       {otherDescription ? <Text style={[styles.details, { fontSize: type.caption, lineHeight: type.caption + 4 }]} numberOfLines={3}>{otherDescription}</Text> : null}
+      {tags.length > 0 && (
+        <View style={styles.tags}>
+          {tags.map((label, i) => <Text key={i} style={[styles.tag, { fontSize: type.small }]}>{label}</Text>)}
+        </View>
+      )}
       {footer ? <View style={styles.footer}>{footer}</View> : null}
     </Card>
   );
@@ -37,10 +58,18 @@ export function OfferingSummaryCard({ item, footer }: { item: VendorOffering; fo
 
 const styles = StyleSheet.create({
   card: { gap: 10 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  tag: { color: palette.accentDark, backgroundColor: palette.well, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 },
   heading: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   title: { flex: 1, color: palette.ink, fontWeight: '800' },
-  price: { maxWidth: '48%', paddingVertical: 5, paddingHorizontal: 10, overflow: 'hidden', borderRadius: 14, backgroundColor: palette.accentSoft, color: palette.accentDark, fontWeight: '800', textAlign: 'right' },
+  priceGroup: { maxWidth: '48%', alignItems: 'flex-end', gap: 4 },
+  priceUnit: { color: palette.inkSecondary, fontWeight: '600', textAlign: 'right' },
+  price: { paddingVertical: 5, paddingHorizontal: 10, overflow: 'hidden', borderRadius: 14, backgroundColor: palette.accentSoft, color: palette.accentDark, fontWeight: '800', textAlign: 'right' },
   meta: { color: palette.muted, fontWeight: '600' },
+  dishList: { gap: 4 },
+  dishRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  bullet: { color: palette.accent, fontSize: 16, fontWeight: '700' },
+  dishName: { flex: 1, color: palette.ink },
   details: { color: palette.ink },
   footer: { marginTop: 8, paddingTop: 14, borderTopWidth: 1, borderTopColor: palette.line },
 });

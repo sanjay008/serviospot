@@ -29,8 +29,10 @@ export function RequiredVendorOnboardingModal() {
   const returnToCustomer = async () => {
     if (pendingRole) return;
     setError('');
-    const result = await switchAccount('customer', () => router.replace('/customer' as never));
-    if (!result.ok) {
+    const result = await switchAccount('customer');
+    if (result.ok) {
+      router.replace(result.destination);
+    } else {
       setError(result.message || ui('Could not switch account. Please try again.'));
       return;
     }

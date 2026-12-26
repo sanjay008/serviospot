@@ -49,7 +49,7 @@ interface AppValue {
   onboarding: OnboardingDraft;
   patchOnboarding: (patch: Partial<OnboardingDraft>) => void;
   resetOnboarding: () => void;
-  submitOnboarding: () => boolean;
+  submitOnboarding: (profile: OnboardingDraft) => boolean;
   approveOnboarding: () => void;
   rejectOnboarding: (reason: string) => void;
 
@@ -209,9 +209,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     onboardingReset.current = true;
     setOnboarding({ ...initialOnboarding });
   }, []);
-  const submitOnboarding = useCallback(() => {
-    // Temporary demo flow: completing onboarding activates the vendor dashboard directly.
-    setOnboarding((current) => ({ ...current, status: 'approved' }));
+  const submitOnboarding = useCallback((profile: OnboardingDraft) => {
+    onboardingReset.current = true;
+    setOnboarding({ ...profile, status: 'approved' });
     return true;
   }, []);
   const approveOnboarding = useCallback(() => setOnboarding((current) => ({ ...current, status: 'approved' })), []);

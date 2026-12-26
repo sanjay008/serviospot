@@ -1,7 +1,9 @@
+import { profileDishGroups } from '@/flow2/data/vendorDishes';
+import { VendorContact } from '@/flow2/components/VendorContact';
 import { AppVersionFooter } from '@/components/AppVersionFooter';
 import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
-import { Image } from 'expo-image';
+import { VendorIdentity } from '@/flow2/components/VendorIdentity';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -19,6 +21,7 @@ import {
     useGetTemplatesQuery,
     useGetVendorOfferingsQuery,
     useGetVendorOnboardingQuery,
+    useGetVendorImagesQuery,
     useGetVendorProfileQuery,
     useGetVendorReviewsQuery,
     useSaveCalendarMutation,
@@ -26,11 +29,11 @@ import {
     useSaveReviewResponseMutation,
     useSaveSubscriptionMutation,
     useSaveTemplateMutation,
-    useSaveVendorServicesMutation,
     useSaveVerificationMutation,
     type PlanName,
 } from '@/api';
 import { vendorNames, recordOf, rowsOf, textOf } from '@/api/mappers';
+import { parseVendorImages } from '@/api/vendorImages';
 import { subscriptionPlan } from '@/payments/planCards';
 import { RoleSwitch } from '@/components/RoleSwitch';
 import { Button } from '@/flow2/components/Button';
@@ -39,6 +42,7 @@ import { Header } from '@/flow2/components/Header';
 import { Icon, type IconName } from '@/flow2/components/Icon';
 import { Input } from '@/flow2/components/Input';
 import { Notice } from '@/flow2/components/Notice';
+import { VendorImagesPanel } from '@/flow2/components/VendorImagesPanel';
 import { VendorProfileTabs } from '@/flow2/components/VendorProfileTabs';
 import { ProfileSettings } from '@/flow2/components/ProfileSettings';
 import { Screen } from '@/flow2/components/Screen';
@@ -53,7 +57,7 @@ import { useType } from '@/hooks/use-type';
 
 export default function VendorMoreTab() {
   const ui = useUiText();
-  const { onboarding, t } = useFlow2();
+  const { onboarding, patchOnboarding, t } = useFlow2();
   const appOptions = useAppOptions();
   const tx = (en: string) => t({ en, nl: en });
   const { signOut, deleteAccount, session, restored } = useSession();
@@ -62,6 +66,7 @@ export default function VendorMoreTab() {
 
   // Reload saved vendor profile fields when this tab opens again.
   const vendorProfileQuery = useGetVendorProfileQuery(undefined, { skip: !enabled });
+  const vendorImagesQuery = useGetVendorImagesQuery(undefined, { skip: !enabled });
   const vendorOnboardingQuery = useGetVendorOnboardingQuery(undefined, { skip: !enabled });
   const prefsQuery = useGetPreferencesQuery(undefined, { skip: !enabled });
   const calendarQuery = useGetCalendarQuery(undefined, { skip: !enabled });
@@ -74,7 +79,6 @@ export default function VendorMoreTab() {
   const offeringsQuery = useGetVendorOfferingsQuery(undefined, { skip: !enabled });
 
   const [saveVerification, verificationState] = useSaveVerificationMutation();
-  const [saveVendorServices, servicesState] = useSaveVendorServicesMutation();
   const [saveSubscription, subscriptionState] = useSaveSubscriptionMutation();
   const [createMolliePayment, mollieCreateState] = useCreateMolliePaymentMutation();
   const [getMolliePayment, mollieStatusState] = useGetMolliePaymentMutation();
@@ -87,8 +91,6 @@ export default function VendorMoreTab() {
   const [kvk, setKvk] = useState('');
   const [vat, setVat] = useState('');
   const [legalName, setLegalName] = useState(onboarding.company || '');
-  const [servicesText, setServicesText] = useState(ui('food, drinks, staff'));
-  const [radiusKm, setRadiusKm] = useState(String(onboarding.radius || 25));
   const [calendarDate, setCalendarDate] = useState(new Date().toISOString().slice(0, 10));
   const [paidPlan, setPaidPlan] = useState<string | null>(() => currentMollieSuccess());
   const [templateName, setTemplateName] = useState(ui('Standard quote'));
@@ -113,20 +115,7 @@ export default function VendorMoreTab() {
       if (savedVat !== undefined) setVat(savedVat);
     }
 
-    const categories = Array.isArray(profile?.categories) ? profile.categories.map(String).filter(Boolean) : [];
-    const prefs = recordOf(prefsQuery.data, 'preferences') ?? prefsQuery.data;
-    if (prefs && typeof prefs === 'object') {
-      const radius = prefs.radius_km;
-      if (typeof radius === 'number') setRadiusKm(String(radius));
-      const services = Array.isArray((prefs as { services?: unknown }).services)
-        ? ((prefs as { services: unknown[] }).services).map(String).join(', ')
-        : '';
-      if (services) setServicesText(services);
-      else if (categories.length) setServicesText(categories.join(', '));
-    } else if (categories.length) {
-      setServicesText(categories.join(', '));
-    }
-  }, [prefsQuery.data, vendorProfileQuery.data]);
+  }, [vendorProfileQuery.data]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const planCode = subscriptionPlan(subscriptionQuery.data) || subscriptionPlan(session.planId) || 'free';
@@ -154,7 +143,9 @@ export default function VendorMoreTab() {
       : undefined;
     return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && !!item.trim()) : fallback;
   };
+  const dishCount = profileDishGroups(vendorOnboardingQuery.data ?? {}).reduce((sum, group) => sum + group.items.length, 0);
   const profileSelectionCount = selectedValues('cuisines', onboarding.cuisines).length
+    + selectedValues('custom_cuisines', onboarding.customCuisines).length
     + selectedValues('drink_offerings', onboarding.drinkOfferings).length
     + selectedValues('service_offerings', onboarding.serviceOfferings).length
     + selectedValues('rental_items', onboarding.rentalItems).length;
@@ -166,27 +157,28 @@ export default function VendorMoreTab() {
     if (value === false || value === 0 || value === '0') return false;
     return fallback;
   };
-  const fulfilmentSummary = [
+  const fulfilments = [
     savedFulfilment('delivery', onboarding.delivery) && tx('Delivery'),
     savedFulfilment('pickup', onboarding.pickup) && tx('Pickup'),
     savedFulfilment('onsite', onboarding.onsite) && tx('On-site'),
-  ].filter(Boolean).join(', ') || tx('Not set');
+  ].filter(Boolean);
+  const fulfilmentSummary = fulfilments.join(', ') || tx('Not set');
   const savedLegalName = textOf(profileRecord, 'legal_name', 'registered_name', 'company_legal_name') || onboarding.company;
   const savedKvk = textOf(profileRecord, 'kvk_number', 'kvk') || onboarding.kvk;
-  const profileCategories = Array.isArray(profileRecord?.categories) ? profileRecord.categories.map(String).filter(Boolean) : [];
-  const prefsRecord = recordOf(prefsQuery.data, 'preferences');
-  const savedServices = Array.isArray(prefsRecord?.services) ? prefsRecord.services.map(String).filter(Boolean) : [];
+  const prefsRecord = recordOf(prefsQuery.data, 'preferences') ?? recordOf(prefsQuery.data);
   const savedRadius = typeof prefsRecord?.radius_km === 'number' ? prefsRecord.radius_km : undefined;
   const packageCount = rowsOf(offeringsQuery.data).length;
   const verificationDone = onboarding.status === 'approved' || Boolean(savedLegalName.trim() && savedKvk.trim());
-  const servicesDone = (savedServices.length > 0 || profileCategories.length > 0 || onboarding.cuisines.length > 0 || onboarding.capabilities.length > 0) && (savedRadius !== undefined || Boolean(onboarding.city.trim()));
+  const servicesDone = profileSelectionCount > 0;
   const availabilityDone = calendarDays.length > 0;
   const templatesDone = templateRows.length > 0;
   const reviewsDone = !firstOpenReview;
   const subscriptionDone = planCode === 'free' || planCode === 'gold' || planCode === 'platinum';
   const setupSteps: SetupStep[] = [
     { id: 'verification', title: tx('Business verification'), detail: tx('Legal name and registration.'), icon: 'verified', done: verificationDone },
-    { id: 'services', title: tx('Services & coverage'), detail: tx('What you offer and how far you travel.'), icon: 'pin', done: servicesDone },
+    { id: 'services', title: tx('Cuisine & offerings'), detail: tx('What do you provide?'), icon: 'food', done: servicesDone },
+    { id: 'delivery', title: tx('Delivery options'), detail: fulfilmentSummary, icon: 'check', done: fulfilments.length > 0 },
+    { id: 'area', title: tx('Service area'), detail: tx('Maximum travel distance (km)'), icon: 'pin', done: !!savedRadius },
     { id: 'availability', title: tx('Availability'), detail: tx('Dates you can take bookings.'), icon: 'calendar', done: availabilityDone },
     { id: 'templates', title: tx('Quote reply templates'), detail: tx('Reusable replies for requests.'), icon: 'doc', done: templatesDone },
     { id: 'reviews', title: tx('Customer reviews'), detail: firstOpenReview ? tx('A review is waiting for your reply.') : tx('Reply when a customer leaves a review.'), icon: 'star', done: reviewsDone },
@@ -196,12 +188,19 @@ export default function VendorMoreTab() {
   const completion = Math.round((completedSteps / setupSteps.length) * 100);
   const nextStep = setupSteps.find((step) => !step.done);
   const names = vendorNames(vendorProfileQuery.data, vendorOnboardingQuery.data);
+  const vendorImages = parseVendorImages(vendorImagesQuery.data, vendorProfileQuery.data);
+  const imagesReady = Boolean(vendorImagesQuery.data || vendorProfileQuery.data);
+  const logoUri = imagesReady ? (vendorImages.logo || vendorImages.photo || '') : onboarding.profileImageUri;
+  const headerUri = vendorImages.header_image;
   const company = names.company || onboarding.company;
   const profileName = names.profileName || onboarding.profileName;
-  const businessType = onboarding.type === 'business' ? tx('Business') : tx('Independent caterer');
   const verificationLabel = onboarding.status === 'approved' ? tx('Approved') : onboarding.status ? tx(onboarding.status[0].toUpperCase() + onboarding.status.slice(1)) : tx('Incomplete');
 
   useEffect(() => subscribeMollieSuccess(() => setPaidPlan(currentMollieSuccess())), []);
+
+  useEffect(() => {
+    if ((logoUri || '') !== (onboarding.profileImageUri || '')) patchOnboarding({ profileImageUri: logoUri || '' });
+  }, [logoUri, onboarding.profileImageUri, patchOnboarding]);
 
   const scrollToStep = (id: string) => {
     if (scrollTarget.current !== id) return;
@@ -240,28 +239,36 @@ export default function VendorMoreTab() {
   const stepNotice = (id: string) => stepFeedback?.id === id ? <Notice tone={stepFeedback.tone} body={stepFeedback.message} /> : null;
 
   return (
-    <Screen canvas={palette.bg} style={styles.canvas} scrollRef={scrollRef} header={<Header title={tx('Business profile')} />}>
+    <Screen
+      canvas={palette.bg}
+      style={styles.canvas}
+      scrollRef={scrollRef}
+      refreshing={vendorImagesQuery.isFetching && !vendorImagesQuery.isLoading}
+      onRefresh={enabled ? () => { void vendorProfileQuery.refetch(); void vendorImagesQuery.refetch(); void vendorOnboardingQuery.refetch(); } : undefined}
+      header={<Header title={tx('Business profile')} />}>
       <RoleSwitch />
-      <View style={[market.hero, styles.identity]}>
-        <View style={market.profileRow}>
-          <View style={styles.avatar}>
-            {onboarding.profileImageUri ? <Image source={{ uri: onboarding.profileImageUri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={ui('Business logo')} /> : <Icon name="food" color={palette.accentDark} size={24} />}
-          </View>
-          <View style={styles.identityCopy}>
-            <Text style={[styles.name, { fontSize: type.cardTitle, color: palette.white }]} numberOfLines={2}>{profileName || company || tx('Your business name')}</Text>
-            <Text style={[styles.meta, { fontSize: type.small }]} numberOfLines={2}>{company && profileName && company !== profileName ? company : businessType}</Text>
-          </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={tx('Edit profile')} onPress={() => router.push('/vendor/profile-edit' as never)} hitSlop={3} style={styles.editButton}><Icon name="edit" color={palette.accentDark} size={17} /></Pressable>
-        </View>
-        <View style={[market.profileDetails, styles.details]}>
-          <View style={styles.locationRow}><Icon name="pin" color={palette.mint} size={13} /><Text style={[styles.meta, { fontSize: type.small }]} numberOfLines={2}>{onboarding.city || tx('Location not set')}</Text></View>
-          <View style={[styles.verificationBadge, verificationDone && styles.verifiedBadge]}><Icon name={verificationDone ? 'verified' : 'info'} color={verificationDone ? palette.mintDark : palette.muted} size={14} /><Text style={[styles.verificationText, { fontSize: type.micro }, verificationDone && styles.verifiedText]}>{verificationLabel}</Text></View>
-        </View>
-      </View>
+      <VendorIdentity
+        header={headerUri}
+        logo={logoUri}
+        name={profileName}
+        company={company}
+        city={textOf(profileRecord, 'city') || onboarding.city}
+        approved={onboarding.status === 'approved'}
+        status={verificationLabel}
+        onEdit={() => router.push('/vendor/profile-edit')}
+      />
+
+      <VendorContact profile={vendorProfileQuery.data} onboardingData={vendorOnboardingQuery.data} />
 
       <VendorProfileTabs>
         <>
-          <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: nextStep?.id ?? 'verification' } } as never)} style={styles.completion}>
+          <VendorImagesPanel
+            enabled={enabled}
+            fallback={vendorProfileQuery.data}
+            onLogoChange={(uri) => patchOnboarding({ profileImageUri: uri })}
+          />
+
+          <Pressable accessibilityRole="button" onPress={() => router.push('/vendor/complete-profile')} style={styles.completion}>
             <View style={styles.completionLine}><Text style={[styles.completionTitle, { fontSize: type.small }]}>{nextStep ? tx('Complete profile') : tx('Profile completion')}</Text><Text style={[styles.percent, { fontSize: type.small }]}>{completion}%</Text></View>
             <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: completion }}><View style={[styles.trackFill, { width: `${completion}%` }]} /></View>
             <View style={styles.completionLine}><Text style={[styles.completionInfo, { fontSize: type.small }]}>{completedSteps} {tx('of')} {setupSteps.length} {tx('steps complete')}</Text><Text style={[styles.completionAction, { fontSize: type.caption }]}>{nextStep ? tx('Continue') : tx('Edit')} ›</Text></View>
@@ -273,8 +280,9 @@ export default function VendorMoreTab() {
               <ManagementRow icon="verified" title={tx('Verification')} value={verificationLabel} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'verification' } } as never)} />
               <ManagementRow icon="box" title={tx('Packages')} value={String(packageCount)} onPress={() => router.push('/vendor/(tabs)/packages' as never)} />
               <ManagementRow icon="food" title={tx('Cuisine & offerings')} value={`${profileSelectionCount} ${tx('selected')}`} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services' } } as never)} />
-              <ManagementRow icon="check" title={tx('Delivery options')} value={fulfilmentSummary} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services' } } as never)} />
-              <ManagementRow icon="pin" title={tx('Service area')} value={onboarding.city ? `${onboarding.city}${savedRadius ? ` · ${savedRadius} km` : ''}` : tx('Not set')} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services' } } as never)} />
+              <ManagementRow icon="food" title={tx('Dishes')} value={String(dishCount)} onPress={() => router.push('/vendor/dishes' as never)} />
+              <ManagementRow icon="check" title={tx('Delivery options')} value={fulfilmentSummary} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'delivery' } } as never)} />
+              <ManagementRow icon="pin" title={tx('Service area')} value={onboarding.city ? `${onboarding.city}${savedRadius ? ` · ${savedRadius} km` : ''}` : tx('Not set')} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'area' } } as never)} />
               <ManagementRow icon="calendar" title={tx('Availability')} value={calendarDays.length ? `${calendarDays.length} ${tx('dates')}` : tx('Not set')} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'availability' } } as never)} />
               <ManagementRow icon="card" title={tx('Subscription plan')} value={`${planCode === 'free' ? tx('Free') : planCode}${invoiceCount ? ` · ${invoiceCount} ${tx('invoices')}` : ''}`} onPress={() => router.push('/vendor/invoices' as never)} last />
             </View>
@@ -291,8 +299,9 @@ export default function VendorMoreTab() {
           </View>
 
           <ProfileSettings
+            sectionTitle={ui('Profile')}
             onLogout={() => { signOut(); router.replace('/'); }}
-            onDeleteAccount={async () => { const result = await deleteAccount(); if (result.ok) router.replace('/'); }}
+            onDeleteAccount={async () => { const result = await deleteAccount(); if (result.ok) router.replace('/customer/auth?role=vendor'); else return result.reason; }}
           />
         </>
       </VendorProfileTabs>
@@ -396,18 +405,6 @@ function ProfileStep({
 
 const styles = StyleSheet.create({
   canvas: { backgroundColor: palette.bg, paddingTop: 8, gap: 14 },
-  identity: { padding: 14, gap: 10, borderRadius: 18 },
-  details: { paddingTop: 9, gap: 8 },
-  avatar: { width: 46, height: 46, borderRadius: 23, overflow: 'hidden', backgroundColor: palette.well, alignItems: 'center', justifyContent: 'center' },
-  identityCopy: { flex: 1, minWidth: 0, gap: 5 },
-  name: { fontWeight: '800', color: palette.ink, flexShrink: 1 },
-  meta: { flexShrink: 1, color: palette.accentSoft },
-  locationRow: { flexGrow: 1, flexBasis: 110, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  verificationBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 5, borderRadius: 999, backgroundColor: palette.well, maxWidth: '100%' },
-  verifiedBadge: { backgroundColor: palette.mint },
-  verificationText: { flexShrink: 1, color: palette.inkSecondary, fontWeight: '700' },
-  verifiedText: { color: palette.mintDark },
-  editButton: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.well },
   completion: { ...market.panel, gap: 8, padding: 14 },
   completionInfo: { flex: 1, color: palette.inkSecondary },
   completionLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

@@ -10,12 +10,14 @@ export function EmptyState({
   title,
   body,
   action,
+  actionVariant = 'secondary',
   onAction,
 }: {
   icon?: IconName;
   title: string;
   body: string;
   action?: string;
+  actionVariant?: 'primary' | 'secondary';
   onAction?: () => void;
 }) {
   const type = useType();
@@ -26,7 +28,7 @@ export function EmptyState({
       </View>
       <Text style={[styles.title, { fontSize: type.sectionTitle, lineHeight: leading(type.sectionTitle, 6) }]}>{title}</Text>
       <Text style={[styles.body, { fontSize: type.body, lineHeight: leading(type.body, 7) }]}>{body}</Text>
-      {action && onAction ? <Button label={action} onPress={onAction} variant="secondary" style={styles.action} /> : null}
+      {action && onAction ? <Button label={action} onPress={onAction} variant={actionVariant} style={styles.action} /> : null}
     </View>
   );
 }

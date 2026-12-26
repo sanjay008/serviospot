@@ -20,6 +20,7 @@ export function SelectField({
   placeholder,
   hint,
   error,
+  required = false,
 }: {
   label?: string;
   value: string;
@@ -28,6 +29,7 @@ export function SelectField({
   placeholder?: string;
   hint?: string;
   error?: string;
+  required?: boolean;
 }) {
   const ui = useUiText();
   const type = useType();
@@ -87,7 +89,7 @@ export function SelectField({
 
   return (
     <View style={styles.wrap}>
-      {label ? <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>{label}</Text> : null}
+      {label ? <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>{label}{required ? <Text style={styles.required}> *</Text> : null}</Text> : null}
 
       <View ref={anchorRef} collapsable={false}>
         <Pressable
@@ -209,6 +211,7 @@ const styles = StyleSheet.create({
   chevronOpen: {
     transform: [{ rotate: '-90deg' }],
   },
+  required: { color: palette.danger, fontWeight: '800' },
   bad: { borderColor: palette.danger, backgroundColor: '#FFF8F8' },
   error: { color: palette.danger, fontWeight: '600' },
   hint: { color: palette.muted },

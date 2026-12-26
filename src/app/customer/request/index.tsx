@@ -1,10 +1,11 @@
 import { market } from '@/components/MarketDesign';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, type ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { logRequestSubmitted } from '@/analytics';
 import { API_ENABLED, useGetRequestDetailsQuery, useSaveRequestDraftMutation, useSubmitRequestMutation, useUpdateRequestMutation, type RequestBody } from '@/api';
+import { fieldErrorsOf } from '@/api/fieldErrors';
 import { recordOf } from '@/api/mappers';
 import type { ApiRecord } from '@/api/types';
 import { Button } from '@/flow2/components/Button';
@@ -12,6 +13,7 @@ import { Card } from '@/flow2/components/Card';
 import { addressCoordinates } from '@/flow2/data/googlePlaces';
 import { AddressAutocomplete } from '@/flow2/components/AddressAutocomplete';
 import { DateField } from '@/flow2/components/DateField';
+import { DishCountTooltip, type TooltipAnchor } from '@/flow2/components/DishCountTooltip';
 import { Header } from '@/flow2/components/Header';
 import { Input } from '@/flow2/components/Input';
 import { Notice } from '@/flow2/components/Notice';
@@ -22,10 +24,10 @@ import { SectionTitle } from '@/flow2/components/SectionTitle';
 import { SelectField } from '@/flow2/components/SelectField';
 import { Stepper } from '@/flow2/components/Stepper';
 import { TimeField } from '@/flow2/components/TimeField';
-import { palette } from '@/flow2/constants/theme';
-import { useAppOptions } from '@/flow2/data/appOptions';
+import { palette, radius, spacing } from '@/flow2/constants/theme';
+import { countTooltipText, useAppOptions } from '@/flow2/data/appOptions';
 import { b, emptyCounts, optionText } from '@/flow2/data/options';
-import type { Bilingual, DishCounts, RequestDraft } from '@/flow2/data/types';
+import type { Bilingual, DishCounts, Fulfilment, RequestDraft } from '@/flow2/data/types';
 import { useApp } from '@/flow2/state/app';
 import { leading, useType } from '@/hooks/use-type';
 import { useApp as useSession } from '@/state/store';
@@ -50,6 +52,8 @@ function Choice({
   onChange,
   hint,
   placeholder,
+  required,
+  error,
 }: {
   label: string;
   options: Option[];
@@ -57,6 +61,8 @@ function Choice({
   onChange: (value: string) => void;
   hint?: string;
   placeholder?: string;
+  required?: boolean;
+  error?: string;
 }) {
   const { lang, t } = useApp();
   return (
@@ -64,10 +70,58 @@ function Choice({
       label={label}
       value={value}
       hint={hint}
+      required={required}
+      error={error}
       placeholder={placeholder ?? t(b('Selecteer…', 'Select…'))}
       options={options.map((option) => ({ value: option.value, label: optionText(option.label, lang) }))}
       onChange={onChange}
     />
+  );
+}
+
+function ChoiceButtons({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: Option[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { lang } = useApp();
+  const type = useType();
+  const buttons = options.map((option) => {
+    const selected = value === option.value;
+    return (
+      <Pressable
+        key={option.value}
+        accessibilityRole="button"
+        accessibilityState={{ selected }}
+        onPress={() => onChange(selected ? '' : option.value)}
+        style={({ pressed }) => [
+          styles.choiceBtn,
+          options.length > 3 && styles.choiceGridItem,
+          selected && styles.choiceBtnOn,
+          pressed && !selected && styles.choiceBtnPressed,
+        ]}>
+        <Text
+          style={[
+            styles.choiceBtnText,
+            { fontSize: type.secondary, lineHeight: leading(type.secondary, 4) },
+            selected && styles.choiceBtnTextOn,
+          ]}>
+          {optionText(option.label, lang)}
+        </Text>
+      </Pressable>
+    );
+  });
+  return (
+    <View style={styles.choiceWrap}>
+      <Text style={[styles.choiceLabel, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>{label}</Text>
+      <View style={styles.choiceRow}>{buttons}</View>
+    </View>
   );
 }
 
@@ -92,9 +146,12 @@ function RequestWizard() {
   const scrollRef = useRef<ScrollView>(null);
   const [draftId, setDraftId] = useState<string | number | null>(null);
   const [error, setError] = useState('');
+  const [showCuisineErrors, setShowCuisineErrors] = useState(false);
+  const [guestError, setGuestError] = useState('');
   const [dateError, setDateError] = useState('');
   const [addressFocused, setAddressFocused] = useState(false);
   const [postcodeError, setPostcodeError] = useState('');
+  const [dishTip, setDishTip] = useState<{ body: string; anchor: TooltipAnchor } | null>(null);
   useEffect(() => {
     const frame = requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: 0, animated: false }));
     return () => cancelAnimationFrame(frame);
@@ -157,13 +214,13 @@ function RequestWizard() {
       ...(providerId ? { provider_id: providerId } : {}),
       ...(filled(draft.occasion) || filled(draft.eventName) ? { event_type: draft.occasion || draft.eventName } : {}),
       ...(filled(draft.date) ? { event_date: draft.date } : {}),
-      ...(filled(draft.start) ? { start_time: draft.start } : {}),
-      ...(filled(draft.end) ? { end_time: draft.end } : {}),
+      ...(filled(draft.start) || draft.staff === 'yes' ? { start_time: draft.start || '19:00' } : {}),
+      ...(filled(draft.end) || draft.staff === 'yes' ? { end_time: draft.end || '22:00' } : {}),
       ...draft.coordinates,
       ...(filled(draft.city) ? { city: draft.city } : {}),
       ...(filled(draft.postcode) ? { postcode: draft.postcode } : {}),
       ...(draft.venueType === 'venue' && filled(draft.venueName) ? { location: draft.venueName } : {}),
-      ...(filled(draft.setting) ? { indoor_outdoor: draft.setting } : {}),
+      ...(draft.setting ? { indoor_outdoor: draft.setting } : {}),
       guest_count: draft.guests,
       needs: ['food'],
       ...(cuisines.length ? { cuisines } : {}),
@@ -200,19 +257,53 @@ function RequestWizard() {
     };
   };
 
-  const failureMessage = (_failure: unknown, fallback: string) => fallback;
+  useEffect(() => {
+    if (error) scrollRef.current?.scrollTo({ y: 0, animated: true });
+  }, [error]);
+
+  const failureMessage = (failure: unknown, fallback: string) => {
+    const messages = [...new Set(Object.values(fieldErrorsOf(failure)))];
+    if (messages.length) return messages.join('\n');
+    if (failure && typeof failure === 'object' && 'status' in failure && failure.status === 422 &&
+        'message' in failure && typeof failure.message === 'string' && failure.message.trim()) {
+      return failure.message.trim();
+    }
+    return fallback;
+  };
+
+  const guestMessage = t(b('Het aantal personen moet tussen 1 en 9999 liggen.', 'Guest count must be between 1 and 9999.'));
+  const invalidGuests = !Number.isInteger(draft.guests) || draft.guests < 1 || draft.guests > 9999;
+
+  const validateCuisine = () => {
+    const missing = !filled(draft.cuisineRegion) || !filled(draft.cuisine);
+    setShowCuisineErrors(missing);
+    if (missing) {
+      setStep(1);
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    }
+    return !missing;
+  };
 
   const next = async () => {
     setError('');
     if (step === 0) {
+      setGuestError(invalidGuests ? guestMessage : '');
       const missingDate = !isValidRequestDate(draft.date);
       const missingPostcode = !filled(draft.postcode);
       setDateError(missingDate ? t(b('Vul de datum van het evenement in.', 'Select an event date.')) : '');
       setPostcodeError(missingPostcode ? t(b('Vul de postcode van het evenement in.', 'Enter the event postcode.')) : '');
-      if (missingDate || missingPostcode) return;
+      if (invalidGuests || missingDate || missingPostcode) {
+        if (invalidGuests) scrollRef.current?.scrollTo({ y: 0, animated: true });
+        return;
+      }
     }
-    if (step === 1 && (!filled(draft.cuisineRegion) || !filled(draft.cuisine))) {
-      setError(t(b('Kies eerst een keukenregio en daarna een keuken.', 'Choose a cuisine region, then a cuisine.')));
+    if (step === 1 && !validateCuisine()) return;
+    if (step === 2 && !filled(draft.fulfilment)) {
+      setError(t(b('Kies ophalen, bezorgen of service op locatie.', 'Choose pickup, delivery or service on location.')));
+      return;
+    }
+    if (step === 2 && (!filled(draft.staff) || !filled(draft.warm))) {
+      setError(t(b('Kies bediening en warmhoudbakken.', 'Choose staffed service and warming trays.')));
       return;
     }
     if (!API_ENABLED || !session.signedIn || session.mode !== 'customer') {
@@ -236,6 +327,12 @@ function RequestWizard() {
       if (nextStep != null && nextStep >= 1 && nextStep <= steps.length) setStep(nextStep - 1);
       setError(t(b('Deze stap is nog niet afgerond.', 'This step is not complete yet.')));
     } catch (failure) {
+      const fields = fieldErrorsOf(failure);
+      if (step === 0 && fields.guest_count) {
+        setGuestError(fields.guest_count);
+        scrollRef.current?.scrollTo({ y: 0, animated: true });
+        if (Object.keys(fields).length === 1) return;
+      }
       setError(failureMessage(failure, t(b('Deze stap kon niet worden opgeslagen. Probeer het opnieuw.', 'This step could not be saved. Please try again.'))));
     }
   };
@@ -251,6 +348,12 @@ function RequestWizard() {
 
   const onSubmit = async () => {
     setError('');
+    if (invalidGuests) {
+      setGuestError(guestMessage);
+      setStep(0);
+      return;
+    }
+    if (!validateCuisine()) return;
     if (!draft.consent) {
       setError(t(b('Bevestig de gegevens voordat je verstuurt.', 'Confirm the details before you submit.')));
       return;
@@ -288,9 +391,10 @@ function RequestWizard() {
     setError(t(b('Log in as a customer and connect to the API before submitting.', 'Log in as a customer and connect to the API before submitting.')));
   };
 
-  const animalHidden = draft.vegetarian === 'full';
+  const vegetarianOnly = draft.vegetarian === 'full';
 
   return (
+    <View style={styles.screen}>
     <Screen
       scrollRef={scrollRef}
       keyboardScrollExtra={step === 0 && addressFocused ? 280 : 0}
@@ -314,8 +418,24 @@ function RequestWizard() {
 
       {step === 0 ? (
         <Card>
-          <Input label={t(b('Evenementnaam', 'Event name'))} value={draft.eventName} onChangeText={(value) => patchDraft({ eventName: value })} placeholder={t(b('bijv. Verjaardag van Asha', 'e.g. Asha’s birthday'))} autoCapitalize="words" />
-          <Stepper label={t(b('Aantal personen', 'Number of guests'))} value={draft.guests} onChange={(value) => patchDraft({ guests: value })} min={1} max={9999} />
+          <Input label={t(b('Evenementnaam', 'Event name'))} value={draft.eventName} onChangeText={(value) => patchDraft({ eventName: value })} placeholder={t(b('bijv. Verjaardag van Elise', 'e.g. Elise’s birthday'))} autoCapitalize="words" />
+          <Input
+            label={t(b('Aantal personen', 'Number of guests'))}
+            required="dot"
+            error={guestError}
+            value={draft.guests ? String(draft.guests) : ''}
+            onChangeText={(value) => {
+              const digits = value.replace(/\D/g, '').slice(0, 4);
+              if (Number(digits) > 0) setGuestError('');
+              patchDraft({ guests: digits ? Math.min(9999, Number(digits)) : 0 });
+            }}
+            placeholder={t(b('bijv. 50', 'e.g. 50'))}
+            keyboardType="number-pad"
+            inputMode="numeric"
+            maxLength={4}
+            autoCapitalize="none"
+            rightIcon="people"
+          />
           <DateField
             label={t(b('Evenementdatum', 'Event date'))}
             value={draft.date}
@@ -340,10 +460,12 @@ function RequestWizard() {
           </View>
           <Input label={t(b('Stad', 'City'))} value={draft.city} onChangeText={(value) => patchDraft({ city: value, coordinates: undefined })} autoCapitalize="words" />
           <Input label={t(b('Postcode', 'Postcode'))} value={draft.postcode} onChangeText={(value) => { if (filled(value)) setPostcodeError(''); patchDraft({ postcode: value, coordinates: undefined }); }} placeholder={t(b('bijv. 1012 AB', 'e.g. 1012 AB'))} autoCapitalize="characters" required error={postcodeError} />
-          <Choice label={t(b('Evenementlocatie', 'Event location'))} options={lists.venueTypes} value={draft.venueType} onChange={(value) => patchDraft({ venueType: value as RequestDraft['venueType'] })} />
+          <View style={styles.choiceGroup}>
+            <ChoiceButtons label={t(b('Evenementlocatie', 'Event location'))} options={lists.venueTypes} value={draft.venueType} onChange={(value) => patchDraft({ venueType: value as RequestDraft['venueType'] })} />
+            <ChoiceButtons label={t(b('Binnen / buiten', 'Indoor / outdoor'))} options={lists.settings} value={draft.setting} onChange={(value) => patchDraft({ setting: value as RequestDraft['setting'] })} />
+            <ChoiceButtons label={t(b('Gelegenheid', 'Occasion'))} options={lists.occasions} value={draft.occasion} onChange={(value) => patchDraft({ occasion: value })} />
+          </View>
           {draft.venueType === 'venue' ? <Input label={t(b('Naam venue', 'Venue name'))} value={draft.venueName} onChangeText={(value) => patchDraft({ venueName: value })} autoCapitalize="words" /> : null}
-          <Choice label={t(b('Binnen / buiten', 'Indoor / outdoor'))} options={lists.settings} value={draft.setting} onChange={(value) => patchDraft({ setting: value as RequestDraft['setting'] })} />
-          <Choice label={t(b('Gelegenheid', 'Occasion'))} options={lists.occasions} value={draft.occasion} onChange={(value) => patchDraft({ occasion: value })} />
           <Input label={t(b('Toegang, keukenruimte, stroom en water', 'Access, kitchen facilities, power and water'))} value={draft.access} onChangeText={(value) => patchDraft({ access: value })} multiline />
         </Card>
       ) : null}
@@ -351,8 +473,24 @@ function RequestWizard() {
       {step === 1 ? (
         <>
           <Card>
-            <Choice label={t(b('Keukenregio', 'Cuisine region'))} options={lists.cuisineRegions} value={draft.cuisineRegion} onChange={(value) => patchDraft({ cuisineRegion: value, cuisine: '', cuisineStyle: '' })} />
-            {draft.cuisineRegion ? <Choice label={t(b('Soort keuken', 'Cuisine'))} options={requestCuisines} value={draft.cuisine} onChange={(value) => patchDraft({ cuisine: value, cuisineStyle: '' })} /> : null}
+            <Choice
+              label={t(b('Keukenregio', 'Cuisine region'))}
+              required
+              error={showCuisineErrors && !filled(draft.cuisineRegion) ? t(b('Kies een keukenregio.', 'Choose a cuisine region.')) : undefined}
+              options={lists.cuisineRegions}
+              value={draft.cuisineRegion}
+              onChange={(value) => patchDraft({ cuisineRegion: value, cuisine: '', cuisineStyle: '' })}
+            />
+            {draft.cuisineRegion ? (
+              <Choice
+                label={t(b('Soort keuken', 'Cuisine'))}
+                required
+                error={showCuisineErrors && !filled(draft.cuisine) ? t(b('Kies een keuken.', 'Choose a cuisine.')) : undefined}
+                options={requestCuisines}
+                value={draft.cuisine}
+                onChange={(value) => patchDraft({ cuisine: value, cuisineStyle: '' })}
+              />
+            ) : null}
             <Choice
               label={t(b('Vegetarisch', 'Vegetarian'))}
               options={lists.vegetarians}
@@ -360,38 +498,97 @@ function RequestWizard() {
               onChange={(value) => {
                 const vegetarian = value as RequestDraft['vegetarian'];
                 if (vegetarian === 'full') {
-                  patchDraft({ vegetarian, counts: { ...draft.counts, chicken: 0, pork: 0, beef: 0, fish: 0, shrimp: 0 } });
+                  const counts = { ...draft.counts };
+                  for (const field of lists.counts) {
+                    if (field.animal) counts[field.key] = 0;
+                  }
+                  patchDraft({ vegetarian, counts });
                 } else {
                   patchDraft({ vegetarian });
                 }
               }}
             />
-            <Choice label={t(b('Serveervorm', 'Serving format'))} options={lists.formats} value={draft.format} onChange={(value) => patchDraft({ format: value as RequestDraft['format'] })} />
           </Card>
           <Card style={styles.countsCard}>
-            <SectionTitle title={t(b('Gerechten per categorie', 'Dishes per category'))} subtitle={`${lists.counts.reduce((sum, field) => sum + Number(draft.counts[field.key] || 0), 0)} ${t(b('verschillende gerechten', 'distinct dishes'))}`} />
-            {lists.counts.filter((field) => !(animalHidden && field.animal)).map((field) => (
-              <Stepper key={field.key} label={optionText(field.label, lang)} value={draft.counts[field.key]} onChange={(value) => patchCount(field.key, value)} min={0} max={50} />
-            ))}
+            <SectionTitle
+              title={t(b('Gerechten per categorie', 'Dishes per category'))}
+              subtitle={vegetarianOnly
+                ? t(b('Bij een volledig vegetarisch menu zijn niet-vegetarische gerechten uitgeschakeld.', 'Non-vegetarian dishes are disabled for a fully vegetarian menu.'))
+                : t(b('Kies het aantal gerechten per categorie.', 'Choose how many dishes you want in each category.'))}
+            />
+            {lists.counts.map((field) => {
+              const tooltip = countTooltipText(field.tooltip, lang);
+              return (
+                <Stepper
+                  key={field.key}
+                  label={optionText(field.label, lang)}
+                  disabled={vegetarianOnly && field.animal}
+                  value={draft.counts[field.key] ?? 0}
+                  onChange={(value) => patchCount(field.key, value)}
+                  min={0}
+                  max={50}
+                  onLabelPress={tooltip ? (anchor) => {
+                    anchor.measureInWindow((x, y, width, height) => {
+                      setDishTip({ body: tooltip, anchor: { x, y, width, height } });
+                    });
+                  } : undefined}
+                />
+              );
+            })}
           </Card>
         </>
       ) : null}
 
       {step === 2 ? (
         <>
+          <Card style={styles.deliveryCard}>
+            <Choice
+              label={t(b('Bezorging en service', 'Delivery & Services'))}
+              options={lists.fulfilments}
+              value={draft.fulfilment}
+              onChange={(value) => {
+                const fulfilment = value as Fulfilment;
+                if (fulfilment === 'pickup') {
+                  patchDraft({
+                    fulfilment,
+                    staff: '' as RequestDraft['staff'],
+                    warm: '' as RequestDraft['warm'],
+                    plates: '' as RequestDraft['plates'],
+                    cutlery: '' as RequestDraft['cutlery'],
+                    glasses: '' as RequestDraft['glasses'],
+                  });
+                  return;
+                }
+                if (fulfilment === 'delivery') {
+                  patchDraft({ fulfilment, staff: '' as RequestDraft['staff'], warm: '' as RequestDraft['warm'], plates: 'no', cutlery: 'no', glasses: 'no' });
+                  return;
+                }
+                patchDraft({ fulfilment: 'onsite', staff: 'yes', warm: 'yes', plates: 'no', cutlery: 'no', glasses: 'no', start: draft.start || '19:00', end: draft.end || '22:00' });
+              }}
+            />
+          </Card>
           <Card>
-            <Choice label={t(b('Bediening', 'Staffed service'))} options={lists.yesNo} value={draft.staff} onChange={(value) => patchDraft({ staff: value as RequestDraft['staff'] })} />
+            <Choice label={t(b('Serveervorm', 'Serving format'))} options={lists.formats} value={draft.format} onChange={(value) => patchDraft({ format: value as RequestDraft['format'] })} />
+          </Card>
+          <Card>
+            <Choice
+              label={t(b('Bediening', 'Staffed service'))}
+              options={lists.yesNo}
+              value={draft.staff}
+              onChange={(value) => patchDraft({
+                staff: value as RequestDraft['staff'],
+                ...(value === 'yes' ? { start: draft.start || '19:00', end: draft.end || '22:00' } : {}),
+              })}
+            />
             <Choice label={t(b('Warmhoudbakken gewenst', 'Warming trays requested'))} options={lists.yesNo} value={draft.warm} onChange={(value) => patchDraft({ warm: value as RequestDraft['warm'] })} hint={t(b('Ook mogelijk met bediening.', 'Also possible with staff.'))} />
           </Card>
           {draft.staff === 'yes' ? (
             <Card>
-              <TimeField label={t(b('Starttijd catering', 'Catering start time'))} value={draft.start} onChange={(value) => patchDraft({ start: value })} placeholder="19:00" />
-              <TimeField label={t(b('Eindtijd catering', 'Catering end time'))} value={draft.end} onChange={(value) => patchDraft({ end: value })} placeholder="23:00" />
-              <Input label={t(b('Einddatum catering', 'Catering end date'))} value={draft.endDate} onChangeText={(value) => patchDraft({ endDate: value })} autoCapitalize="none" hint={t(b('Kies een volgende einddatum bij na middernacht.', 'Choose the next day for overnight events.'))} />
+              <TimeField label={t(b('Starttijd catering', 'Catering start time'))} value={draft.start || '19:00'} onChange={(value) => patchDraft({ start: value })} placeholder="19:00" />
+              <TimeField label={t(b('Eindtijd catering', 'Catering end time'))} value={draft.end || '22:00'} onChange={(value) => patchDraft({ end: value })} placeholder="22:00" />
             </Card>
           ) : (
             <Card>
-              <Choice label={t(b('Bezorgen / ophalen', 'Delivery / pickup'))} options={lists.fulfilments} value={draft.fulfilment} onChange={(value) => patchDraft({ fulfilment: value as RequestDraft['fulfilment'] })} />
               <TimeField label={t(b('Bezorg- / ophaaltijd', 'Delivery / pickup time'))} value={draft.handoverTime} onChange={(value) => patchDraft({ handoverTime: value })} />
             </Card>
           )}
@@ -446,6 +643,14 @@ function RequestWizard() {
         </>
       ) : null}
     </Screen>
+    <DishCountTooltip
+      key={dishTip ? `${dishTip.anchor.y}:${dishTip.body}` : 'closed'}
+      visible={Boolean(dishTip)}
+      body={dishTip?.body ?? ''}
+      anchor={dishTip?.anchor ?? null}
+      onClose={() => setDishTip(null)}
+    />
+    </View>
   );
 }
 
@@ -502,8 +707,8 @@ function draftPatchFromRequest(record: ApiRecord): Partial<RequestDraft> {
     city: recordText(record, 'city'),
     postcode: recordText(record, 'postcode'),
     venueName: recordText(record, 'location'),
-    venueType: venueType === 'venue' || recordText(record, 'location') ? 'venue' : 'home',
-    setting: setting === 'outdoor' || setting === 'both' ? setting : 'indoor',
+    venueType: venueType === 'venue' || recordText(record, 'location') ? 'venue' : venueType === 'home' ? 'home' : '',
+    setting: setting === 'indoor' || setting === 'outdoor' || setting === 'both' ? setting : '',
     comments,
     allergies,
     forbidden,
@@ -515,14 +720,14 @@ function draftPatchFromRequest(record: ApiRecord): Partial<RequestDraft> {
     counts,
     staff: yesNo(details.staff),
     warm: yesNo(details.warming),
-    fulfilment: recordText(details, 'fulfilment') === 'pickup' ? 'pickup' : 'delivery',
+    fulfilment: recordText(details, 'fulfilment') === 'pickup' || recordText(details, 'fulfilment') === 'onsite' ? recordText(details, 'fulfilment') as RequestDraft['fulfilment'] : 'delivery',
     handoverTime: recordText(details, 'handover_time'),
     ware: tableware === 'real' || tableware === 'plastic' ? tableware : 'own',
     plates: yesNo(details.plates),
     cutlery: yesNo(details.cutlery),
     glasses: yesNo(details.glasses),
-    start: recordText(record, 'start_time'),
-    end: recordText(record, 'end_time'),
+    start: recordText(record, 'start_time') || '19:00',
+    end: recordText(record, 'end_time') || '22:00',
     endDate: recordText(details, 'end_date'),
     tasks,
     drinks: yesNo(details.drinks),
@@ -548,10 +753,34 @@ function PressableRow({ checked, onPress, label }: { checked: boolean; onPress: 
 }
 
 const styles = StyleSheet.create({
+  deliveryCard: { borderColor: palette.accentMid, borderWidth: 2 },
+  screen: { flex: 1 },
   addressField: { zIndex: 10, elevation: 10 },
   footerRow: { flexDirection: 'row', gap: 10 },
   footerBtn: { flex: 1 },
   countsCard: { paddingVertical: 10 },
+  choiceGroup: { gap: spacing.sm },
+  choiceWrap: { gap: spacing.xs },
+  choiceLabel: { fontWeight: '700', color: palette.ink },
+  choiceRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  choiceGridItem: { flexBasis: '47%' },
+  choiceBtn: {
+    flexGrow: 1,
+    flexBasis: 0,
+    minHeight: 44,
+    borderRadius: radius.full,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: palette.surface,
+    borderWidth: 1.5,
+    borderColor: palette.line,
+  },
+  choiceBtnOn: { backgroundColor: palette.accentSoft, borderColor: palette.accent },
+  choiceBtnPressed: { backgroundColor: palette.well, borderColor: palette.accentMid },
+  choiceBtnText: { color: palette.inkSecondary, fontWeight: '600', textAlign: 'center' },
+  choiceBtnTextOn: { color: palette.accentDark, fontWeight: '700' },
   consentRow: { padding: 12, borderRadius: 16, flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   checkbox: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: palette.line, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surface },
   checkboxOn: { backgroundColor: palette.accent, borderColor: palette.accent },

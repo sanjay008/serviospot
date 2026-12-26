@@ -17,11 +17,12 @@ export const publicApi = api.injectEndpoints({
       query: (lang) => ({
         path: 'api/serviospot/getAppOptions',
         body: { company_login: COMPANY_LOGIN, lang: lang || DEFAULT_LANGUAGE },
-        authMode: 'body',
+        auth: false,
       }),
     }),
     getCategories: build.query<ApiList, void>({
-      query: () => ({ path: 'serviospot/getCategories' }),
+      query: () => ({ path: 'api/serviospot/getCategories', auth: false, body: { company_login: COMPANY_LOGIN } }),
+      transformResponse: (data: { categories: ApiList } | ApiList) => Array.isArray(data) ? data : data.categories,
     }),
     getPlans: build.query<ApiList, void>({
       query: () => ({ path: 'serviospot/getPlans' }),
@@ -36,16 +37,20 @@ export const publicApi = api.injectEndpoints({
       query: (filters) => ({ path: 'serviospot/searchProviders', body: providerFilterBody(filters) }),
     }),
     getProviderDetails: build.query<ApiRecord, Id>({
-      query: (provider_id) => ({ path: 'serviospot/getProviderDetails', body: { provider_id } }),
+      query: (provider_id) => ({ path: 'api/serviospot/getProviderDetails', auth: false, body: { company_login: COMPANY_LOGIN, provider_id } }),
+      providesTags: ['VendorImages'],
     }),
     getProviderOfferings: build.query<ApiList, Id>({
-      query: (provider_id) => ({ path: 'serviospot/getProviderOfferings', body: { provider_id } }),
+      query: (provider_id) => ({ path: 'api/serviospot/getProviderOfferings', auth: false, body: { company_login: COMPANY_LOGIN, provider_id } }),
+      transformResponse: (data: { offerings: ApiList } | ApiList) => (Array.isArray(data) ? data : data.offerings).filter(row => row.is_active !== false),
+      providesTags: ['VendorOffering'],
     }),
     getProviderReviews: build.query<ApiList, Id>({
       query: (provider_id) => ({ path: 'serviospot/getProviderReviews', body: { provider_id } }),
     }),
     getOffering: build.query<ApiRecord, Id>({
-      query: (offering_id) => ({ path: 'serviospot/getOffering', body: { offering_id } }),
+      query: (offering_id) => ({ path: 'api/serviospot/getOffering', auth: false, body: { company_login: COMPANY_LOGIN, offering_id } }),
+      providesTags: ['VendorOffering'],
     }),
   }),
 });

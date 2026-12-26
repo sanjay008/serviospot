@@ -12,12 +12,14 @@ export function Header({
   title,
   subtitle,
   back,
+  onBack,
   right,
   prominent = false,
 }: {
   title: string;
   subtitle?: string;
   back?: boolean;
+  onBack?: () => void;
   right?: React.ReactNode;
   prominent?: boolean;
 }) {
@@ -32,7 +34,7 @@ export function Header({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={ui('Go back')}
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))}
           hitSlop={control.hitSlop}
           style={styles.back}>
           <Icon name="back" color={palette.accentDark} size={18} />

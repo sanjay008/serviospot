@@ -9,7 +9,7 @@ import { control, palette, radius, spacing } from '@/flow2/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
 
 export function AddressAutocomplete({
-  label, value, onChangeText, onSelect, language, error, placeholder, optionalLabel, onFocusChange, onSelectingChange, fullAddress = false,
+  label, value, onChangeText, onSelect, language, error, placeholder, optionalLabel, required = false, onFocusChange, onSelectingChange, fullAddress = false,
 }: {
   label: string;
   value: string;
@@ -21,6 +21,7 @@ export function AddressAutocomplete({
   error?: string;
   placeholder?: string;
   optionalLabel?: string;
+  required?: boolean;
   onFocusChange?: (focused: boolean) => void;
 }) {
   const ui = useUiText();
@@ -97,7 +98,7 @@ export function AddressAutocomplete({
 
   return (
     <View style={styles.wrap}>
-      <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>{label}{optionalLabel ? <Text style={styles.optional}> · {optionalLabel}</Text> : null}</Text>
+      <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>{label}{required ? <Text style={styles.required}> *</Text> : null}{optionalLabel ? <Text style={styles.optional}> · {optionalLabel}</Text> : null}</Text>
       <View>
         <TextInput
           ref={input}
@@ -150,6 +151,7 @@ export function AddressAutocomplete({
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xs, zIndex: 20, elevation: 20 },
   label: { fontWeight: '600', color: palette.inkSecondary },
+  required: { color: palette.danger, fontWeight: '800' },
   optional: { color: palette.muted, fontWeight: '500' },
   input: {
     minHeight: control.height, borderRadius: radius.md, borderWidth: 1.5, borderColor: palette.line,

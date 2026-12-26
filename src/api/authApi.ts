@@ -1,3 +1,4 @@
+import type { TicketFields } from './accountRecovery';
 import { api } from '@/api/baseApi';
 import { COMPANY_LOGIN, setAuthToken } from '@/api/client';
 import type { ApiRecord, AuthReply, LoginBody, RegisterBody } from '@/api/types';
@@ -53,8 +54,19 @@ export const authApi = api.injectEndpoints({
       onQueryStarted: (_arg, { queryFulfilled }) => keepToken(queryFulfilled),
     }),
     login: build.mutation<AuthReply, LoginBody>({
-      query: (body) => ({ path: 'serviospot/login', body }),
+      query: (body) => ({ path: 'api/login_new2', auth: false, body: { ...body, company_login: COMPANY_LOGIN } }),
+      transformResponse: (reply: ApiRecord) => {
+        const user = reply?.user as ApiRecord | undefined;
+        const token = [reply?.token, user?.token, user?.verify_token].find(value => typeof value === 'string' && value.trim());
+        return { ...reply, token: typeof token === 'string' ? token : '' };
+      },
       onQueryStarted: (_arg, { queryFulfilled }) => keepToken(queryFulfilled),
+    }),
+    contactAdmin: build.mutation<{ ticket_number: string }, TicketFields>({
+      query: (fields) => ({
+        path: 'api/serviospot/contactAdmin', auth: false,
+        body: { ...fields, company_login: COMPANY_LOGIN, subject: 'Account Reactivation Request' },
+      }),
     }),
     logout: build.mutation<ApiRecord, void>({
       query: () => ({ path: 'serviospot/logout' }),
@@ -72,4 +84,4 @@ export const authApi = api.injectEndpoints({
   }),
 });
 
-export const { useCompanyLoginMutation, useLoginNewMutation, useVerifyOtpNewMutation, useResendOtpMutation, useSwitchRoleMutation, useRegisterMutation, useLoginMutation, useLogoutMutation } = authApi
+export const { useContactAdminMutation, useCompanyLoginMutation, useLoginNewMutation, useVerifyOtpNewMutation, useResendOtpMutation, useSwitchRoleMutation, useRegisterMutation, useLoginMutation, useLogoutMutation } = authApi

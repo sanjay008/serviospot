@@ -46,6 +46,7 @@ export const api = createApi({
     'Lead',
     'VendorOffering',
     'VendorProfile',
+    'VendorImages',
     'VendorOnboarding',
     'Preferences',
     'Calendar',

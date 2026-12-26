@@ -393,13 +393,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setDays({});
       },
       deleteAccount: async () => {
-        const result = await settled(await apiActions.deleteAccount());
+        const result = await apiActions.deleteAccount();
         if (!result.ok) return result;
         sessionWrite += 1;
+        await Promise.allSettled([setAuthToken(null), AsyncStorage.multiRemove([SESSION_KEY, 'flow2Profile'])]);
         setSession(guestSession);
         reduxStore.dispatch(baseApi.util.resetApiState());
-        void setAuthToken(null);
-        void AsyncStorage.multiRemove([SESSION_KEY, 'flow2Profile']);
         for (const setter of [setRequests, setProposals, setLeads, setConversations, setNotifications, setTemplates, setOutcomes] as Dispatch<SetStateAction<unknown[]>>[]) setter([]);
         setProviders((list) => list.filter((item) => item.id !== ME));
         setOfferings((list) => list.filter((item) => item.providerId !== ME));

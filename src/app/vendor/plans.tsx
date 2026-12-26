@@ -82,23 +82,22 @@ export default function UpgradePlansScreen() {
       ) : null}
       {!failed && cards.map(({ code, name, price, centsValue, features, summary }) => {
         const current = code === active;
-        const recommended = code === 'platinum';
         const retry = pendingPlan === code;
         const description = summary || (features.length ? '' : code === 'free'
           ? t(b('Bekijk een voorbeeld van passende aanvragen.', 'Preview matching requests.'))
           : t(b('Bekijk volledige aanvragen en stuur voorstellen.', 'View full requests and send proposals.')));
         return (
-          <Card key={code} style={recommended && styles.highlight}>
+          <Card key={code}>
             <View style={styles.heading}>
               <Text style={[styles.title, { fontSize: type.sectionTitle }]}>{name}</Text>
-              {current || recommended ? <Text style={[styles.badge, { fontSize: type.caption }]}>{current ? t(b('Huidig', 'Current plan')) : t(b('Aanbevolen', 'Recommended'))}</Text> : null}
+              {current ? <Text style={[styles.badge, { fontSize: type.caption }]}>{t(b('Huidig', 'Current plan'))}</Text> : null}
             </View>
             <Text style={[styles.price, { fontSize: type.cardTitle }]}>{price || t(b('Prijs niet beschikbaar', 'Price unavailable'))}</Text>
             {description ? <Text style={[styles.intro, { fontSize: type.secondary }]}>{description}</Text> : null}
-            {features.map((item, index) => <Text key={index} style={[styles.intro, { fontSize: type.secondary }]}>✓  {item}</Text>)}
+            {features.map((item, index) => <Text key={index} style={[styles.intro, { fontSize: type.secondary }]}>✓  {t(item)}</Text>)}
             {code !== 'free' && !current && active !== 'platinum' ? (
               <Button label={retry ? t(b('Betaling controleren', 'Check payment')) : t(b('Betalen met Mollie', 'Pay with Mollie'))}
-                variant={recommended ? 'primary' : 'outline'} loading={paying === code}
+                variant={code === 'gold' ? 'primary' : 'outline'} loading={paying === code}
                 disabled={!!paying || (!retry && (!ready || !!pendingPlan || !price || plans.isFetching || subscription.isFetching))}
                 onPress={() => void pay(code, centsValue)} />
             ) : null}
@@ -112,7 +111,6 @@ export default function UpgradePlansScreen() {
 const styles = StyleSheet.create({
   list: { gap: 10 },
   intro: { color: palette.inkSecondary },
-  highlight: { backgroundColor: palette.accentSoft, borderColor: palette.accent },
   heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { fontWeight: '700', color: palette.ink },
   price: { color: palette.accentDark, fontWeight: '700' },

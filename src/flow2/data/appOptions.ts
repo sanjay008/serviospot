@@ -24,7 +24,7 @@ import { useApp } from '@/flow2/state/app';
 
 export type AppChoice = { value: string; label: { nl: string; en: string; ar?: string }; meta?: Record<string, string> };
 export type CuisineRegion = AppChoice & { cuisines: AppChoice[] };
-export type CountChoice = { key: keyof DishCounts; label: AppChoice['label']; animal: boolean };
+export type CountChoice = { key: keyof DishCounts; label: AppChoice['label']; animal: boolean; tooltip?: AppChoice['label'] };
 export type TaskChoice = { key: TaskKey; label: AppChoice['label'] };
 
 export type AppOptionLists = {
@@ -60,7 +60,7 @@ export type AppOptionLists = {
   rentalItems: AppChoice[];
 };
 
-const ANIMAL = new Set(['chicken', 'pork', 'beef', 'fish', 'shrimp']);
+const ANIMAL = new Set<string>(COUNT_FIELDS.filter((field) => field.animal).map((field) => field.key));
 const DISH_KEYS = new Set<string>(COUNT_FIELDS.map((field) => field.key));
 const TASK_KEYS = new Set<string>(TASKS.map((task) => task.key));
 const LANG_KEYS = new Set<Lang>(['en', 'nl', 'ar']);
@@ -259,7 +259,13 @@ export function mergeAppOptions(data: unknown): AppOptionLists {
   const counts = choices(data, 'dish_counts', []).flatMap((item) => {
     if (!DISH_KEYS.has(item.value)) return [];
     const animal = item.meta?.animal === '1' || item.meta?.animal === 'true' || ANIMAL.has(item.value);
-    return [{ key: item.value as keyof DishCounts, label: item.label, animal }];
+    const tooltipNl = item.meta?.tooltip_nl?.trim() ?? '';
+    const tooltipEn = item.meta?.tooltip_en?.trim() ?? '';
+    const tooltipAr = item.meta?.tooltip_ar?.trim() ?? '';
+    const tooltip = tooltipNl || tooltipEn || tooltipAr
+      ? { nl: tooltipNl, en: tooltipEn, ...(tooltipAr ? { ar: tooltipAr } : {}) }
+      : undefined;
+    return [{ key: item.value as keyof DishCounts, label: item.label, animal, ...(tooltip ? { tooltip } : {}) }];
   });
   const tasks = choices(data, 'staff_tasks', []).flatMap((item) => (
     TASK_KEYS.has(item.value) ? [{ key: item.value as TaskKey, label: item.label }] : []
@@ -315,4 +321,11 @@ export function AppOptionsProvider({ children }: { children: ReactNode }) {
 
 export function useAppOptions() {
   return useContext(AppOptionsContext);
+}
+
+export function countTooltipText(tooltip: CountChoice['tooltip'] | undefined, lang: Lang) {
+  if (!tooltip) return '';
+  if (lang === 'nl') return tooltip.nl || tooltip.en || tooltip.ar || '';
+  if (lang === 'ar') return tooltip.ar || tooltip.en || tooltip.nl || '';
+  return tooltip.en || tooltip.nl || tooltip.ar || '';
 }

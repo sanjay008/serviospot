@@ -16,7 +16,7 @@ export function VendorProfileTabs({ children }: { children: [ReactElement, React
   const [offset] = useState(() => new Animated.Value(0));
   const tabs = [
     { title: ui('Business info'), icon: 'store' },
-    { title: ui('Preferences'), icon: 'chart' },
+    { title: ui('Profile'), icon: 'person' },
   ] as const;
   const inputRange = [0, width || 1];
   const tabWidth = Math.max(0, width / 2 - 4);

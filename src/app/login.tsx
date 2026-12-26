@@ -1,3 +1,4 @@
+import { AccountRecovery } from '@/flow2/components/AccountRecovery';
 import { useUiText } from '@/localization/useUiText';
 import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -31,6 +32,7 @@ export default function LoginScreen() {
   const type = useType();
   const [signedInOnOpen] = useState(session.signedIn);
   const [login, { isLoading }] = useLoginMutation();
+  const [blocked, setBlocked] = useState<{ detail: string; countryCode?: string } | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -55,6 +57,7 @@ export default function LoginScreen() {
     try {
       if (__DEV__) console.log(`[AUTH FLOW] Password login started (role=${activeRole}).`);
       const reply = await login({ email: cleanEmail, password, role: activeRole }).unwrap();
+      if (!reply.token) throw new Error(ui('Could not log in. Try again.'));
       const user = reply.user && typeof reply.user === 'object' ? (reply.user as ApiRecord) : reply;
       const destination = startSession({
         name: textField(user, 'full_name', 'name') || cleanEmail,
@@ -65,16 +68,22 @@ export default function LoginScreen() {
         hasProviderProfile: false,
       });
       hydrate({ session: toSessionPatch(reply) });
-        if (!continueAfterLogin(from, next)) router.replace(destination as any);
-      } catch (failure) {
-        setError((failure as ApiFailure).message || ui('Could not log in. Try again.'));
+      if (!continueAfterLogin(from, next)) router.replace(destination as any);
+    } catch (failure) {
+      if ((failure as ApiFailure).status === 403) {
+        setPassword('');
+        setBlocked({ detail: cleanEmail });
+        return;
       }
-    };
+      setError((failure as ApiFailure).message || ui('Could not log in. Try again.'));
+    }
+  };
 
-    if (signedInOnOpen) return <Redirect href={homeFor(session) as any} />;
+  if (signedInOnOpen) return <Redirect href={homeFor(session) as any} />;
 
   return (
     <AuthScreen back>
+      {blocked && <AccountRecovery initial={blocked} onClose={() => setBlocked(null)} />}
       <AuthTitle title={ui('Welcome back')} subtitle={activeRole === 'vendor' ? ui('Log in to your provider account.') : ui('Log in to your account.')} />
       <View style={styles.modeChoice}>
         <Text style={styles.modeLabel}>{ui('CONTINUE AS')}</Text>
