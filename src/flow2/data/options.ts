@@ -25,6 +25,7 @@ export const OCCASIONS: { value: string; label: { nl: string; en: string } }[] =
   { value: 'birthday', label: b('Verjaardagsfeest', 'Birthday Party') },
   { value: 'wedding', label: b('Bruiloft', 'Wedding') },
   { value: 'business', label: b('Zakelijk evenement', 'Business event') },
+  { value: 'commercial', label: b('Commercieel evenement', 'Commercial event') },
   { value: 'other', label: b('Anders', 'Other') },
 ];
 

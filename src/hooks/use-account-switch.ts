@@ -39,14 +39,19 @@ function flag(value: unknown) {
   return value === true || value === 1 || value === '1';
 }
 
+function replyMessage(reply: ApiRecord, nested?: ApiRecord) {
+  return textOf(reply, 'message', 'error') || textOf(nested, 'message', 'error');
+}
+
 function readSwitch(reply: ApiRecord, requested: AccountRole): SwitchAccount {
   const nested = reply.data && typeof reply.data === 'object' && !Array.isArray(reply.data) ? reply.data as ApiRecord : undefined;
   const user = (reply.user && typeof reply.user === 'object' && !Array.isArray(reply.user) ? reply.user : nested?.user) as ApiRecord | undefined;
   const roleValue = textOf(user, 'role') || textOf(reply, 'role') || textOf(nested, 'role') || requested;
   const role: AccountRole = roleValue === 'vendor' || roleValue === 'provider' ? 'vendor' : 'customer';
-  if (role !== requested) throw new Error('The server did not switch to the selected account.');
+  const backendMessage = replyMessage(reply, nested);
+  if (role !== requested) throw new Error(backendMessage);
   const token = [reply.token, nested?.token, user?.token, user?.verify_token].find((value) => typeof value === 'string' && value.trim()) as string | undefined;
-  if (!token) throw new Error('The server did not return a session token for this account.');
+  if (!token) throw new Error(backendMessage);
   const idValue = user?.user_id ?? reply.user_id ?? nested?.user_id ?? user?.id ?? user?.account_id ?? reply.id ?? nested?.id;
   const accountId = typeof idValue === 'string' || typeof idValue === 'number' ? idValue : undefined;
   const vendorProfileComplete = flag(reply.vendor_profile_complete) || flag(nested?.vendor_profile_complete) || flag(user?.vendor_profile_complete);
@@ -72,7 +77,7 @@ function failureStatus(error: unknown) {
 function failureMessage(error: unknown) {
   if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string' && error.message.trim()) return error.message;
   if (error instanceof Error && error.message.trim()) return error.message;
-  return 'Could not switch account. Please try again.';
+  return '';
 }
 
 export function useAccountSwitch() {

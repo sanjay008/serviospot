@@ -173,8 +173,8 @@ export function useSearchSync(query: string, filters: SearchFilters) {
     guests: Number(body.filters.guests) || undefined,
     category: body.filters.category ?? undefined,
     cuisine: body.filters.cuisine ?? undefined,
-    diet: body.filters.dietary[0],
-    price_max: body.filters.maxPrice ? parseEuro(body.filters.maxPrice) : undefined,
+    dietary: body.filters.dietary.length ? body.filters.dietary : undefined,
+    max_price_per_person: body.filters.maxPrice ? parseEuro(body.filters.maxPrice) / 100 : undefined,
   });
   useOnData(search.data, (data) => fill('providers', rowsOf(data).map((row) => toProvider(row)).filter(hasId), () => false));
 }

@@ -26,15 +26,31 @@ export const publicApi = api.injectEndpoints({
     }),
     getPlans: build.query<ApiList, void>({
       query: () => ({ path: 'serviospot/getPlans' }),
+      providesTags: ['Subscription'],
     }),
     getLegal: build.query<ApiRecord, 'terms' | 'privacy'>({
       query: (doc) => ({ path: 'serviospot/getLegal', body: { doc } }),
     }),
-    getProviders: build.query<ApiList, Pick<ProviderFilters, 'city' | 'guests' | 'guest_count'> | void>({
+    getProviders: build.query<ApiList, Pick<ProviderFilters, 'city' | 'postcode' | 'guests' | 'guest_count'> | void>({
       query: (filters) => ({ path: 'serviospot/getProviders', body: providerFilterBody(filters ?? undefined) }),
     }),
     searchProviders: build.query<ApiList, ProviderFilters>({
-      query: (filters) => ({ path: 'serviospot/searchProviders', body: providerFilterBody(filters) }),
+      query: (filters) => ({
+        path: 'api/serviospot/searchProviders',
+        body: { company_login: COMPANY_LOGIN, ...providerFilterBody(filters) },
+      }),
+      transformResponse: (data: { providers?: ApiList } | ApiList) => Array.isArray(data) ? data : (data.providers ?? []),
+    }),
+    getPackages: build.query<ApiList, void>({
+      query: () => ({ path: 'api/serviospot/getPackages', body: { company_login: COMPANY_LOGIN } }),
+      transformResponse: (data: { packages?: ApiList; offerings?: ApiList } | ApiList) => Array.isArray(data) ? data : (data.packages ?? data.offerings ?? []),
+    }),
+    searchPackages: build.query<ApiList, ProviderFilters>({
+      query: (filters) => ({
+        path: 'api/serviospot/searchPackages',
+        body: { company_login: COMPANY_LOGIN, ...providerFilterBody(filters) },
+      }),
+      transformResponse: (data: { packages?: ApiList; offerings?: ApiList } | ApiList) => Array.isArray(data) ? data : (data.packages ?? data.offerings ?? []),
     }),
     getProviderDetails: build.query<ApiRecord, Id>({
       query: (provider_id) => ({ path: 'api/serviospot/getProviderDetails', auth: false, body: { company_login: COMPANY_LOGIN, provider_id } }),
@@ -62,6 +78,8 @@ export const {
   useGetLegalQuery,
   useGetProvidersQuery,
   useSearchProvidersQuery,
+  useGetPackagesQuery,
+  useSearchPackagesQuery,
   useGetProviderDetailsQuery,
   useGetProviderOfferingsQuery,
   useGetProviderReviewsQuery,

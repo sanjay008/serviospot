@@ -104,6 +104,12 @@
         }
       ],
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "ServioSpot uses your location to set the city for caterer filters."
+        }
+      ],
+      [
         "expo-notifications",
         {
           "color": "#7C5BFF",

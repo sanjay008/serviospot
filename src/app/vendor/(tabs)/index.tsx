@@ -3,7 +3,9 @@ import { useUiText } from '@/localization/useUiText';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { API_ENABLED, type ApiRecord, type VendorOffering, useGetLeadsQuery, useGetVendorDashboardQuery, useGetVendorOfferingsQuery } from '@/api';
+import { API_ENABLED, type ApiRecord, type VendorOffering, useGetLeadsQuery, useGetVendorDashboardQuery, useGetVendorOfferingsQuery, useGetVendorProfileQuery } from '@/api';
+import { isUpgradeRequired, planFeaturesOf } from '@/payments/planFeatures';
+import { UpgradePrompt } from '@/flow2/components/UpgradePrompt';
 import { rowsOf } from '@/api/mappers';
 import { Notice } from '@/components/Notice';
 import { useApp as useSession } from '@/state/store';
@@ -46,6 +48,10 @@ export default function VendorDashboardScreen() {
   const dashboardQuery = useGetVendorDashboardQuery(undefined, { skip: skipHomeQueries });
   const sentQuery = useGetLeadsQuery('sent', { skip: skipHomeQueries });
   const offeringsQuery = useGetVendorOfferingsQuery(undefined, { skip: skipHomeQueries });
+  const profileQuery = useGetVendorProfileQuery(undefined, { skip: skipHomeQueries });
+  const features = planFeaturesOf(dashboardQuery.data, profileQuery.data, offeringsQuery.data);
+  const packagesLocked = (features.present && !features.packagesEnabled) || isUpgradeRequired(offeringsQuery.data);
+  const leadsLocked = (features.present && !features.leadsEnabled) || isUpgradeRequired(dashboardQuery.data);
   const type = useDashboardType();
   const dashboard = dashboardRecord(dashboardQuery.data);
   const dashboardNewLeads = dashboardCount(dashboard, ['to_answer', 'new_leads', 'newLeads', 'new_requests', 'newRequests', 'new_leads_count']);
@@ -68,7 +74,9 @@ export default function VendorDashboardScreen() {
         />
       )}>
       {dashboardQuery.isError ? <Notice tone="error" title={ui('Dashboard unavailable')} body={ui('Could not load your dashboard. Pull down to try again.')} /> : null}
-      {offeringsQuery.isError ? <Notice tone="error" title={ui('Packages unavailable')} body={ui('Could not load your packages. Pull down to try again.')} /> : null}
+      {leadsLocked ? <UpgradePrompt title={ui('Requests')} body={ui('Upgrade your plan to receive customer requests.')} source={dashboardQuery.data ?? profileQuery.data} /> : null}
+      {packagesLocked ? <UpgradePrompt title={ui('Packages')} body={ui('Upgrade your plan to manage packages.')} source={offeringsQuery.data} /> : null}
+      {!packagesLocked && offeringsQuery.isError ? <Notice tone="error" title={ui('Packages unavailable')} body={ui('Could not load your packages. Pull down to try again.')} /> : null}
       <View style={styles.metrics}>
         <MetricCard label={t(b('Nieuwe aanvragen', 'New requests'))} value={newLeads} icon="inbox" type={type} onPress={() => router.push({ pathname: '/vendor/leads', params: { view: 'requests' } } as any)} />
         <MetricCard label={t(b('Verstuurde voorstellen', 'Proposals sent'))} value={sentProposals} icon="send" type={type} onPress={() => router.push({ pathname: '/vendor/leads', params: { view: 'proposals' } } as any)} />
@@ -77,7 +85,7 @@ export default function VendorDashboardScreen() {
       <View style={styles.sectionHeading}>
         <View style={styles.sectionTitleRow}>
           <Text style={[styles.sectionTitle, { fontSize: type.sectionTitle, lineHeight: type.sectionTitle + 6 }]}>{t(b('Jouw pakketten', 'Your packages'))}</Text>
-          {offerings.length > 0 ? (
+          {!packagesLocked && offerings.length > 0 ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={ui('Add package')}
@@ -90,8 +98,8 @@ export default function VendorDashboardScreen() {
         <Text style={[styles.sectionSub, { fontSize: type.sectionSub, lineHeight: type.sectionSub + 5 }]}>{t(b('Gerechten die je kunt aanbieden, en voor hoeveel mensen.', 'Dishes you can offer, and for how many people.'))}</Text>
       </View>
 
-      {offeringsQuery.isLoading ? <Text style={styles.emptyText}>{ui('Loading offerings…')}</Text> : null}
-      {offeringsQuery.isSuccess
+      {!packagesLocked && offeringsQuery.isLoading ? <Text style={styles.emptyText}>{ui('Loading offerings…')}</Text> : null}
+      {!packagesLocked && offeringsQuery.isSuccess
         ? offerings?.length
           ? offerings.map((item) => <OfferingSummaryCard key={item.id} item={item} />)
           : <EmptyState icon="food" title={ui('No packages yet')} body={t(b('Voeg je cateringpakketten toe zodat klanten zien wat je aanbiedt.', 'Add your catering packages so customers can see what you offer.'))} actionVariant="primary" action={ui('Add package')} onAction={() => router.push('/vendor/add-package')} />

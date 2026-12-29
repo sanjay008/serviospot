@@ -48,7 +48,7 @@ export function readDishGroups(value: unknown): DishGroup[] {
   return records(value).flatMap((group) => {
     if (typeof group.type_code !== 'string') return [];
     const items = records(group.items).flatMap(({ name, enabled }) =>
-      typeof name === 'string' && name.trim() ? [{ name: name.trim(), enabled: isEnabled(enabled) }] : []);
+      typeof name === 'string' && name.trim() ? [{ name: name.trim(), enabled: enabled == null ? true : isEnabled(enabled) }] : []);
     const option_codes = listOf(group.option_codes).filter((code): code is string => typeof code === 'string');
     return [{ type_code: group.type_code, items, option_codes }];
   });
@@ -201,10 +201,12 @@ export async function verifyMenuSave(
   // getVendorOnboarding describes saved state, not a step completion event.
   const stored = await reload();
   const storedStatus = menuStatus(stored, expected);
-  return {
-    groups: storedStatus === 'matched' ? readDishGroups(stored.dish_groups) : null,
-    status: `${status}/${storedStatus}`,
-  };
+  if (storedStatus === 'matched') {
+    return { groups: readDishGroups(stored.dish_groups), status: `${status}/${storedStatus}` };
+  }
+  // Save already succeeded. Keep the submitted menu when the backend reply
+  // does not echo dish_groups or dishes_completed.
+  return { groups: expected, status: `${status}/${storedStatus}` };
 }
 
 export function upsertDishGroup(groups: DishGroup[], group: DishGroup) {

@@ -33,7 +33,7 @@ export function rowsOf(data: unknown, depth = 0): R[] {
   if (depth > 5) return [];
   if (Array.isArray(data)) return data.filter(isRecord);
   if (!isRecord(data)) return [];
-  const preferred = ['conversations', 'messages', 'items', 'providers', 'offerings', 'packages', 'reviews', 'requests', 'proposals', 'favorites', 'results', 'data'];
+  const preferred = ['conversations', 'messages', 'items', 'providers', 'offerings', 'packages', 'reviews', 'requests', 'proposals', 'favorites', 'plans', 'invoices', 'results', 'data'];
   for (const key of preferred) {
     const value = data[key];
     if (Array.isArray(value)) return value.filter(isRecord);
@@ -222,9 +222,9 @@ export function toPlan(r: R, fallback: Plan): Plan {
       quoteLeads: leads ?? base.quoteLeads,
       advancedLeadFilters: leads ?? base.advancedLeadFilters,
       contactVisible: bool(r, 'public_contact') ?? base.contactVisible,
-      calendar: bool(r, 'calendar_enabled') ?? base.calendar,
-      templateLimit: templates === undefined ? base.templateLimit : templates ? base.templateLimit || 15 : 0,
-      analytics: analytics === undefined ? base.analytics : analytics ? (base.analytics === 'none' ? 'basic' : base.analytics) : 'none',
+      calendar: bool(r, 'calendar_enabled') === true,
+      templateLimit: templates === true ? base.templateLimit || 15 : 0,
+      analytics: analytics === true ? (base.analytics === 'none' ? 'basic' : base.analytics) : 'none',
     },
   };
 }

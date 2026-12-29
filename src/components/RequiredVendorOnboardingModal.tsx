@@ -33,7 +33,7 @@ export function RequiredVendorOnboardingModal() {
     if (result.ok) {
       router.replace(result.destination);
     } else {
-      setError(result.message || ui('Could not switch account. Please try again.'));
+      setError(result.message);
       return;
     }
   };

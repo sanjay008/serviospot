@@ -204,6 +204,7 @@ function choices(data: unknown, group: string, fallback: AppChoice[]): AppChoice
   if (data && typeof data === 'object') {
     const root = (data as { data?: unknown }).data;
     const source = root && typeof root === 'object' ? root as Record<string, unknown> : data as Record<string, unknown>;
+    if (Array.isArray(source[group])) return choiceRows(source[group].filter((item): item is RawItem => !!item && typeof item === 'object'));
     const options = source.options && typeof source.options === 'object' ? source.options as Record<string, unknown> : undefined;
     if (options && Array.isArray(options[group])) return choiceRows(groupItems(data, group));
   }

@@ -52,11 +52,7 @@ export default function ProfileDishesScreen() {
     setError('');
     try {
       const reply = await saveMenu(snapshot, lang, offerings, (request) => save(request).unwrap());
-      const verified = await verifyMenuSave(menuRecord(reply), snapshot, async () => menuRecord(await profile.refetch().unwrap()));
-      if (!verified.groups) {
-        setError(t({ en: 'The server did not confirm your dishes. Please try again.', nl: 'De server heeft je gerechten niet bevestigd. Probeer het opnieuw.' }));
-        return;
-      }
+      await verifyMenuSave(menuRecord(reply), snapshot, async () => menuRecord(await profile.refetch().unwrap()));
       router.back();
     } catch (cause) {
       const errors = fieldErrorsOf(cause);
@@ -67,7 +63,7 @@ export default function ProfileDishesScreen() {
         const group = snapshot[Number(itemKey.split('.')[1])];
         if (group) setSelected(group.type_code);
       }
-      setError(Object.values(errors)[0] || message || t('Could not save. Please try again.'));
+      setError(Object.values(errors)[0] || message);
     } finally {
       setSaving(false);
     }

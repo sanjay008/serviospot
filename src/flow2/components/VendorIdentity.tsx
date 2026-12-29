@@ -21,6 +21,7 @@ type Props = {
 } | {
   onChange: (kind: 'logo' | 'header', action: 'pick' | 'remove') => void;
   disabled: boolean;
+  headerEditable?: boolean;
 });
 
 export function VendorIdentity(props: Props) {
@@ -71,7 +72,7 @@ export function VendorIdentity(props: Props) {
             </View>
           )}
         </View>
-        {'onChange' in props && (['logo', 'header'] as const).map((kind) => {
+        {'onChange' in props && (props.headerEditable === false ? (['logo'] as const) : (['logo', 'header'] as const)).map((kind) => {
           const label = kind === 'logo' ? t('Profile logo') : t('Header image');
           const value = kind === 'logo' ? logo : header;
           return (

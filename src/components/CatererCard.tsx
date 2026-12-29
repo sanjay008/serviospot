@@ -23,6 +23,9 @@ export type CatererCardModel = {
   guests?: string;
   favorite: boolean;
   favoriteBusy?: boolean;
+  distanceKm?: number;
+  premium?: boolean;
+  services?: string;
 };
 
 export function CatererCard({
@@ -55,12 +58,16 @@ export function CatererCard({
           <View style={styles.heading}>
             <Text style={[styles.name, { fontSize: type.body, lineHeight: type.body + 4 }]} numberOfLines={2}>{caterer.name}</Text>
             {caterer.verified ? <Icon name="verified" color={palette.accent} size={15} /> : null}
+            {caterer.premium ? <Text style={[styles.premium, caption]}>{t(b('Premium', 'Premium'))}</Text> : null}
           </View>
           {caterer.specialties ? <Text style={[styles.specialties, caption]} numberOfLines={1}>{caterer.specialties}</Text> : null}
-          {caterer.city ? (
+          {caterer.services ? <Text style={[styles.specialties, caption]} numberOfLines={1}>{caterer.services}</Text> : null}
+          {caterer.city || caterer.distanceKm != null ? (
             <View style={styles.meta}>
               <Icon name="pin" color={palette.muted} size={13} />
-              <Text style={[styles.detail, caption]} numberOfLines={1}>{caterer.city}</Text>
+              <Text style={[styles.detail, caption]} numberOfLines={1}>
+                {[caterer.city, caterer.distanceKm != null ? `${caterer.distanceKm.toFixed(1)} km` : ''].filter(Boolean).join(' · ')}
+              </Text>
             </View>
           ) : null}
           <View style={styles.facts}>
@@ -113,6 +120,7 @@ const styles = StyleSheet.create({
   copy: { flex: 1, minWidth: 0, alignSelf: 'center', gap: 3 },
   heading: { flexDirection: 'row', gap: 4, alignItems: 'center' },
   name: { flexShrink: 1, fontWeight: '700', color: palette.ink },
+  premium: { color: palette.gold, fontWeight: '700' },
   specialties: { color: palette.accentDark, fontWeight: '500' },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' },
   facts: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 10, rowGap: 3 },

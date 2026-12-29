@@ -21,7 +21,7 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function RequestSummary({ request }: { request: RequestDraft }) {
+export function RequestSummary({ request, hideFood = false }: { request: RequestDraft; hideFood?: boolean }) {
   const { t, lang } = useApp();
   const lists = useAppOptions();
   const yesNo = (value: 'yes' | 'no') => labelOf(lists.yesNo, value, lang);
@@ -51,6 +51,7 @@ export function RequestSummary({ request }: { request: RequestDraft }) {
         {request.staff === 'no' ? <Row label={t(b('Bezorg- / ophaaltijd', 'Delivery / pickup time'))} value={request.handoverTime} /> : null}
       </Card>
 
+      {hideFood ? null : (
       <Card>
         <SectionTitle title={t(b('Keuken en gerechten', 'Cuisine and dishes'))} subtitle={`${lists.counts.reduce((sum, field) => sum + Number(request.counts[field.key] || 0), 0)} ${t(b('verschillende gerechten', 'distinct dishes'))}`} />
         <Row label={t(b('Keukenregio', 'Cuisine region'))} value={labelOf(lists.cuisineRegions, request.cuisineRegion, lang)} />
@@ -61,6 +62,7 @@ export function RequestSummary({ request }: { request: RequestDraft }) {
           <Row key={field.key} label={optionText(field.label, lang)} value={String(request.counts[field.key])} />
         ))}
       </Card>
+      )}
 
       <Card>
         <SectionTitle title={t(b('Bediening, taken en materialen', 'Staff, tasks and equipment'))} />
@@ -73,11 +75,13 @@ export function RequestSummary({ request }: { request: RequestDraft }) {
 
       <Card>
         <SectionTitle title={t(b('Extra wensen en dieet', 'Extra wishes and diet'))} />
-        <Row label={t(b('Drank', 'Drinks'))} value={yesNo(request.drinks)} />
-        <Row label={t(b('Halal vereist', 'Halal required'))} value={yesNo(request.halal)} />
-        <Row label={t(b('Veganistische opties', 'Vegan options'))} value={yesNo(request.vegan)} />
-        <Row label={t(b('Allergieën', 'Allergies'))} value={request.allergies || t(b('Geen opgegeven', 'None given'))} />
-        <Row label={t(b('Verboden ingrediënten', 'Forbidden ingredients'))} value={request.forbidden || t(b('Geen', 'None'))} />
+        <Row label={t(b('Drank', 'Drinks'))} value={(request.requestedDrinks ?? []).length ? (request.requestedDrinks ?? []).map((code) => labelOf(lists.drinkOfferings, code, lang)).join(', ') : yesNo(request.drinks)} />
+        {(request.requestedServices ?? []).length ? <Row label={t(b('Diensten', 'Services'))} value={(request.requestedServices ?? []).map((code) => labelOf(lists.serviceOfferings, code, lang)).join(', ')} /> : null}
+        {(request.requestedRentals ?? []).length ? <Row label={t(b('Verhuur', 'Rental'))} value={(request.requestedRentals ?? []).map((code) => labelOf(lists.rentalItems, code, lang)).join(', ')} /> : null}
+        {hideFood ? null : <Row label={t(b('Halal vereist', 'Halal required'))} value={yesNo(request.halal)} />}
+        {hideFood ? null : <Row label={t(b('Veganistische opties', 'Vegan options'))} value={yesNo(request.vegan)} />}
+        {hideFood ? null : <Row label={t(b('Allergieën', 'Allergies'))} value={request.allergies || t(b('Geen opgegeven', 'None given'))} />}
+        {hideFood ? null : <Row label={t(b('Verboden ingrediënten', 'Forbidden ingredients'))} value={request.forbidden || t(b('Geen', 'None'))} />}
         <Row label={t(b('Budget (incl. btw)', 'Budget (incl. VAT)'))} value={request.budget > 0 ? money(request.budget, lang) : t(b('Onbekend', 'Unknown'))} />
         {request.comments ? <Row label={t(b('Opmerkingen', 'Comments'))} value={request.comments} /> : null}
       </Card>

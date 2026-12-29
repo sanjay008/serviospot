@@ -1,5 +1,5 @@
 import { api } from '@/api/baseApi';
-import type { ApiList, ApiRecord, Id, OutcomeBody, ProposalResponseBody, RequestBody, ReviewBody } from '@/api/types';
+import type { ApiList, ApiRecord, Id, OutcomeBody, ProposalResponseBody, ReviewBody } from '@/api/types';
 
 export const customerApi = api.injectEndpoints({
   endpoints: (build) => ({
@@ -15,10 +15,10 @@ export const customerApi = api.injectEndpoints({
       query: (favorite_id) => ({ path: 'serviospot/deleteFavorite', body: { favorite_id } }),
       invalidatesTags: ['Favorite'],
     }),
-    saveRequestDraft: build.mutation<ApiRecord, Partial<RequestBody> & { step?: number; draft_id?: Id; provider_id?: Id }>({
+    saveRequestDraft: build.mutation<ApiRecord, Record<string, unknown>>({
       query: (body) => ({ path: 'serviospot/saveRequestDraft', body }),
     }),
-    submitRequest: build.mutation<ApiRecord, Partial<RequestBody> & { consent: true; draft_id?: Id }>({
+    submitRequest: build.mutation<ApiRecord, Record<string, unknown> & { consent: true; draft_id?: Id }>({
       query: (body) => ({ path: 'serviospot/submitRequest', body }),
       invalidatesTags: ['Request'],
     }),
@@ -34,7 +34,7 @@ export const customerApi = api.injectEndpoints({
       query: (body) => ({ path: 'serviospot/cancelRequest', body }),
       invalidatesTags: ['Request'],
     }),
-    updateRequest: build.mutation<ApiRecord, RequestBody & { request_id: Id }>({
+    updateRequest: build.mutation<ApiRecord, Record<string, unknown> & { request_id: Id }>({
       query: (body) => ({ path: 'serviospot/updateRequest', body }),
       invalidatesTags: ['Request', 'Proposal'],
     }),

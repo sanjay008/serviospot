@@ -1,8 +1,8 @@
 import { router, useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useCreateMolliePaymentMutation, useGetMolliePaymentMutation, useGetPlansQuery, useGetSubscriptionQuery } from '@/api';
+import { useChangeSubscriptionMutation, useGetMolliePaymentMutation, useGetPlansQuery, useGetSubscriptionQuery, useGetVendorDashboardQuery, useGetVendorProfileQuery } from '@/api';
 import { Button } from '@/flow2/components/Button';
 import { Card } from '@/flow2/components/Card';
 import { Header } from '@/flow2/components/Header';
@@ -12,8 +12,9 @@ import { palette } from '@/flow2/constants/theme';
 import { b } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
 import { useType } from '@/hooks/use-type';
-import { checkoutMode, confirmPlanPayment, type Checkout } from '@/payments/onboardingPlan';
+import { applyPlanChange, previewPlanChange } from '@/payments/changePlan';
 import { planCards, subscriptionPlan } from '@/payments/planCards';
+import { changeConfirmMessage, formatDay, subscriptionOf } from '@/payments/subscription';
 
 export default function UpgradePlansScreen() {
   const { t } = useApp();
@@ -21,91 +22,132 @@ export default function UpgradePlansScreen() {
   const navigation = useNavigation();
   const plans = useGetPlansQuery(undefined, { refetchOnMountOrArgChange: true });
   const subscription = useGetSubscriptionQuery(undefined, { refetchOnMountOrArgChange: true });
-  const [create] = useCreateMolliePaymentMutation();
+  const profile = useGetVendorProfileQuery(undefined, { refetchOnMountOrArgChange: true });
+  const dashboard = useGetVendorDashboardQuery(undefined, { refetchOnMountOrArgChange: true });
+  const [changeSubscription] = useChangeSubscriptionMutation();
   const [verify] = useGetMolliePaymentMutation();
-  const pending = useRef<Checkout | null>(null);
   const busy = useRef(false);
-  const [pendingPlan, setPendingPlan] = useState('');
   const [paying, setPaying] = useState('');
   const [error, setError] = useState('');
-  const active = subscriptionPlan(subscription.data) || 'free';
+  const [notice, setNotice] = useState('');
+  const [confirm, setConfirm] = useState<{ plan: string; name: string; message: string } | null>(null);
+  const current = subscriptionOf(subscription.data, profile.data, dashboard.data);
+  const active = current?.planCode || subscriptionPlan(subscription.data) || 'free';
   const tx = (key: string) => t(b(key === 'month' ? 'maand' : 'Gratis', key));
   const cards = planCards(plans.data, tx);
-  const mode = (data: unknown) => checkoutMode(data && typeof data === 'object' && 'payment' in data ? data : subscription.data);
-  const ready = mode(plans.data) === 'checkout';
   const failed = plans.isError || subscription.isError;
   const loading = plans.isLoading || subscription.isLoading;
   const refresh = () => { void plans.refetch(); void subscription.refetch(); };
 
-  async function pay(plan: Checkout['plan'], cents: number) {
+  const reload = () => Promise.all([subscription.refetch(), profile.refetch(), dashboard.refetch(), plans.refetch()]);
+
+  async function startChange(plan: string, name: string) {
     if (busy.current) return;
     busy.current = true;
     setPaying(plan);
     setError('');
+    setNotice('');
     try {
-      if (!pending.current) {
-        const latest = await plans.refetch().unwrap();
-        const price = planCards(latest, tx).find(item => item.code === plan)?.centsValue;
-        if (mode(latest) !== 'checkout' || price !== cents || !(cents > 0)) {
-          setError(t(b('Controleer de prijs en kies opnieuw.', 'Review the updated price and select your plan again.')));
-          return;
-        }
-      }
-      const result = await confirmPlanPayment(plan, pending,
-        body => create(body).unwrap(), body => verify(body).unwrap());
-      if (result === 'confirmed') {
-        void subscription.refetch();
-        if (navigation.isFocused()) router.back();
+      const preview = await previewPlanChange(plan, (body) => changeSubscription(body).unwrap());
+      setConfirm({
+        plan,
+        name,
+        message: changeConfirmMessage(preview.change.action, preview.change, name),
+      });
+    } catch (cause) {
+      setError(cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' ? cause.message : t(b('Abonnement wijzigen is niet gelukt.', 'Could not preview this plan change.')));
+    } finally {
+      busy.current = false;
+      setPaying('');
+    }
+  }
+
+  async function confirmChange() {
+    if (!confirm || busy.current) return;
+    busy.current = true;
+    setPaying(confirm.plan);
+    setError('');
+    try {
+      const result = await applyPlanChange(
+        confirm.plan,
+        (body) => changeSubscription(body).unwrap(),
+        (body) => verify(body).unwrap(),
+      );
+      setConfirm(null);
+      await reload();
+      if (result.refundedCents > 0) setNotice(t(b('Het kleine goedkeuringsbedrag is teruggestort.', 'The small approval amount has been refunded.')));
+      if (result.status === 'failed') {
+        setError(t(b('Betaling niet bevestigd. Probeer het opnieuw.', 'Payment was not confirmed. Please try again.')));
         return;
       }
-      setError(result === 'pending' || result === 'open'
-        ? t(b('Betaling nog niet bevestigd. Controleer de status opnieuw.', 'Payment is pending. Check the status again.'))
-        : t(b('Betaling niet bevestigd. Probeer het opnieuw.', 'Payment was not confirmed. Please try again.')));
+      if (result.status === 'pending') {
+        setError(t(b('Betaling nog niet bevestigd. Controleer de status opnieuw.', 'Payment is pending. Check the status again.')));
+        return;
+      }
+      if (navigation.isFocused()) router.back();
     } catch {
       setError(t(b('Betaling kon niet worden gecontroleerd. Probeer het opnieuw.', 'Could not verify payment. Please try again.')));
     } finally {
       busy.current = false;
-      setPendingPlan(pending.current?.plan ?? '');
       setPaying('');
     }
   }
 
   return (
     <Screen loading={loading} canvas={palette.bg} header={<Header title={t(b('Abonnementen', 'Subscription plans'))} back />}
-      footer={error ? <Notice tone="error" body={error} /> : undefined}>
+      footer={error ? <Notice tone="error" body={error} /> : notice ? <Notice tone="success" body={notice} /> : undefined}>
       <Text style={[styles.intro, { fontSize: type.body }]}>{t(b('Vergelijk abonnementen om volledige aanvragen te bekijken en voorstellen te sturen.', 'Compare plans to view full requests and send proposals.'))}</Text>
-      {!loading && (failed || !ready) ? (
+      {!loading && failed ? (
         <View style={styles.list}>
-          <Notice tone="warning" body={failed ? t(b('Abonnementen laden mislukt.', 'Could not load plans.')) : t(b('Online betalen is momenteel niet beschikbaar.', 'Online payment is currently unavailable.'))} />
+          <Notice tone="warning" body={t(b('Abonnementen laden mislukt.', 'Could not load plans.'))} />
           <Button variant="secondary" label={t(b('Opnieuw proberen', 'Retry'))} onPress={refresh} />
         </View>
       ) : null}
-      {!failed && cards.map(({ code, name, price, centsValue, features, summary }) => {
-        const current = code === active;
-        const retry = pendingPlan === code;
-        const description = summary || (features.length ? '' : code === 'free'
-          ? t(b('Bekijk een voorbeeld van passende aanvragen.', 'Preview matching requests.'))
-          : t(b('Bekijk volledige aanvragen en stuur voorstellen.', 'View full requests and send proposals.')));
+      {!failed && cards.map(({ code, name, price, features, summary, trialUntil, change }) => {
+        const currentPlan = code === active;
+        const action = change.action;
+        const canChoose = !currentPlan && action !== 'none' && action !== 'cancel';
         return (
           <Card key={code}>
             <View style={styles.heading}>
               <Text style={[styles.title, { fontSize: type.sectionTitle }]}>{name}</Text>
-              {current ? <Text style={[styles.badge, { fontSize: type.caption }]}>{t(b('Huidig', 'Current plan'))}</Text> : null}
+              {currentPlan ? <Text style={[styles.badge, { fontSize: type.caption }]}>{t(b('Huidig', 'Current plan'))}</Text> : null}
             </View>
             <Text style={[styles.price, { fontSize: type.cardTitle }]}>{price || t(b('Prijs niet beschikbaar', 'Price unavailable'))}</Text>
-            {description ? <Text style={[styles.intro, { fontSize: type.secondary }]}>{description}</Text> : null}
-            {features.map((item, index) => <Text key={index} style={[styles.intro, { fontSize: type.secondary }]}>✓  {t(item)}</Text>)}
-            {code !== 'free' && !current && active !== 'platinum' ? (
-              <Button label={retry ? t(b('Betaling controleren', 'Check payment')) : t(b('Betalen met Mollie', 'Pay with Mollie'))}
+            {trialUntil ? <Text style={[styles.intro, { fontSize: type.secondary }]}>{t(b('Gratis tot', 'Free until'))} {formatDay(trialUntil) || trialUntil}</Text> : null}
+            {summary ? <Text style={[styles.intro, { fontSize: type.secondary }]}>{summary}</Text> : null}
+            {features.map((item, index) => <Text key={index} style={[styles.intro, { fontSize: type.secondary }]}>✓  {item}</Text>)}
+            {canChoose ? (
+              <Button label={actionLabel(action, t)}
                 variant={code === 'gold' ? 'primary' : 'outline'} loading={paying === code}
-                disabled={!!paying || (!retry && (!ready || !!pendingPlan || !price || plans.isFetching || subscription.isFetching))}
-                onPress={() => void pay(code, centsValue)} />
+                disabled={!!paying || plans.isFetching || subscription.isFetching}
+                onPress={() => void startChange(code, name)} />
             ) : null}
           </Card>
         );
       })}
+      <Modal visible={!!confirm} transparent animationType="fade" onRequestClose={() => setConfirm(null)}>
+        <View style={styles.backdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setConfirm(null)} />
+          <View style={styles.dialog}>
+            <Text style={[styles.title, { fontSize: type.sectionTitle }]}>{confirm?.name}</Text>
+            <Text style={[styles.intro, { fontSize: type.secondary }]}>{confirm?.message}</Text>
+            <Button label={t(b('Bevestigen', 'Confirm'))} loading={!!paying} onPress={() => void confirmChange()} />
+            <Button label={t(b('Annuleren', 'Cancel'))} variant="secondary" onPress={() => setConfirm(null)} />
+          </View>
+        </View>
+      </Modal>
     </Screen>
   );
+}
+
+function actionLabel(action: string, t: (value: { nl: string; en: string }) => string) {
+  if (action === 'trial') return t(b('Start trial', 'Start trial'));
+  if (action === 'upgrade') return t(b('Upgrade', 'Upgrade'));
+  if (action === 'downgrade') return t(b('Downgrade', 'Downgrade'));
+  if (action === 'resume') return t(b('Hervatten', 'Resume'));
+  if (action === 'free') return t(b('Naar gratis', 'Switch to Free'));
+  return t(b('Kiezen', 'Choose'));
 }
 
 const styles = StyleSheet.create({
@@ -115,4 +157,6 @@ const styles = StyleSheet.create({
   title: { fontWeight: '700', color: palette.ink },
   price: { color: palette.accentDark, fontWeight: '700' },
   badge: { borderRadius: 16, paddingHorizontal: 10, paddingVertical: 5, color: palette.white, backgroundColor: palette.accentDark, fontWeight: '600' },
+  backdrop: { flex: 1, backgroundColor: palette.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  dialog: { width: '100%', maxWidth: 420, backgroundColor: palette.surface, borderRadius: 18, padding: 18, gap: 10 },
 });

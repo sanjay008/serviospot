@@ -39,7 +39,7 @@ const ACTIVE_API_PATHS = new Set([
     'getNotifications', 'getUnreadCount', 'markNotificationRead', 'markAllNotificationsRead',
     'getNotificationSettings', 'updateNotificationSettings', 'getLegal', 'saveReport',
     'exportAccount', 'deleteAccount', 'contactAdmin', 'getConversations', 'getMessages', 'sendMessage',
-    'getCategories', 'getPlans', 'getProviders', 'searchProviders', 'getProviderDetails',
+    'getCategories', 'getPlans', 'getProviders', 'searchProviders', 'getPackages', 'searchPackages', 'getProviderDetails',
     'getProviderOfferings', 'getProviderReviews', 'getOffering', 'getFavorites', 'saveFavorite',
     'deleteFavorite', 'saveRequestDraft', 'submitRequest', 'getRequests', 'getRequestDetails',
     'cancelRequest', 'updateRequest', 'duplicateRequest', 'closeRequest', 'getProposals',
@@ -49,6 +49,7 @@ const ACTIVE_API_PATHS = new Set([
     'getContactRelease', 'getVendorProfile', 'updateVendorProfile', 'saveVerification',
     'saveVendorServices', 'saveOffering', 'updateOffering', 'setOfferingActive',
     'getSubscription', 'saveSubscription', 'createMolliePayment', 'getMolliePayment', 'getInvoices', 'getPreferences', 'savePreferences',
+    'changeSubscription', 'cancelSubscription', 'resumeSubscription', 'updateProfileVisibility',
     'getCalendar', 'saveCalendar', 'getTemplates', 'saveTemplate', 'deleteTemplate',
     'getAnalytics', 'getVendorReviews', 'saveReviewResponse',
     'getVendorImages', 'uploadVendorImages', 'deleteVendorImage',
@@ -92,10 +93,20 @@ export class ApiError extends Error {
     message: string,
     readonly status: number,
     readonly errors: Record<string, string> = {},
+    readonly upgradeRequired = false,
+    readonly payload: unknown = null,
   ) {
     super(message);
     this.name = 'ApiError';
   }
+}
+
+function upgradeRequiredOf(reply: unknown, depth = 0): boolean {
+  if (depth > 4 || !reply || typeof reply !== 'object') return false;
+  const record = reply as Record<string, unknown>;
+  const flag = record.upgrade_required ?? record.upgradeRequired;
+  if (flag === true || flag === 1 || flag === '1' || flag === 'true') return true;
+  return upgradeRequiredOf(record.data, depth + 1);
 }
 
 const loggedEndpoints = new Set([
@@ -103,7 +114,7 @@ const loggedEndpoints = new Set([
   'saveRequestDraft', 'submitRequest', 'getRequests', 'getRequestDetails',
   'updateRequest', 'duplicateRequest', 'cancelRequest', 'closeRequest',
   'getVendorOnboarding', 'saveVendorOnboarding',
-  'me', 'updateMe', 'getVendorProfile', 'updateVendorProfile',
+  'me', 'updateMe', 'getVendorProfile', 'updateVendorProfile', 'updateProfileVisibility',
 ]);
 
 const LOG_LIMIT = 500000;
@@ -217,7 +228,7 @@ export async function apiRequest<T>(
   const failure = recoveryFailure(normalizedPath, response.status, record);
   if (failure) {
     const message = response.ok && record?.status === true ? failure.message : responseMessage(reply, failure.message);
-    throw new ApiError(message, failure.status, fieldErrorsOf(reply));
+    throw new ApiError(message, failure.status, fieldErrorsOf(reply), upgradeRequiredOf(reply), reply);
   }
   const statusRejected = record?.status === false;
   if (!response.ok || statusRejected) {
@@ -225,7 +236,7 @@ export async function apiRequest<T>(
     const status = typeof record?.status_code === 'number' ? record.status_code : response.status;
     logReply(status, reply, true);
     if (options.auth !== false && authToken && isExpiredAuth(status, message)) onAuthExpired?.();
-    throw new ApiError(message, status, fieldErrorsOf(reply));
+    throw new ApiError(message, status, fieldErrorsOf(reply), upgradeRequiredOf(reply), reply);
   }
 
   logReply(response.status, reply);

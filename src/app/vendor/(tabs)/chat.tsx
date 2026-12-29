@@ -6,11 +6,14 @@ import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router
 
 import { ConversationList } from '@/components/ConversationList';
 import { RealtimeChat } from '@/components/RealtimeChat';
+import { focusChatScreen } from '@/notifications/activeChat';
 import { ChatTopBar } from '@/components/ChatTopBar';
 import { Button } from '@/flow2/components/Button';
 import { Header } from '@/flow2/components/Header';
 import { Screen } from '@/flow2/components/Screen';
-import { API_ENABLED, useGetConversationsQuery } from '@/api';
+import { API_ENABLED, useGetConversationsQuery, useGetVendorDashboardQuery, useGetVendorProfileQuery } from '@/api';
+import { planFeaturesOf } from '@/payments/planFeatures';
+import { UpgradePrompt } from '@/flow2/components/UpgradePrompt';
 import { useApp as useSession } from '@/state/store';
 import { rowsOf, textOf } from '@/api/mappers';
 
@@ -22,6 +25,9 @@ export default function VendorChatTab() {
   const { conversation } = useLocalSearchParams<{ conversation?: string }>();
   const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
   const query = useGetConversationsQuery(undefined, { skip: !enabled });
+  const profileQuery = useGetVendorProfileQuery(undefined, { skip: !enabled });
+  const dashboardQuery = useGetVendorDashboardQuery(undefined, { skip: !enabled });
+  const chatOn = planFeaturesOf(profileQuery.data, dashboardQuery.data).chatEnabled;
   const conversations = rowsOf(query.data).map((row) => {
     const id = textOf(row, 'conversation_id', 'id') || '';
     const preview = textOf(row, 'last_message');
@@ -43,6 +49,7 @@ export default function VendorChatTab() {
     navigation.setOptions({ tabBarStyle: activeId ? { display: 'none' } : tabBarStyle });
   }, [activeId, navigation, tabBarStyle]);
 
+  useFocusEffect(useCallback(() => focusChatScreen(), []));
   useFocusEffect(useCallback(() => {
     if (!activeId) return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -64,6 +71,7 @@ export default function VendorChatTab() {
   }
 
   if (!enabled) return <Screen header={<Header title={ui('Conversations')} />}><Text style={styles.status}>{ui('Sign in as a vendor and enable the API to load conversations.')}</Text></Screen>;
+  if (!chatOn) return <Screen header={<Header title={ui('Conversations')} />}><UpgradePrompt title={ui('Chat')} body={ui('Upgrade your plan to use chat.')} source={profileQuery.data ?? dashboardQuery.data} /></Screen>;
   if (query.isError) return <Screen header={<Header title={ui('Conversations')} />} onRefresh={() => { void query.refetch(); }}><Text style={styles.status}>{ui('Could not load conversations from the server.')}</Text><Button label={ui('Try again')} variant="secondary" onPress={() => { void query.refetch(); }} /></Screen>;
   return <ConversationList
     items={conversations}

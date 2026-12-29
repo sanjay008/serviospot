@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AnalyticsScreenTracker } from '@/analytics';
 import { BrandSplash } from '@/components/BrandSplash';
+import { FirstSetupGate } from '@/components/FirstSetup';
 import { InAppUpdateChecker } from '@/components/InAppUpdateChecker';
 import { NotificationSetup } from '@/components/NotificationSetup';
 import { RequiredVendorOnboardingModal } from '@/components/RequiredVendorOnboardingModal';
@@ -44,12 +45,14 @@ export default function RootLayout() {
           <BootGate>
             <Flow2Provider>
               <AppOptionsProvider>
-                <AnalyticsScreenTracker />
-                <NotificationSetup>
-                  <Stack screenOptions={{ animation: reduceMotion ? 'none' : 'slide_from_right', headerShown: false, contentStyle: { backgroundColor: palette.bg } }} />
-                </NotificationSetup>
-                <InAppUpdateChecker />
-                <RequiredVendorOnboardingModal />
+                <FirstSetupGate>
+                  <AnalyticsScreenTracker />
+                  <NotificationSetup>
+                    <Stack screenOptions={{ animation: reduceMotion ? 'none' : 'slide_from_right', headerShown: false, contentStyle: { backgroundColor: palette.bg } }} />
+                  </NotificationSetup>
+                  <InAppUpdateChecker />
+                  <RequiredVendorOnboardingModal />
+                </FirstSetupGate>
               </AppOptionsProvider>
             </Flow2Provider>
           </BootGate>

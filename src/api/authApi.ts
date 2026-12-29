@@ -1,4 +1,4 @@
-import type { TicketFields } from './accountRecovery';
+import type { TicketFields, TicketReply } from './accountRecovery';
 import { api } from '@/api/baseApi';
 import { COMPANY_LOGIN, setAuthToken } from '@/api/client';
 import type { ApiRecord, AuthReply, LoginBody, RegisterBody } from '@/api/types';
@@ -62,10 +62,10 @@ export const authApi = api.injectEndpoints({
       },
       onQueryStarted: (_arg, { queryFulfilled }) => keepToken(queryFulfilled),
     }),
-    contactAdmin: build.mutation<{ ticket_number: string }, TicketFields>({
+    contactAdmin: build.mutation<TicketReply, TicketFields>({
       query: (fields) => ({
-        path: 'api/serviospot/contactAdmin', auth: false,
-        body: { ...fields, company_login: COMPANY_LOGIN, subject: 'Account Reactivation Request' },
+        path: 'api/serviospot/contactAdmin',
+        body: { ...fields, company_login: COMPANY_LOGIN, subject: fields.subject?.trim() || 'Account Reactivation Request' },
       }),
     }),
     logout: build.mutation<ApiRecord, void>({

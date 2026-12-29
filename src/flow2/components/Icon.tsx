@@ -48,7 +48,8 @@ export type IconName =
   | 'photo'
   | 'chef'
   | 'whatsapp'
-  | 'trash';
+  | 'trash'
+  | 'ticket';
 
 const ICONS: Record<IconName, () => ReactNode> = {
   bell: () => <Path d="M18 9a6 6 0 0 0-12 0c0 5-2 6-2 8h16c0-2-2-3-2-8M10 20a2.3 2.3 0 0 0 4 0" />,
@@ -279,6 +280,12 @@ const ICONS: Record<IconName, () => ReactNode> = {
       <Path d="M5 7h14" />
       <Path d="M9 7V5h6v2" />
       <Path d="M7 7l1 13h8l1-13" />
+    </>
+  ),
+  ticket: () => (
+    <>
+      <Path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h11A2.5 2.5 0 0 1 20 8.5v1.2a1.8 1.8 0 0 0 0 3.6v1.2A2.5 2.5 0 0 1 17.5 17h-11A2.5 2.5 0 0 1 4 14.5v-1.2a1.8 1.8 0 0 0 0-3.6z" />
+      <Path d="M12 7.5v9" />
     </>
   ),
 };

@@ -17,6 +17,7 @@ import { useAppOptions } from '@/flow2/data/appOptions';
 import { optionText } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
 import { leading, useType } from '@/hooks/use-type';
+import { useApp as useSession } from '@/state/store';
 
 const APP_LOADED_AT = Date.now();
 
@@ -28,6 +29,7 @@ export default function CustomerReviewScreen() {
   const ui = useUiText();
   const { providerId, requestId, providerName } = useLocalSearchParams<{ providerId: string; requestId?: string; providerName?: string }>();
   const { providers, requests, proposalsFor, lang, t } = useApp();
+  const { session } = useSession();
   const reviewFields = useAppOptions().reviewFields.filter((field) => RATING_KEYS.has(field.value as RatingKey));
   const tx = (en: string) => t({ en, nl: en });
   const [selectedRequestId, setSelectedRequestId] = useState(requestId ?? '');
@@ -79,6 +81,20 @@ export default function CustomerReviewScreen() {
       setSubmitting(false);
     }
   };
+
+  if (!session.signedIn || session.mode !== 'customer') {
+    return (
+      <Screen header={<Header title={tx('Write a review')} back />}>
+        <EmptyState
+          icon="star"
+          title={tx('Login required')}
+          body={tx('Rating stars can only be done by registered users.')}
+          action={tx('Log in')}
+          onAction={() => router.push('/customer/auth?role=customer' as never)}
+        />
+      </Screen>
+    );
+  }
 
   if (!openedFromRequest && !eligibleRequests.length) {
     return (

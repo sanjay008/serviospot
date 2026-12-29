@@ -2,6 +2,9 @@ import { OnboardingSheet } from '@/flow2/components/OnboardingSheet';
 import { useAppOptions } from '@/flow2/data/appOptions';
 import { ProfileOfferings } from '@/flow2/components/ProfileOfferings';
 import { planCards, planPrice, subscriptionPlan } from '@/payments/planCards';
+import { isUpgradeRequired, planFeaturesOf } from '@/payments/planFeatures';
+import { UpgradePrompt } from '@/flow2/components/UpgradePrompt';
+import { SubscriptionCard } from '@/flow2/components/SubscriptionCard';
 import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -10,26 +13,24 @@ import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 're
 
 import {
   API_ENABLED,
-  useCreateMolliePaymentMutation,
   useDeleteTemplateMutation,
   useGetCalendarQuery,
   useGetInvoicesQuery,
-  useGetMolliePaymentMutation,
   useGetPlansQuery,
   useGetPreferencesQuery,
   useGetSubscriptionQuery,
   useGetTemplatesQuery,
+  useGetVendorDashboardQuery,
   useGetVendorProfileQuery,
   useGetVendorOnboardingQuery,
   useGetVendorReviewsQuery,
   useSaveCalendarMutation,
   useSavePreferencesMutation,
+  useUpdateProfileVisibilityMutation,
   useSaveReviewResponseMutation,
-  useSaveSubscriptionMutation,
   useSaveTemplateMutation,
   useSaveVendorOnboardingMutation,
   useSaveVerificationMutation,
-  type PlanName,
 } from '@/api';
 import { recordOf, rowsOf, textOf } from '@/api/mappers';
 import { fieldErrorsOf } from '@/api/fieldErrors';
@@ -45,7 +46,7 @@ import { Screen } from '@/flow2/components/Screen';
 import { palette, shadowSoft } from '@/flow2/constants/theme';
 import { useApp as useFlow2 } from '@/flow2/state/app';
 import { useType } from '@/hooks/use-type';
-import { checkoutUrlOf, clearMollieSuccess, currentMollieSuccess, mollieReturnUrl, openMollieCheckout, paymentIdOf, paymentPlanOf, paymentStatusOf, publishMollieSuccess, rememberMollieCheckout, subscribeMollieSuccess } from '@/payments/mollie';
+import { clearMollieSuccess, currentMollieSuccess, subscribeMollieSuccess } from '@/payments/mollie';
 import { useApp as useSession } from '@/state/store';
 
 const STEP_IDS = ['verification', 'services', 'delivery', 'area', 'availability', 'templates', 'reviews', 'subscription'] as const;
@@ -94,14 +95,40 @@ function SelectionButton({ title, summary, children, error, containerRef }: Fiel
   );
 }
 
-function FulfilmentToggle({ title, value, onChange, disabled }: { disabled?: boolean; title: string; value: boolean; onChange: (value: boolean) => void }) {
+function FulfilmentToggle({ title, hint, value, onChange, disabled }: { disabled?: boolean; title: string; hint?: string; value: boolean; onChange: (value: boolean) => void }) {
   const type = useType();
   return (
-    <View style={styles.fulfilmentRow}>
-      <Text style={[styles.formSubTitle, { fontSize: type.body }]}>{title}</Text>
-      <Switch accessibilityLabel={title} disabled={disabled} value={value} onValueChange={onChange} trackColor={{ false: palette.line, true: palette.mintDark }} thumbColor={palette.surface} />
+    <View style={styles.visibilityBlock}>
+      <View style={styles.fulfilmentRow}>
+        <Text style={[styles.formSubTitle, { fontSize: type.body }]}>{title}</Text>
+        <Switch accessibilityLabel={title} disabled={disabled} value={value} onValueChange={onChange} trackColor={{ false: palette.line, true: palette.mintDark }} thumbColor={palette.surface} />
+      </View>
+      {hint ? <Text style={[styles.hint, { fontSize: type.small, lineHeight: type.small + 4 }]}>{hint}</Text> : null}
     </View>
   );
+}
+
+function flagState(...values: unknown[]) {
+  for (const value of values) {
+    const parsed = booleanValue(value);
+    if (parsed !== undefined) return parsed;
+  }
+  return undefined;
+}
+
+function visibilityFrom(data: unknown) {
+  const profile = recordOf(data, 'profile', 'vendor', 'provider');
+  const prefs = recordOf(data, 'preferences') ?? profile;
+  return {
+    hidden: flagState(profile?.profile_hidden, profile?.hide_profile, prefs?.hide_profile, prefs?.profile_hidden),
+    offers: flagState(profile?.offers_while_hidden, profile?.receive_offers_while_hidden, prefs?.receive_offers_while_hidden, prefs?.offers_while_hidden),
+  };
+}
+
+function saveErrorMessage(cause: unknown, fallback: string) {
+  return cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' && cause.message.trim()
+    ? cause.message
+    : fallback;
 }
 
 function GuestLimitInputs({ values, setValues, minKey, maxKey, tx, field, clear }: {
@@ -129,7 +156,7 @@ export default function CompleteProfileScreen() {
   const ui = useUiText();
   const appOptions = useAppOptions();
   const params = useLocalSearchParams<{ step?: string }>();
-  const requested = STEP_IDS.includes(params.step as typeof STEP_IDS[number]) ? params.step : '';
+  const requestedParam = STEP_IDS.includes(params.step as typeof STEP_IDS[number]) ? params.step : '';
   const { onboarding, t } = useFlow2();
   const tx = (en: string) => t({ en, nl: en });
   const { session, restored } = useSession();
@@ -137,6 +164,7 @@ export default function CompleteProfileScreen() {
   const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
 
   const vendorProfileQuery = useGetVendorProfileQuery(undefined, { skip: !enabled });
+  const dashboardQuery = useGetVendorDashboardQuery(undefined, { skip: !enabled });
   const vendorOnboardingQuery = useGetVendorOnboardingQuery(undefined, { skip: !enabled });
   const prefsQuery = useGetPreferencesQuery(undefined, { skip: !enabled });
   const calendarQuery = useGetCalendarQuery(undefined, { skip: !enabled });
@@ -148,10 +176,8 @@ export default function CompleteProfileScreen() {
 
   const [saveVerification, verificationState] = useSaveVerificationMutation();
   const [saveVendorOnboarding, onboardingSaveState] = useSaveVendorOnboardingMutation();
-  const [saveSubscription, subscriptionState] = useSaveSubscriptionMutation();
-  const [createMolliePayment, mollieCreateState] = useCreateMolliePaymentMutation();
-  const [getMolliePayment, mollieStatusState] = useGetMolliePaymentMutation();
   const [savePreferences, preferencesState] = useSavePreferencesMutation();
+  const [updateProfileVisibility] = useUpdateProfileVisibilityMutation();
   const [saveCalendar, calendarState] = useSaveCalendarMutation();
   const [saveTemplate, templateState] = useSaveTemplateMutation();
   const [deleteTemplate, deleteTemplateState] = useDeleteTemplateMutation();
@@ -224,9 +250,18 @@ export default function CompleteProfileScreen() {
   const firstOpenReview = reviewRows.find((row) => !textOf(row, 'vendor_response', 'response'));
   const [calendarDialog, setCalendarDialog] = useState<'upgrade' | 'access' | null>(null);
   const [savingVisibility, setSavingVisibility] = useState(false);
-  const hidden = booleanValue(prefsRecord?.hide_profile) ?? false;
-  const offers = booleanValue(prefsRecord?.receive_offers_while_hidden) ?? false;
+  const visibility = visibilityFrom(vendorProfileQuery.data);
+  const prefVisibility = visibilityFrom(prefsQuery.data);
+  const hidden = visibility.hidden ?? prefVisibility.hidden ?? false;
+  const offers = visibility.offers ?? prefVisibility.offers ?? false;
+  const hideKeepOffers = hidden && offers;
+  const hideAll = hidden && !offers;
   const planCode = subscriptionPlan(recordOf(subscriptionQuery.data) ?? subscriptionQuery.data);
+  const features = planFeaturesOf(vendorProfileQuery.data, dashboardQuery.data, vendorOnboardingQuery.data, subscriptionQuery.data, plansQuery.data);
+  const reviewsLocked = (features.present && !features.reviewsEnabled) || isUpgradeRequired(reviewsQuery.data);
+  const requested = requestedParam === 'availability' && !features.calendarEnabled ? ''
+    : requestedParam === 'templates' && !features.templatesEnabled ? ''
+    : requestedParam;
   const planLabel = planCode === 'gold' ? 'Gold' : planCode === 'platinum' ? 'Platinum'
     : planCode === 'free' ? tx('Free') : subscriptionQuery.isFetching ? '…' : ui('Unknown');
   const subscription = recordOf(subscriptionQuery.data, 'subscription');
@@ -235,7 +270,7 @@ export default function CompleteProfileScreen() {
     .map(row => planPrice(row ?? undefined))
     .find(value => Number.isFinite(value) && value >= 0);
   const price = monthlyCents !== undefined && planCode !== 'free'
-    ? `€${(monthlyCents / 100).toFixed(2)} / ${ui('month')}`
+    ? `€${(monthlyCents / 100).toFixed(2)} / ${textOf(subscription, 'billing_interval') || currentPlan?.billingInterval || '4 weeks'}`
     : currentPlan?.price;
   const paymentStatus = (textOf(subscription, 'payment_status') || textOf(subscriptionQuery.data ?? null, 'payment_status')
     || textOf(subscription, 'status'))?.trim().toLowerCase();
@@ -252,9 +287,6 @@ export default function CompleteProfileScreen() {
   const plansPayload = plansQuery.data && !Array.isArray(plansQuery.data) ? plansQuery.data : null;
   const paymentMode = (textOf(plansPayload, 'payment') || textOf(subscriptionQuery.data ?? null, 'payment') || 'preview').toLowerCase();
   const mollieReady = paymentMode === 'mollie' || paymentMode === 'live';
-  const planOptions = rowsOf(plansQuery.data)
-    .map((row) => String(row.code ?? row.plan ?? row.id ?? ''))
-    .filter((code): code is PlanName => code === 'free' || code === 'gold' || code === 'platinum');
   const verificationDone = onboarding.status === 'approved' || Boolean(savedLegalName.trim() && savedKvk.trim());
   const saved = recordOf(vendorOnboardingQuery.data, 'onboarding', 'vendor_onboarding');
   const initial = {
@@ -271,9 +303,9 @@ export default function CompleteProfileScreen() {
     { id: 'services', title: tx('Cuisine & offerings'), detail: tx('What do you provide?'), icon: 'food' as const, done: servicesDone },
     { id: 'delivery', title: tx('Delivery options'), detail: [delivery && tx('Delivery'), pickup && tx('Pickup'), onsite && tx('On-site')].filter(Boolean).join(', '), icon: 'check' as const, done: delivery || pickup || onsite },
     { id: 'area', title: tx('Service area'), detail: tx('Maximum travel distance (km)'), icon: 'pin' as const, done: !!savedRadius },
-    { id: 'availability', title: tx('Availability'), detail: tx('Dates you can take bookings.'), icon: 'calendar' as const, done: calendarDays.length > 0 },
-    { id: 'templates', title: tx('Quote reply templates'), detail: tx('Reusable replies for requests.'), icon: 'doc' as const, done: templateRows.length > 0 },
-    { id: 'reviews', title: tx('Customer reviews'), detail: firstOpenReview ? tx('A review is waiting for your reply.') : tx('Reply when a customer leaves a review.'), icon: 'star' as const, done: !firstOpenReview },
+    ...(features.calendarEnabled ? [{ id: 'availability', title: tx('Availability'), detail: tx('Dates you can take bookings.'), icon: 'calendar' as const, done: calendarDays.length > 0 }] : []),
+    ...(features.templatesEnabled ? [{ id: 'templates', title: tx('Quote reply templates'), detail: tx('Reusable replies for requests.'), icon: 'doc' as const, done: templateRows.length > 0 }] : []),
+    { id: 'reviews', title: tx('Customer reviews'), detail: reviewsLocked ? tx('Upgrade to reply to reviews.') : firstOpenReview ? tx('A review is waiting for your reply.') : tx('Reply when a customer leaves a review.'), icon: 'star' as const, done: reviewsLocked || !firstOpenReview },
     { id: 'subscription', title: tx('Subscription plan'), detail: mollieReady ? tx('Gold and Platinum open Mollie checkout.') : tx('Choose a subscription plan.'), icon: 'card' as const, done: planCode === 'free' || planCode === 'gold' || planCode === 'platinum' },
   ];
 
@@ -345,6 +377,10 @@ export default function CompleteProfileScreen() {
       const message = cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' && cause.message.trim()
         ? cause.message
         : ui('Could not save. Try again.');
+      if ((id === 'reviews' || id === 'availability') && isUpgradeRequired(cause)) {
+        showErrors(id, {}, ui('Upgrade your plan to use this feature.'));
+        return;
+      }
       if (id === 'availability' && /gold.*platinum|busy.day calendar/i.test(message)) {
         const refreshed = await subscriptionQuery.refetch();
         const current = subscriptionPlan(recordOf(refreshed.data) ?? refreshed.data);
@@ -359,14 +395,21 @@ export default function CompleteProfileScreen() {
     setSavingVisibility(true);
     setStepFeedback(null);
     try {
-      await savePreferences({ hide_profile: hide, receive_offers_while_hidden: receive }).unwrap();
-      const saved = recordOf(await prefsQuery.refetch().unwrap(), 'preferences');
-      if (booleanValue(saved?.hide_profile) !== hide ||
-          (hide && booleanValue(saved?.receive_offers_while_hidden) !== receive)) {
-        throw new Error('Unconfirmed preferences');
+      const reply = await updateProfileVisibility({
+        profile_hidden: hide ? 1 : 0,
+        offers_while_hidden: hide ? (receive ? 1 : 0) : 1,
+      }).unwrap();
+      const refreshed = await vendorProfileQuery.refetch();
+      if (refreshed.error) throw refreshed.error;
+      const saved = visibilityFrom(refreshed.data);
+      const fromReply = visibilityFrom(reply);
+      const hiddenNow = saved.hidden ?? fromReply.hidden;
+      const offersNow = saved.offers ?? fromReply.offers;
+      if (hiddenNow !== hide || (hide && offersNow !== receive)) {
+        throw new Error(ui('Could not confirm profile visibility. Try again.'));
       }
-    } catch {
-      setStepFeedback({ id: 'visibility', tone: 'error', message: ui('Could not confirm profile visibility. Try again.') });
+    } catch (cause) {
+      setStepFeedback({ id: 'visibility', tone: 'error', message: saveErrorMessage(cause, ui('Could not confirm profile visibility. Try again.')) });
     } finally {
       setSavingVisibility(false);
     }
@@ -406,6 +449,10 @@ export default function CompleteProfileScreen() {
     <Screen
       scrollRef={scrollRef}
       header={<Header title={tx('Complete profile')} back />}>
+      <SubscriptionCard
+        sources={[subscriptionQuery.data, vendorProfileQuery.data, dashboardQuery.data, invoicesQuery.data]}
+        onReload={() => { void Promise.all([subscriptionQuery.refetch(), vendorProfileQuery.refetch(), dashboardQuery.refetch()]); }}
+      />
       {(active?.id === 'availability' || active?.id === 'subscription') && (
         <Card style={styles.subscriptionCard}>
           <View accessible={false} style={[styles.planSeal, isGold && styles.goldSeal]}>
@@ -538,7 +585,7 @@ export default function CompleteProfileScreen() {
           {step.id === 'reviews' ? (
             <>
               {notice('reviews')}
-              {firstOpenReview ? (
+              {reviewsLocked ? <UpgradePrompt title={tx('Reviews')} body={tx('Upgrade your plan to reply to customer reviews.')} source={reviewsQuery.data} /> : firstOpenReview ? (
                 <>
                   <Text style={[styles.hint, { fontSize: type.secondary }]}>{textOf(firstOpenReview, 'body', 'comment') || tx('Customer review')}</Text>
                   <Input label={tx('Your response')} value={reviewReply} {...input('response', setReviewReply)} multiline />
@@ -552,62 +599,28 @@ export default function CompleteProfileScreen() {
           {step.id === 'subscription' ? (
             <>
               {notice('subscription')}
-              <SelectionButton {...field('plan')} title={tx('Plans')} summary={planLabel}>
-                {(planOptions.length ? planOptions : appOptions.plans.map((item) => item.value).filter((code): code is PlanName => code === 'free' || code === 'gold' || code === 'platinum')).map((plan) => {
-                  const planRow = rowsOf(plansQuery.data).find((row) => String(row.code ?? row.plan ?? '') === plan);
-                  const cents = typeof planRow?.price_cents === 'number' ? planRow.price_cents : null;
-                  const priceLabel = cents != null && cents > 0 ? ` · €${(cents / 100).toFixed(2)}` : '';
-                  return (
-                    <Button
-                      key={plan}
-                      label={plan === 'free' ? tx('Switch to free') : mollieReady ? `${ui('Pay for')} ${plan}${priceLabel}` : `${ui('Switch to')} ${plan}${priceLabel}`}
-                      variant={plan === planCode ? 'primary' : 'secondary'}
-                      loading={subscriptionState.isLoading || mollieCreateState.isLoading || mollieStatusState.isLoading}
-                      onPress={() => void run('subscription', async () => {
-                        if (!mollieReady || plan === 'free') {
-                          await saveSubscription(plan).unwrap();
-                          void subscriptionQuery.refetch();
-                          return;
-                        }
-                        const created = await createMolliePayment({ plan, redirect_url: mollieReturnUrl() }).unwrap();
-                        const checkoutUrl = checkoutUrlOf(created);
-                        const paymentId = paymentIdOf(created);
-                        if (!checkoutUrl || !paymentId) throw new Error(ui('The server did not return a Mollie checkout link.'));
-                        rememberMollieCheckout(paymentId, plan);
-                        await openMollieCheckout(checkoutUrl);
-                        const statusReply = await getMolliePayment({ payment_id: paymentId }).unwrap();
-                        const status = paymentStatusOf(statusReply);
-                        if (status !== 'paid' && status !== 'authorized') {
-                          throw new Error(status === 'canceled' || status === 'cancelled' || status === 'expired' || status === 'failed'
-                            ? ui('Mollie did not complete this payment.')
-                            : ui('Payment is still pending. The plan updates when Mollie confirms it.'));
-                        }
-                        publishMollieSuccess(paymentPlanOf(statusReply) || plan);
-                        void subscriptionQuery.refetch();
-                        void invoicesQuery.refetch();
-                      }, mollieReady && plan !== 'free' ? '' : ui('Plan set to {plan}.', { plan: plan === 'free' ? tx('Free') : plan }))}
-                    />
-                  );
-                })}
-              </SelectionButton>
+              <Button label={tx('Change plan')} onPress={() => router.push('/vendor/plans')} />
             </>
           ) : null}
         </ProfileStep>
       ))}
-      {active?.id === 'availability' && (
-        <Card>
-          <FulfilmentToggle title={ui('Hide my public profile')} value={hidden}
-            disabled={!prefsQuery.data || savingVisibility || prefsQuery.isFetching}
-            onChange={(value) => void changeVisibility(value, offers)} />
-          {hidden && (
-            <FulfilmentToggle title={ui('Keep receiving offers while hidden')} value={offers}
-              disabled={savingVisibility || prefsQuery.isFetching}
-              onChange={(value) => void changeVisibility(true, value)} />
-          )}
-          {notice('visibility')}
-          {prefsQuery.isError && <Button label={tx('Try again')} onPress={() => void prefsQuery.refetch()} />}
-        </Card>
-      )}
+      <Card>
+        <Text style={[styles.stepTitle, { fontSize: type.cardTitle }]}>{ui('Profile visibility')}</Text>
+        <FulfilmentToggle
+          title={ui('Hide profile, keep offers visible')}
+          hint={ui('Customers cannot open your profile. Your packages and offerings stay visible.')}
+          value={hideKeepOffers}
+          disabled={!vendorProfileQuery.data || savingVisibility || vendorProfileQuery.isFetching}
+          onChange={(value) => void changeVisibility(value, true)} />
+        <FulfilmentToggle
+          title={ui('Hide profile and offers from customers')}
+          hint={ui('Customers cannot see your profile or your packages.')}
+          value={hideAll}
+          disabled={!vendorProfileQuery.data || savingVisibility || vendorProfileQuery.isFetching}
+          onChange={(value) => void changeVisibility(value, false)} />
+        {notice('visibility')}
+        {vendorProfileQuery.isError && <Button label={tx('Try again')} onPress={() => void vendorProfileQuery.refetch()} />}
+      </Card>
       <Modal visible={!!calendarDialog} transparent animationType="fade" onRequestClose={() => setCalendarDialog(null)}>
         <View style={styles.popupBackdrop}>
           <View style={[styles.popupCard, market.dialog]}>
@@ -682,6 +695,7 @@ const styles = StyleSheet.create({
   formSubTitle: { color: palette.ink, fontWeight: '700', flex: 1 },
   fieldError: { color: palette.danger, fontWeight: '600', paddingHorizontal: 10, paddingVertical: 6 },
   fulfilmentRow: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  visibilityBlock: { gap: 4 },
   limitRow: { flexDirection: 'row', gap: 10 },
   limitColumn: { flex: 1 },
   subscriptionCard: { ...market.profileRow, flexWrap: 'wrap', padding: 14 },

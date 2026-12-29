@@ -113,18 +113,38 @@ export const vendorApi = api.injectEndpoints({
     }),
     saveSubscription: build.mutation<ApiRecord, PlanName>({
       query: (plan) => ({ path: 'serviospot/saveSubscription', body: { plan } }),
-      invalidatesTags: ['Subscription', 'Me', 'Dashboard', 'Lead'],
+      invalidatesTags: ['Subscription', 'Me', 'Dashboard', 'Lead', 'VendorProfile', 'VendorImages', 'VendorOnboarding', 'VendorOffering', 'Review'],
     }),
     createMolliePayment: build.mutation<ApiRecord, MollieCheckoutBody>({
       query: (body) => ({ path: 'serviospot/createMolliePayment', body }),
     }),
     getMolliePayment: build.mutation<ApiRecord, { payment_id: Id }>({
       query: (body) => ({ path: 'serviospot/getMolliePayment', body }),
-      invalidatesTags: ['Subscription', 'Me', 'Dashboard', 'Lead'],
+      invalidatesTags: ['Subscription', 'Me', 'Dashboard', 'Lead', 'VendorProfile', 'VendorImages', 'VendorOnboarding', 'VendorOffering', 'Review'],
     }),
-    getInvoices: build.query<ApiList, void>({
+    getInvoices: build.query<ApiRecord, void>({
       query: () => ({ path: 'serviospot/getInvoices' }),
       providesTags: ['Subscription'],
+    }),
+    changeSubscription: build.mutation<ApiRecord, { plan: string; redirect_url?: string; preview?: 0 | 1 }>({
+      query: (body) => ({
+        path: 'api/serviospot/changeSubscription',
+        authMode: 'body',
+        body: { company_login: COMPANY_LOGIN, plan: body.plan, redirect_url: body.redirect_url ?? 'serviospot://payment/mollie', ...(body.preview ? { preview: 1 } : {}) },
+      }),
+      invalidatesTags: (_result, _error, body) => body.preview ? [] : ['Subscription', 'Me', 'Dashboard', 'Lead', 'VendorProfile', 'VendorImages', 'VendorOnboarding', 'VendorOffering', 'Review'],
+    }),
+    cancelSubscription: build.mutation<ApiRecord, void>({
+      query: () => ({ path: 'api/serviospot/cancelSubscription', authMode: 'body', body: { company_login: COMPANY_LOGIN } }),
+      invalidatesTags: ['Subscription', 'Me', 'Dashboard', 'VendorProfile'],
+    }),
+    resumeSubscription: build.mutation<ApiRecord, void>({
+      query: () => ({ path: 'api/serviospot/resumeSubscription', authMode: 'body', body: { company_login: COMPANY_LOGIN, redirect_url: 'serviospot://payment/mollie' } }),
+      invalidatesTags: ['Subscription', 'Me', 'Dashboard', 'VendorProfile'],
+    }),
+    updateProfileVisibility: build.mutation<ApiRecord, { profile_hidden: 0 | 1; offers_while_hidden: 0 | 1 }>({
+      query: (body) => ({ path: 'api/serviospot/updateProfileVisibility', authMode: 'body', body: { ...body, company_login: COMPANY_LOGIN } }),
+      invalidatesTags: ['VendorProfile', 'Preferences'],
     }),
     saveVendorServices: build.mutation<ApiRecord, string[]>({
       query: (services) => ({ path: 'serviospot/saveVendorServices', body: { services } }),
@@ -242,7 +262,7 @@ export const vendorApi = api.injectEndpoints({
       query: () => ({ path: 'serviospot/getAnalytics' }),
       providesTags: ['Dashboard'],
     }),
-    getVendorReviews: build.query<ApiList, void>({
+    getVendorReviews: build.query<ApiRecord, void>({
       query: () => ({ path: 'serviospot/getVendorReviews' }),
       providesTags: ['Review'],
     }),
@@ -263,6 +283,10 @@ export const {
   useCreateMolliePaymentMutation,
   useGetMolliePaymentMutation,
   useGetInvoicesQuery,
+  useChangeSubscriptionMutation,
+  useCancelSubscriptionMutation,
+  useResumeSubscriptionMutation,
+  useUpdateProfileVisibilityMutation,
   useSaveVendorServicesMutation,
   useGetVendorDashboardQuery,
   useGetLeadsQuery,

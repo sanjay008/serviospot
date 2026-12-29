@@ -36,7 +36,10 @@ export function checkoutUrlOf(data: ApiRecord | null | undefined) {
 }
 
 export function paymentIdOf(data: ApiRecord | null | undefined) {
-  return text(data, 'payment_id', 'mollie_id', 'id');
+  const direct = text(data, 'payment_id', 'mollie_id');
+  if (direct) return direct;
+  const id = text(data, 'id');
+  return /^tr_/i.test(id) ? id : '';
 }
 
 export function paymentStatusOf(data: ApiRecord | null | undefined) {

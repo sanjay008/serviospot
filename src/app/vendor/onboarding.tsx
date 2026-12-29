@@ -7,8 +7,11 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { checkoutMode, confirmPlanPayment, type Checkout } from '@/payments/onboardingPlan';
-import { API_ENABLED, type PlanName, useCreateMolliePaymentMutation, useGetMolliePaymentMutation, useSaveSubscriptionMutation, useGetAppOptionsQuery, useGetPlansQuery, useLazyGetVendorOnboardingQuery, useSaveVendorOnboardingMutation } from '@/api';
+import { checkoutMode, type Checkout } from '@/payments/onboardingPlan';
+import { API_ENABLED, type PlanName, useChangeSubscriptionMutation, useGetMolliePaymentMutation, useGetAppOptionsQuery, useGetPlansQuery, useGetSubscriptionQuery, useGetVendorOnboardingQuery, useLazyGetVendorOnboardingQuery, useSaveVendorOnboardingMutation } from '@/api';
+import { applyPlanChange, previewPlanChange } from '@/payments/changePlan';
+import { changeConfirmMessage } from '@/payments/subscription';
+import { isUpgradeRequired, planFeaturesOf, serviceGroupsOf } from '@/payments/planFeatures';
 import { rowsOf } from '@/api/mappers';
 import { VendorDishes } from '@/flow2/components/VendorDishes';
 import { VendorOfferings } from '@/flow2/components/VendorOfferings';
@@ -135,12 +138,18 @@ export default function VendorOnboardingScreen() {
   const pages = wizardPages(withMenu);
   const position = pages.indexOf(step);
   const [loadSavedMenu] = useLazyGetVendorOnboardingQuery();
+  const onboardingQuery = useGetVendorOnboardingQuery(undefined, { skip: !API_ENABLED, refetchOnMountOrArgChange: true });
+  const maxServices = planFeaturesOf(onboardingQuery.data).maxServices;
+  const savedGroups = serviceGroupsOf(onboardingQuery.data);
+  const extraServices = savedGroups.hasVisible && savedGroups.services.length > savedGroups.visibleServices.length;
   const [saveVendorOnboarding, { isLoading: saving }] = useSaveVendorOnboardingMutation();
   const plansQuery = useGetPlansQuery(undefined, { skip: !API_ENABLED });
   const [selectedPlan, setSelectedPlan] = useState<PlanName>('gold');
-  const [saveSubscription] = useSaveSubscriptionMutation();
-  const [createPayment] = useCreateMolliePaymentMutation();
+  const [changeSubscription] = useChangeSubscriptionMutation();
+  const [planConfirm, setPlanConfirm] = useState('');
+  const [planNotice, setPlanNotice] = useState('');
   const [verifyPayment] = useGetMolliePaymentMutation();
+  const subscriptionQuery = useGetSubscriptionQuery(undefined, { skip: !API_ENABLED });
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const [profileSaved, setProfileSaved] = useState(false);
@@ -158,9 +167,9 @@ export default function VendorOnboardingScreen() {
     );
   };
   const planTrial = (plan: (typeof onboardingPlans)[number]) => {
-    if (plan.trialLabel) return plan.trialLabel;
     const until = trialDate(plan);
-    return until ? `${tl('Free until', 'Gratis tot')} ${until}` : '';
+    if (plan.trialUntil || until) return `${tl('Free until', 'Gratis tot')} ${until || plan.trialUntil}`;
+    return plan.trialLabel;
   };
   const startDate = trialDate(chosen);
   const planTerms = selectedPlan === 'gold'
@@ -179,7 +188,7 @@ export default function VendorOnboardingScreen() {
   const planTone = planTones[selectedPlan];
   const trialText = planTrial(chosen);
   const paid = selectedPlan !== 'free';
-  const submitLabel = paid && mode === 'checkout'
+  const submitLabel = planConfirm ? tx('Confirm') : paid && mode === 'checkout'
     ? (profileSaved ? tl('Check payment', 'Betaling controleren') : tl('Continue to payment', 'Verder naar betaling'))
     : tx('Confirm & submit');
   useEffect(() => {
@@ -348,17 +357,12 @@ export default function VendorOnboardingScreen() {
       const reply = await saveMenu(snapshot, lang, offerings, (request) => saveVendorOnboarding(request).unwrap());
       const verified = await verifyMenuSave(menuRecord(reply), snapshot, async () =>
         menuRecord(await loadSavedMenu(undefined).unwrap()));
-      if (!verified.groups) {
-        const message = tl('The server did not confirm your dishes. Please try again.', 'De server heeft je gerechten niet bevestigd. Probeer het opnieuw.');
-        showIssues(message, { dish_groups: message });
-        return false;
-      }
-      setDishGroups(snapshot);
+      setDishGroups(verified.groups ?? snapshot);
       setMenuComplete(true);
       return true;
     } catch (failure) {
       const errors = errorsOf(failure);
-      showIssues(Object.values(errors)[0] || apiMessage(failure, tx('Could not save. Try again.')), errors);
+      showIssues(Object.values(errors)[0] || apiMessage(failure, ''), errors);
       return false;
     }
   };
@@ -431,7 +435,9 @@ export default function VendorOnboardingScreen() {
       const reply = await saveVendorOnboarding(body(apiStep)).unwrap();
       advance(reply, apiStep);
     } catch (failure) {
-      showIssues(apiMessage(failure, ''), errorsOf(failure));
+      const errors = errorsOf(failure);
+      const upgrade = isUpgradeRequired(failure);
+      showIssues(upgrade ? (errors.offerings || apiMessage(failure, tx('Upgrade your plan or remove extra services.'))) : apiMessage(failure, ''), errors);
     }
   };
 
@@ -467,7 +473,26 @@ export default function VendorOnboardingScreen() {
     .filter((message, index, all) => all.indexOf(message) === index)
     .join('\n');
 
+  const selectedGroupCount = () => {
+    const groups = new Set(sections);
+    if (hasFood(onboarding.cuisines, onboarding.customCuisines)) groups.add('foods_drinks');
+    if (onboarding.drinkOfferings.length) groups.add('drinks');
+    if (onboarding.serviceOfferings.length) groups.add('service');
+    if (onboarding.rentalItems.length) groups.add('rentals');
+    return groups.size;
+  };
+
+  const canEnableGroup = (code: string) => {
+    if (maxServices == null) return true;
+    if (sections.includes(code) || (code === 'foods_drinks' && hasFood(onboarding.cuisines, onboarding.customCuisines))) return true;
+    return selectedGroupCount() < maxServices;
+  };
+
   const syncSection = (code: string, active: boolean) => {
+    if (active && !canEnableGroup(code)) {
+      showIssues('', { offerings: tx('Your plan allows a limited number of services. Upgrade or remove extra services.') });
+      return;
+    }
     setSections((current) => active
       ? current.includes(code) ? current : [...current, code]
       : current.filter((item) => item !== code));
@@ -475,6 +500,10 @@ export default function VendorOnboardingScreen() {
 
   const updateFood = (cuisines: string[], customCuisines: string[]) => {
     const active = hasFood(cuisines, customCuisines);
+    if (active && !canEnableGroup('foods_drinks')) {
+      showIssues('', { offerings: tx('Your plan allows a limited number of services. Upgrade or remove extra services.') });
+      return;
+    }
     const cuisineRegions = lists.cuisineRegions
       .filter((region) => region.cuisines.some((item) => cuisines.includes(item.value)))
       .map((region) => region.value);
@@ -550,20 +579,27 @@ export default function VendorOnboardingScreen() {
         }
         setProfileSaved(true);
       }
-      if (selectedPlan === 'free' || (mode === 'preview' && !pendingCheckout.current)) {
-        await saveSubscription(selectedPlan).unwrap();
-      } else {
-        const result = await confirmPlanPayment(selectedPlan, pendingCheckout,
-          (payload) => createPayment(payload).unwrap(),
-          (payload) => verifyPayment(payload).unwrap());
-        if (result !== 'confirmed') {
-          setError(result === 'pending' || result === 'open'
-            ? tx('Payment is still pending. The plan updates when Mollie confirms it.')
-            : result === 'invalid' ? tx('The server did not return a Mollie checkout link.')
-            : tx('Mollie did not complete this payment.'));
-          return;
-        }
+      if (!planConfirm) {
+        const preview = await previewPlanChange(selectedPlan, (payload) => changeSubscription(payload).unwrap());
+        setPlanConfirm(changeConfirmMessage(preview.change.action, preview.change, chosen.name));
+        return;
       }
+      const result = await applyPlanChange(
+        selectedPlan,
+        (payload) => changeSubscription(payload).unwrap(),
+        (payload) => verifyPayment(payload).unwrap(),
+      );
+      await subscriptionQuery.refetch();
+      if (result.refundedCents > 0) setPlanNotice(tx('The small approval amount has been refunded.'));
+      if (result.status === 'failed') {
+        setError(tx('Mollie did not complete this payment.'));
+        return;
+      }
+      if (result.status === 'pending') {
+        setError(tx('Payment is still pending. The plan updates when Mollie confirms it.'));
+        return;
+      }
+      setPlanConfirm('');
       finish(profileEmail, selectedPlan);
     } catch (failure) {
       showIssues(apiMessage(failure, tl('Could not confirm your plan. Please try again.', 'Het abonnement kon niet worden bevestigd. Probeer opnieuw.')), errorsOf(failure));
@@ -683,6 +719,11 @@ export default function VendorOnboardingScreen() {
 
       {step === 1 ? (
         <View pointerEvents={saving ? 'none' : 'auto'} style={styles.page}>
+          {extraServices ? (
+            <Notice tone="warning" body={tx('Some selected services are hidden from customers. Upgrade your plan or remove extra services.')} />
+          ) : maxServices != null ? (
+            <Notice tone="info" body={`${tx('Your plan allows')} ${maxServices} ${tx('services')}.`} />
+          ) : null}
           <FieldAnchor name="offerings" anchors={anchors}>
             <VendorOfferings
               open={addingOffering}
@@ -711,7 +752,16 @@ export default function VendorOnboardingScreen() {
                   code, label: optionLabel(lists.onboardingSections, code),
                   choices: choicesFor(lists[name]), selected,
                   toggle: (value) => {
-                    syncSection(code, !selected.includes(value) || selected.length > 1);
+                    const turningOn = !selected.includes(value);
+                    if (turningOn && selected.length === 0 && maxServices != null && selectedGroupCount() >= maxServices && !sections.includes(code)) {
+                      setFieldErrors((current) => ({ ...current, offerings: tx('Your plan allows a limited number of services. Upgrade or remove extra services.') }));
+                      setError(tx('Your plan allows a limited number of services. Upgrade or remove extra services.'));
+                      return;
+                    }
+                    setSections((current) => {
+                      const active = !selected.includes(value) || selected.length > 1;
+                      return active ? (current.includes(code) ? current : [...current, code]) : current.filter((item) => item !== code);
+                    });
                     toggleOffer(name, key, value);
                   },
                 };
@@ -941,7 +991,7 @@ export default function VendorOnboardingScreen() {
             </FieldAnchor>
           </Card>
           <PlanCarousel
-            plans={onboardingPlans.map((plan) => ({ ...plan, features: plan.features.map(tx), trial: planTrial(plan) }))}
+            plans={onboardingPlans.map((plan) => ({ ...plan, features: plan.features, trial: planTrial(plan) }))}
             terms={planTerms}
             selected={selectedPlan}
             title={tx('Subscription plans')}
@@ -983,6 +1033,8 @@ export default function VendorOnboardingScreen() {
                 {trialText}
               </Text>
             ) : null}
+            {planConfirm ? <Notice tone="info" body={planConfirm} /> : null}
+            {planNotice ? <Notice tone="success" body={planNotice} /> : null}
             {paid ? <Text style={[styles.paragraph, { fontSize: type.secondary }]}>
               {mode === 'checkout' ? tl('Continue to Mollie to start this subscription.', 'Ga door naar Mollie om dit abonnement te starten.')
                 : mode === 'preview' ? tl('Preview mode. No payment will be taken.', 'Voorbeeldmodus. Er wordt niets in rekening gebracht.')

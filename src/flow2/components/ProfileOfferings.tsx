@@ -2,8 +2,9 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { useSaveVendorOnboardingMutation } from '@/api';
+import { useGetVendorOnboardingQuery, useSaveVendorOnboardingMutation } from '@/api';
 import { fieldErrorsOf } from '@/api/fieldErrors';
+import { isUpgradeRequired, planFeaturesOf, serviceGroupsOf } from '@/payments/planFeatures';
 import { palette } from '@/flow2/constants/theme';
 import { useAppOptions, type AppChoice } from '@/flow2/data/appOptions';
 import { profileErrors } from '@/flow2/data/profileErrors';
@@ -33,6 +34,10 @@ export function ProfileOfferings({ initial }: { initial: OfferingDraft }) {
   const options = useAppOptions();
   const scroll = useRef<ScrollView>(null);
   const [save, { isLoading }] = useSaveVendorOnboardingMutation();
+  const onboardingQuery = useGetVendorOnboardingQuery();
+  const maxServices = planFeaturesOf(onboardingQuery.data).maxServices;
+  const savedGroups = serviceGroupsOf(onboardingQuery.data);
+  const extraServices = savedGroups.hasVisible && savedGroups.services.length > savedGroups.visibleServices.length;
   const [draft, setDraft] = useState(() => ({
     ...initial,
     cuisine_regions: initial.cuisine_regions.length ? initial.cuisine_regions : options.cuisineRegions
@@ -53,7 +58,13 @@ export function ProfileOfferings({ initial }: { initial: OfferingDraft }) {
     choices: options.onboardingSections.filter(({ value }) => value === 'foods_drinks' || Object.hasOwn(categories, value))
       .map((choice) => choice.value === 'foods_drinks' ? { ...choice, label: { en: 'Food & cuisines', nl: 'Eten en keukens', ar: 'الطعام والمطابخ' } } : choice),
     selected: sections,
-    select: (code) => setSections(toggle(sections, code)),
+    select: (code) => {
+      if (!sections.includes(code) && maxServices != null && sections.length >= maxServices) {
+        setError(t({ en: 'Your plan allows a limited number of services. Upgrade or remove extra services.', nl: 'Je abonnement staat een beperkt aantal diensten toe. Upgrade of verwijder extra diensten.' }));
+        return;
+      }
+      setSections(toggle(sections, code));
+    },
     required: t({ en: 'Choose at least one category to continue.', nl: 'Kies minstens één categorie om verder te gaan.' }),
   }];
 
@@ -148,7 +159,9 @@ export function ProfileOfferings({ initial }: { initial: OfferingDraft }) {
         setSaved(true);
       }
     } catch (cause) {
-      if (!showFailure(cause)) go('review', t({ en: 'Could not save. Your selections are still here. Try again.', nl: 'Opslaan is niet gelukt. Je keuzes staan er nog. Probeer het opnieuw.' }));
+      if (!showFailure(cause)) go('review', isUpgradeRequired(cause)
+        ? t({ en: 'Upgrade your plan or remove extra services.', nl: 'Upgrade je abonnement of verwijder extra diensten.' })
+        : t({ en: 'Could not save. Your selections are still here. Try again.', nl: 'Opslaan is niet gelukt. Je keuzes staan er nog. Probeer het opnieuw.' }));
     }
   };
   const step = t({ en: `Step ${index + 1} of ${count}`, nl: `Stap ${index + 1} van ${count}` });
@@ -162,6 +175,7 @@ export function ProfileOfferings({ initial }: { initial: OfferingDraft }) {
       header={<Header title={t('Cuisine & offerings')} subtitle={saved ? undefined : step} back onBack={back} />}
       footer={
         <View style={styles.footer}>
+          {extraServices ? <Notice tone="warning" body={t({ en: 'Some selected services are hidden from customers. Upgrade your plan or remove extra services.', nl: 'Sommige gekozen diensten zijn verborgen voor klanten. Upgrade je abonnement of verwijder extra diensten.' })} /> : null}
           {!!error && <View accessibilityRole="alert"><Notice tone="error" body={error} /></View>}
           <View style={styles.actions}>
             {index > 0 && !saved && <Button variant="secondary" label={t('Back')} disabled={isLoading} onPress={back} />}

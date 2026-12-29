@@ -34,6 +34,31 @@
     "nl": "Pakket niet beschikbaar",
     "ar": "الباقة غير متاحة"
   },
+  "Caterer unavailable": {
+    "en": "Caterer unavailable",
+    "nl": "Cateraar niet beschikbaar",
+    "ar": "المموّن غير متاح"
+  },
+  "This caterer profile is not available.": {
+    "en": "This caterer profile is not available.",
+    "nl": "Dit cateraarprofiel is niet beschikbaar.",
+    "ar": "ملف هذا المموّن غير متاح."
+  },
+  "This caterer hid their public profile. Packages are still available.": {
+    "en": "This caterer hid their public profile. Packages are still available.",
+    "nl": "Deze cateraar heeft het openbare profiel verborgen. Pakketten blijven beschikbaar.",
+    "ar": "أخفى هذا المموّن ملفه العام. الباقات ما زالت متاحة."
+  },
+  "No packages are available yet.": {
+    "en": "No packages are available yet.",
+    "nl": "Er zijn nog geen pakketten beschikbaar.",
+    "ar": "لا توجد باقات متاحة بعد."
+  },
+  "This caterer has not published dishes yet.": {
+    "en": "This caterer has not published dishes yet.",
+    "nl": "Deze cateraar heeft nog geen gerechten gepubliceerd.",
+    "ar": "لم ينشر هذا المموّن أطباقًا بعد."
+  },
   "Package limit: {limit}": {
     "en": "Package limit: {limit}",
     "nl": "Pakketlimiet: {limit}",
@@ -146,7 +171,7 @@
   },
   "Submit ticket": {
     "en": "Submit ticket",
-    "nl": "Ticket indienen",
+    "nl": "Ticket versturen",
     "ar": "إرسال التذكرة"
   },
   "Paid": {
@@ -178,6 +203,46 @@
     "en": "Keep receiving offers while hidden",
     "nl": "Aanbiedingen blijven ontvangen als mijn profiel verborgen is",
     "ar": "متابعة تلقي العروض أثناء إخفاء الملف"
+  },
+  "Profile visibility": {
+    "en": "Profile visibility",
+    "nl": "Profielzichtbaarheid",
+    "ar": "ظهور الملف"
+  },
+  "Hide profile, keep offers visible": {
+    "en": "Hide profile, keep offers visible",
+    "nl": "Profiel verbergen, aanbod zichtbaar houden",
+    "ar": "إخفاء الملف مع إبقاء العروض ظاهرة"
+  },
+  "Customers cannot open your profile. Your packages and offerings stay visible.": {
+    "en": "Customers cannot open your profile. Your packages and offerings stay visible.",
+    "nl": "Klanten kunnen je profiel niet openen. Je pakketten en aanbod blijven zichtbaar.",
+    "ar": "لا يمكن للعملاء فتح ملفك. تبقى باقاتك وعروضك ظاهرة."
+  },
+  "Hide profile and offers from customers": {
+    "en": "Hide profile and offers from customers",
+    "nl": "Profiel en aanbod verbergen voor klanten",
+    "ar": "إخفاء الملف والعروض عن العملاء"
+  },
+  "Customers cannot see your profile or your packages.": {
+    "en": "Customers cannot see your profile or your packages.",
+    "nl": "Klanten kunnen je profiel en je pakketten niet zien.",
+    "ar": "لا يمكن للعملاء رؤية ملفك أو باقاتك."
+  },
+  "Visible": {
+    "en": "Visible",
+    "nl": "Zichtbaar",
+    "ar": "ظاهر"
+  },
+  "Profile hidden": {
+    "en": "Profile hidden",
+    "nl": "Profiel verborgen",
+    "ar": "الملف مخفي"
+  },
+  "Fully hidden": {
+    "en": "Fully hidden",
+    "nl": "Volledig verborgen",
+    "ar": "مخفي بالكامل"
   },
   "Could not confirm profile visibility. Try again.": {
     "en": "Could not confirm profile visibility. Try again.",
@@ -1111,7 +1176,7 @@
   },
   "Drinks": {
     "en": "Drinks",
-    "nl": "Dranken",
+    "nl": "Drank",
     "ar": "المشروبات"
   },
   "Drinks requested": {
@@ -1991,7 +2056,7 @@
   },
   "Other": {
     "en": "Other",
-    "nl": "Overig",
+    "nl": "Anders",
     "ar": "أخرى"
   },
   "Other dietary needs": {
@@ -3401,8 +3466,8 @@
   },
   "Enter a valid email address.": {
     "en": "Enter a valid email address.",
-    "nl": "Voer een geldig e-mailadres in.",
-    "ar": "أدخل عنوان بريد إلكتروني صالحًا."
+    "nl": "Vul een geldig e-mailadres in.",
+    "ar": "أدخل بريدًا إلكترونيًا صالحًا."
   },
   "Enter a valid WhatsApp number.": {
     "en": "Enter a valid WhatsApp number.",
@@ -3574,7 +3639,8 @@
   },
   "Done": {
     "en": "Done",
-    "nl": "Klaar"
+    "nl": "Klaar",
+    "ar": "تم"
   },
   "Loading your packages…": {
     "en": "Loading your packages…",
@@ -3678,7 +3744,8 @@
   },
   "Services": {
     "en": "Services",
-    "nl": "Diensten"
+    "nl": "Diensten",
+    "ar": "الخدمات"
   },
   "Rentals": {
     "en": "Rentals",
@@ -4107,7 +4174,8 @@
   },
   "Diet": {
     "en": "Diet",
-    "nl": "Dieet"
+    "nl": "Dieet",
+    "ar": "النظام الغذائي"
   },
   "Equipment": {
     "en": "Equipment",
@@ -5369,5 +5437,140 @@
     "en": "Enter a price per person greater than €0.",
     "nl": "Vul een prijs per persoon in die hoger is dan €0.",
     "ar": "أدخل سعرًا للشخص الواحد أكبر من 0 يورو."
+  },
+  "Filters": {
+    "en": "Filters",
+    "nl": "Filters",
+    "ar": "عوامل التصفية"
+  },
+  "Save filter": {
+    "en": "Save filter",
+    "nl": "Filter opslaan",
+    "ar": "حفظ التصفية"
+  },
+  "Use GPS for city": {
+    "en": "Use GPS for city",
+    "nl": "Gebruik GPS voor stad",
+    "ar": "استخدم GPS لتحديد المدينة"
+  },
+  "Getting location…": {
+    "en": "Getting location…",
+    "nl": "Locatie ophalen…",
+    "ar": "جارٍ تحديد الموقع…"
+  },
+  "Distance": {
+    "en": "Distance",
+    "nl": "Afstand",
+    "ar": "المسافة"
+  },
+  "Main category": {
+    "en": "Main category",
+    "nl": "Hoofdcategorie",
+    "ar": "الفئة الرئيسية"
+  },
+  "Subcategory": {
+    "en": "Subcategory",
+    "nl": "Subcategorie",
+    "ar": "الفئة الفرعية"
+  },
+  "Rental": {
+    "en": "Rental",
+    "nl": "Verhuur",
+    "ar": "التأجير"
+  },
+  "Max price per person": {
+    "en": "Max price per person",
+    "nl": "Max. prijs per persoon",
+    "ar": "الحد الأقصى للسعر للشخص"
+  },
+  "Members": {
+    "en": "Members",
+    "nl": "Lidmaatschap",
+    "ar": "العضوية"
+  },
+  "Rating": {
+    "en": "Rating",
+    "nl": "Beoordeling",
+    "ar": "التقييم"
+  },
+  "Log in to filter by rating.": {
+    "en": "Log in to filter by rating.",
+    "nl": "Log in om op beoordeling te filteren.",
+    "ar": "سجّل الدخول للتصفية حسب التقييم."
+  },
+  "No options available yet.": {
+    "en": "No options available yet.",
+    "nl": "Nog geen opties beschikbaar.",
+    "ar": "لا توجد خيارات متاحة بعد."
+  },
+  "Location access was denied.": {
+    "en": "Location access was denied.",
+    "nl": "Locatietoegang is geweigerd.",
+    "ar": "تم رفض إذن الموقع."
+  },
+  "Could not detect the city from GPS.": {
+    "en": "Could not detect the city from GPS.",
+    "nl": "Stad kon niet via GPS worden bepaald.",
+    "ar": "تعذر تحديد المدينة عبر GPS."
+  },
+  "Rating stars can only be done by registered users.": {
+    "en": "Rating stars can only be done by registered users.",
+    "nl": "Alleen geregistreerde gebruikers kunnen sterren geven.",
+    "ar": "يمكن للمستخدمين المسجلين فقط منح النجوم."
+  },
+  "Send a ticket": {
+    "en": "Send a ticket",
+    "nl": "Ticket versturen",
+    "ar": "إرسال تذكرة"
+  },
+  "Ideas, services, issues": {
+    "en": "Ideas, services, issues",
+    "nl": "Ideeën, diensten, problemen",
+    "ar": "أفكار وخدمات ومشكلات"
+  },
+  "Ticket received": {
+    "en": "Ticket received",
+    "nl": "Ticket ontvangen",
+    "ar": "تم استلام التذكرة"
+  },
+  "New idea": {
+    "en": "New idea",
+    "nl": "Nieuw idee",
+    "ar": "فكرة جديدة"
+  },
+  "New service": {
+    "en": "New service",
+    "nl": "Nieuwe dienst",
+    "ar": "خدمة جديدة"
+  },
+  "Issue": {
+    "en": "Issue",
+    "nl": "Probleem",
+    "ar": "مشكلة"
+  },
+  "So we can reply": {
+    "en": "So we can reply",
+    "nl": "Zodat we kunnen antwoorden",
+    "ar": "حتى نتمكن من الرد"
+  },
+  "Tell us your idea, service request, or issue": {
+    "en": "Tell us your idea, service request, or issue",
+    "nl": "Beschrijf je idee, dienst of probleem",
+    "ar": "أخبرنا بفكرتك أو طلب الخدمة أو المشكلة"
+  },
+  "Enter a description.": {
+    "en": "Enter a description.",
+    "nl": "Vul een beschrijving in.",
+    "ar": "أدخل وصفًا."
+  },
+  "Ticket could not be sent. Please try again.": {
+    "en": "Ticket could not be sent. Please try again.",
+    "nl": "Ticket kon niet worden verstuurd. Probeer opnieuw.",
+    "ar": "تعذر إرسال التذكرة. حاول مرة أخرى."
+  },
+  "Type": {
+    "en": "Type",
+    "nl": "Type",
+    "ar": "النوع"
   }
 }

@@ -9,6 +9,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { API_ENABLED, useUpdateMeMutation, useDeleteVendorImageMutation, useGetVendorImagesQuery, useGetVendorOnboardingQuery, useGetVendorProfileQuery, useUpdateVendorProfileMutation, useUploadVendorImagesMutation } from '@/api';
 import { recordOf, textOf, vendorNames } from '@/api/mappers';
 import { parseVendorImages } from '@/api/vendorImages';
+import { planFeaturesOf } from '@/payments/planFeatures';
 import { VendorIdentity } from '@/flow2/components/VendorIdentity';
 import { pickVendorImage } from '@/flow2/data/pickVendorImage';
 import { Button } from '@/flow2/components/Button';
@@ -61,6 +62,8 @@ export default function VendorProfileEditScreen() {
 
   const record = recordOf(profileQuery.data, 'profile', 'vendor', 'provider');
   const images = parseVendorImages(imagesQuery.data, record);
+  const features = planFeaturesOf(imagesQuery.data, profileQuery.data, record);
+  const headerCustom = features.present ? features.headerMode === 'custom' : true;
   const savedLogo = images.logo ?? (imagesQuery.data || (record && 'logo' in record) ? '' : textOf(record, 'image', 'profile_photo') || onboarding.profileImageUri || '');
   const savedHeader = images.header_image ?? '';
   const savedCity = textOf(record, 'city') || onboarding.city;
@@ -140,9 +143,9 @@ export default function VendorProfileEditScreen() {
         } else if (!photo && savedLogo) {
           await deleteVendorImage({ type: 'logo' }).unwrap();
         }
-        if (header && header !== savedHeader && header.startsWith('data:')) {
+        if (headerCustom && header && header !== savedHeader && header.startsWith('data:')) {
           await uploadVendorImages({ header_image: header }).unwrap();
-        } else if (!header && savedHeader) {
+        } else if (headerCustom && !header && savedHeader) {
           await deleteVendorImage({ type: 'header_image' }).unwrap();
         }
         if (emailChanged || phoneChanged) {
@@ -197,6 +200,7 @@ export default function VendorProfileEditScreen() {
         company={company}
         city={city}
         disabled={busy}
+        headerEditable={headerCustom}
         onChange={changeImage}
       />
 

@@ -7,9 +7,13 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View
 
 import {
   useDeleteVendorImageMutation,
+  useGetVendorDashboardQuery,
   useGetVendorImagesQuery,
+  useGetVendorProfileQuery,
   useUploadVendorImagesMutation,
 } from '@/api';
+import { isUpgradeRequired, planFeaturesOf } from '@/payments/planFeatures';
+import { UpgradePrompt } from '@/flow2/components/UpgradePrompt';
 import {
   cropToPortrait,
   DEFAULT_IMAGE_SPEC,
@@ -52,6 +56,11 @@ export function VendorImagesPanel({
   const tileWidth = gridWidth > 0 ? Math.floor((gridWidth - GRID_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS) : 72;
   const tileStyle = { width: tileWidth, height: Math.round(tileWidth * 16 / 9) };
   const imagesQuery = useGetVendorImagesQuery(undefined, { skip: !enabled });
+  const profileQuery = useGetVendorProfileQuery(undefined, { skip: !enabled });
+  const dashboardQuery = useGetVendorDashboardQuery(undefined, { skip: !enabled });
+  const features = planFeaturesOf(imagesQuery.data, profileQuery.data, dashboardQuery.data, fallback);
+  const headerCustom = features.present ? features.headerMode === 'custom' : true;
+  const galleryOn = features.galleryEnabled;
   const [uploadVendorImages, uploadState] = useUploadVendorImagesMutation();
   const [deleteVendorImage, deleteState] = useDeleteVendorImageMutation();
   const images = useMemo(() => parseVendorImages(imagesQuery.data, fallback), [fallback, imagesQuery.data]);
@@ -81,7 +90,7 @@ export function VendorImagesPanel({
     const message = cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' && cause.message.trim()
       ? cause.message
       : fallbackMessage;
-    setError(message);
+    setError(isUpgradeRequired(cause) ? ui('Upgrade your plan to use this feature.') : message);
   };
 
   const pickOne = async (kind: 'logo' | 'header') => {
@@ -270,22 +279,26 @@ export function VendorImagesPanel({
 
   const gallery = images.gallery ?? [];
   const actions = [
-    { kind: 'logo', label: ui('Profile image'), add: ui('Add profile image'), uri: images.logo || images.photo },
-    { kind: 'header', label: ui('Header image'), add: ui('Add header image'), uri: images.header_image },
-  ] as const;
+    { kind: 'logo' as const, label: ui('Profile image'), add: ui('Add profile image'), uri: images.logo || images.photo },
+    ...(headerCustom ? [{ kind: 'header' as const, label: ui('Header image'), add: ui('Add header image'), uri: images.header_image }] : []),
+  ];
   const count = gallery.length;
   const hasTiles = count > 0 || pending.length > 0 || rejected.length > 0;
 
   return (
     <View style={styles.wrap}>
-      {galleryOnly ? <VendorGallery images={gallery} limit={maxImages} /> :
+      {galleryOnly && galleryOn ? <VendorGallery images={gallery} limit={maxImages} /> :
         <Text style={[styles.title, { fontSize: type.sectionTitle }]}>{ui('Profile images')}</Text>}
+      {galleryOnly && !galleryOn ? (
+        <UpgradePrompt title={ui('Gallery')} body={ui('Upgrade your plan to add gallery images.')} source={imagesQuery.data ?? profileQuery.data} />
+      ) : (
       <Button
         label={ui(galleryOnly ? 'Manage gallery' : 'Upload images')}
         onPress={() => { setNotice(''); setError(''); setSheetOpen(true); }}
         disabled={!enabled}
         loading={busy}
       />
+      )}
 
       <Modal visible={sheetOpen} animationType="slide" transparent onRequestClose={close}>
         <View style={styles.backdrop}>
@@ -329,6 +342,7 @@ export function VendorImagesPanel({
                   </View>
                 );
               })}
+              {galleryOn ? (
               <Pressable accessibilityRole="button" disabled={!enabled || busy || remaining <= 0}
                 onPress={() => { setExpanded(null); void pickGallery(); }}
                 style={[styles.option, styles.optionRow, styles.galleryOption]}>
@@ -339,8 +353,11 @@ export function VendorImagesPanel({
                 </View>
                 <Text style={[styles.count, { fontSize: type.small }]}>{count}/{maxImages}</Text>
               </Pressable>
+              ) : (
+                <UpgradePrompt title={ui('Gallery')} body={ui('Upgrade your plan to add gallery images.')} source={imagesQuery.data ?? profileQuery.data} />
+              )}
 
-              {hasTiles && (
+              {galleryOn && hasTiles && (
                 <View style={styles.grid} onLayout={(event) => setGridWidth(event.nativeEvent.layout.width)}>
                   {gallery.map((image) => {
                     const wrongSize = image.width && image.height ? !isPortrait916(image.width, image.height, tolerance) : false;

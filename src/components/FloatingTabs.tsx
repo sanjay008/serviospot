@@ -88,8 +88,8 @@ function TabLabel({ label, active }: { label: string; active: boolean }) {
   );
 }
 
-export function floatingTab(title: string, icon: IconName, action?: (navigate: () => void) => void, label = title): Options {
-  const center = icon === 'plus' || icon === 'box';
+export function floatingTab(title: string, icon: IconName, action?: (navigate: () => void) => void, label = title, raised?: boolean): Options {
+  const center = raised ?? (icon === 'plus' || icon === 'box');
   return {
     title,
     tabBarButton: props => (

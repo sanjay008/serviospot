@@ -18,7 +18,7 @@ import { useApp } from '@/flow2/state/app';
 import { useType } from '@/hooks/use-type';
 import { useApp as useSession } from '@/state/store';
 
-export default function CustomerAccountTab() {
+export default function CustomerAccountScreen() {
   const ui = useUiText();
   const { t, customerAccount } = useApp();
   const { signOut, deleteAccount, session, restored } = useSession();
@@ -35,7 +35,7 @@ export default function CustomerAccountTab() {
   const isGuest = !session.signedIn;
 
   return (
-    <Screen style={styles.canvas} header={<Header title={t({ en: 'My profile', nl: 'Mijn profiel' })} />}>
+    <Screen style={styles.canvas} header={<Header title={t({ en: 'My profile', nl: 'Mijn profiel' })} back />}>
       <RoleSwitch />
 
       {isGuest ? (

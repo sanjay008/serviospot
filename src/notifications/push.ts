@@ -1,4 +1,4 @@
-import { isActiveChatNotification } from './activeChat';
+import { isActiveChatNotification, isChatNotification, isChatScreenOpen, notificationDataOf } from './activeChat';
 import { allowsPush } from './preferences';
 import { AppState, Platform } from 'react-native';
 
@@ -28,10 +28,26 @@ export function setForegroundPreferences(next?: NotifyPrefs) {
   preferences = next;
 }
 
+function hideChatNotification(note: PushNote) {
+  const { data, title, body } = notificationDataOf(note);
+  return isActiveChatNotification(data, AppState.currentState, title, body);
+}
+
+async function dismissChatNotifications() {
+  if (!Notifications || !isChatScreenOpen() || AppState.currentState !== 'active') return;
+  const presented = await Notifications.getPresentedNotificationsAsync().catch(() => []);
+  await Promise.all(presented.map(async (note) => {
+    const { data, title, body } = notificationDataOf(note);
+    if (isChatNotification(data, title, body) || hideChatNotification(note)) {
+      await Notifications.dismissNotificationAsync(note.request.identifier).catch(() => undefined);
+    }
+  }));
+}
+
 Notifications?.setNotificationHandler({
   handleNotification: async (note) => {
-    const data = note.request.content.data ?? {};
-    const show = allowsPush(preferences, data) && !isActiveChatNotification(data, AppState.currentState);
+    const { data, title, body } = notificationDataOf(note);
+    const show = allowsPush(preferences, data) && !isActiveChatNotification(data, AppState.currentState, title, body);
     return {
       shouldPlaySound: show,
       shouldSetBadge: false,
@@ -40,6 +56,17 @@ Notifications?.setNotificationHandler({
     };
   },
 });
+
+Notifications?.addNotificationReceivedListener((note) => {
+  if (!hideChatNotification(note)) return;
+  void Notifications.dismissNotificationAsync(note.request.identifier).catch(() => undefined);
+});
+
+if (Notifications) {
+  AppState.addEventListener('change', (state) => {
+    if (state === 'active') void dismissChatNotifications();
+  });
+}
 
 export function notificationOpenedApp() {
   return handledLaunch;

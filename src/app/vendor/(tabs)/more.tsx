@@ -1,4 +1,6 @@
 import { profileDishGroups } from '@/flow2/data/vendorDishes';
+import { cuisineOfferSummary, providerOfferOf } from '@/flow2/data/providerOffer';
+import { optionText } from '@/flow2/data/options';
 import { VendorContact } from '@/flow2/components/VendorContact';
 import { AppVersionFooter } from '@/components/AppVersionFooter';
 import { market } from '@/components/MarketDesign';
@@ -19,6 +21,7 @@ import {
     useGetPreferencesQuery,
     useGetSubscriptionQuery,
     useGetTemplatesQuery,
+    useGetVendorDashboardQuery,
     useGetVendorOfferingsQuery,
     useGetVendorOnboardingQuery,
     useGetVendorImagesQuery,
@@ -35,6 +38,7 @@ import {
 import { vendorNames, recordOf, rowsOf, textOf } from '@/api/mappers';
 import { parseVendorImages } from '@/api/vendorImages';
 import { subscriptionPlan } from '@/payments/planCards';
+import { flagTrue, isUpgradeRequired, planFeaturesOf } from '@/payments/planFeatures';
 import { RoleSwitch } from '@/components/RoleSwitch';
 import { Button } from '@/flow2/components/Button';
 import { Card } from '@/flow2/components/Card';
@@ -57,7 +61,7 @@ import { useType } from '@/hooks/use-type';
 
 export default function VendorMoreTab() {
   const ui = useUiText();
-  const { onboarding, patchOnboarding, t } = useFlow2();
+  const { onboarding, patchOnboarding, t, lang } = useFlow2();
   const appOptions = useAppOptions();
   const tx = (en: string) => t({ en, nl: en });
   const { signOut, deleteAccount, session, restored } = useSession();
@@ -66,6 +70,7 @@ export default function VendorMoreTab() {
 
   // Reload saved vendor profile fields when this tab opens again.
   const vendorProfileQuery = useGetVendorProfileQuery(undefined, { skip: !enabled });
+  const dashboardQuery = useGetVendorDashboardQuery(undefined, { skip: !enabled });
   const vendorImagesQuery = useGetVendorImagesQuery(undefined, { skip: !enabled });
   const vendorOnboardingQuery = useGetVendorOnboardingQuery(undefined, { skip: !enabled });
   const prefsQuery = useGetPreferencesQuery(undefined, { skip: !enabled });
@@ -119,6 +124,9 @@ export default function VendorMoreTab() {
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const planCode = subscriptionPlan(subscriptionQuery.data) || subscriptionPlan(session.planId) || 'free';
+  const features = planFeaturesOf(vendorProfileQuery.data, vendorImagesQuery.data, dashboardQuery.data, subscriptionQuery.data, plansQuery.data);
+  const reviewsLocked = (features.present && !features.reviewsEnabled) || isUpgradeRequired(reviewsQuery.data);
+  const packagesLocked = (features.present && !features.packagesEnabled) || isUpgradeRequired(offeringsQuery.data);
   const plansPayload = plansQuery.data && !Array.isArray(plansQuery.data) ? plansQuery.data : null;
   const paymentMode = (textOf(plansPayload, 'payment') || textOf(subscriptionQuery.data ?? null, 'payment') || 'preview').toLowerCase();
   const mollieReady = paymentMode === 'mollie' || paymentMode === 'live';
@@ -136,6 +144,9 @@ export default function VendorMoreTab() {
     .filter((code): code is PlanName => code === 'free' || code === 'gold' || code === 'platinum');
   const firstOpenReview = reviewRows.find((row) => !textOf(row, 'vendor_response', 'response'));
   const profileRecord = recordOf(vendorProfileQuery.data, 'profile', 'vendor', 'provider');
+  const profileHidden = flagTrue(profileRecord?.profile_hidden);
+  const offersWhileHidden = flagTrue(profileRecord?.offers_while_hidden);
+  const visibilityLabel = !profileHidden ? tx('Visible') : offersWhileHidden ? tx('Profile hidden') : tx('Fully hidden');
   const savedOnboarding = recordOf(vendorOnboardingQuery.data, 'onboarding', 'vendor_onboarding') ?? vendorOnboardingQuery.data;
   const selectedValues = (key: string, fallback: string[]) => {
     const value = savedOnboarding && typeof savedOnboarding === 'object' && !Array.isArray(savedOnboarding)
@@ -144,11 +155,17 @@ export default function VendorMoreTab() {
     return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && !!item.trim()) : fallback;
   };
   const dishCount = profileDishGroups(vendorOnboardingQuery.data ?? {}).reduce((sum, group) => sum + group.items.length, 0);
+  const savedOffer = providerOfferOf((savedOnboarding && typeof savedOnboarding === 'object' && !Array.isArray(savedOnboarding) ? savedOnboarding : {}) as never, appOptions.cuisineRegions);
+  const cuisineSummary = cuisineOfferSummary(savedOffer, appOptions.cuisineRegions, (label) => optionText(label, lang))
+    || `${selectedValues('cuisines', onboarding.cuisines).length + selectedValues('custom_cuisines', onboarding.customCuisines).length} ${tx('selected')}`;
+  const drinkCount = selectedValues('drink_offerings', onboarding.drinkOfferings).length;
+  const serviceOfferCount = selectedValues('service_offerings', onboarding.serviceOfferings).length;
+  const rentalCount = selectedValues('rental_items', onboarding.rentalItems).length;
   const profileSelectionCount = selectedValues('cuisines', onboarding.cuisines).length
     + selectedValues('custom_cuisines', onboarding.customCuisines).length
-    + selectedValues('drink_offerings', onboarding.drinkOfferings).length
-    + selectedValues('service_offerings', onboarding.serviceOfferings).length
-    + selectedValues('rental_items', onboarding.rentalItems).length;
+    + drinkCount
+    + serviceOfferCount
+    + rentalCount;
   const savedFulfilment = (key: 'delivery' | 'pickup' | 'onsite', fallback: boolean) => {
     const value = savedOnboarding && typeof savedOnboarding === 'object' && !Array.isArray(savedOnboarding)
       ? (savedOnboarding as Record<string, unknown>)[key]
@@ -179,9 +196,9 @@ export default function VendorMoreTab() {
     { id: 'services', title: tx('Cuisine & offerings'), detail: tx('What do you provide?'), icon: 'food', done: servicesDone },
     { id: 'delivery', title: tx('Delivery options'), detail: fulfilmentSummary, icon: 'check', done: fulfilments.length > 0 },
     { id: 'area', title: tx('Service area'), detail: tx('Maximum travel distance (km)'), icon: 'pin', done: !!savedRadius },
-    { id: 'availability', title: tx('Availability'), detail: tx('Dates you can take bookings.'), icon: 'calendar', done: availabilityDone },
-    { id: 'templates', title: tx('Quote reply templates'), detail: tx('Reusable replies for requests.'), icon: 'doc', done: templatesDone },
-    { id: 'reviews', title: tx('Customer reviews'), detail: firstOpenReview ? tx('A review is waiting for your reply.') : tx('Reply when a customer leaves a review.'), icon: 'star', done: reviewsDone },
+    ...(features.calendarEnabled ? [{ id: 'availability', title: tx('Availability'), detail: tx('Dates you can take bookings.'), icon: 'calendar' as const, done: availabilityDone }] : []),
+    ...(features.templatesEnabled ? [{ id: 'templates', title: tx('Quote reply templates'), detail: tx('Reusable replies for requests.'), icon: 'doc' as const, done: templatesDone }] : []),
+    { id: 'reviews', title: tx('Customer reviews'), detail: reviewsLocked ? tx('Upgrade to reply to reviews.') : firstOpenReview ? tx('A review is waiting for your reply.') : tx('Reply when a customer leaves a review.'), icon: 'star', done: reviewsLocked || reviewsDone },
     { id: 'subscription', title: tx('Subscription plan'), detail: mollieReady ? tx('Gold and Platinum open Mollie checkout.') : tx('Choose a subscription plan.'), icon: 'card', done: subscriptionDone },
   ];
   const completedSteps = setupSteps.filter((step) => step.done).length;
@@ -278,17 +295,22 @@ export default function VendorMoreTab() {
             <Text style={[market.sectionTitle, { fontSize: type.caption }]}>{tx('Business management')}</Text>
             <View style={styles.management}>
               <ManagementRow icon="verified" title={tx('Verification')} value={verificationLabel} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'verification' } } as never)} />
-              <ManagementRow icon="box" title={tx('Packages')} value={String(packageCount)} onPress={() => router.push('/vendor/(tabs)/packages' as never)} />
-              <ManagementRow icon="food" title={tx('Cuisine & offerings')} value={`${profileSelectionCount} ${tx('selected')}`} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services' } } as never)} />
+              <ManagementRow icon="box" title={tx('Packages')} value={packagesLocked ? tx('Upgrade') : String(packageCount)} onPress={() => router.push('/vendor/(tabs)/packages' as never)} />
+              <ManagementRow icon="food" title={tx('Cuisine & offerings')} value={cuisineSummary} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services' } } as never)} />
               <ManagementRow icon="food" title={tx('Dishes')} value={String(dishCount)} onPress={() => router.push('/vendor/dishes' as never)} />
+              {drinkCount ? <ManagementRow icon="food" title={tx('Drinks')} value={String(drinkCount)} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services' } } as never)} /> : null}
+              {serviceOfferCount ? <ManagementRow icon="check" title={tx('Services')} value={String(serviceOfferCount)} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services' } } as never)} /> : null}
+              {rentalCount ? <ManagementRow icon="box" title={tx('Rentals')} value={String(rentalCount)} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services' } } as never)} /> : null}
               <ManagementRow icon="check" title={tx('Delivery options')} value={fulfilmentSummary} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'delivery' } } as never)} />
               <ManagementRow icon="pin" title={tx('Service area')} value={onboarding.city ? `${onboarding.city}${savedRadius ? ` · ${savedRadius} km` : ''}` : tx('Not set')} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'area' } } as never)} />
-              <ManagementRow icon="calendar" title={tx('Availability')} value={calendarDays.length ? `${calendarDays.length} ${tx('dates')}` : tx('Not set')} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'availability' } } as never)} />
+              {features.calendarEnabled ? <ManagementRow icon="calendar" title={tx('Availability')} value={calendarDays.length ? `${calendarDays.length} ${tx('dates')}` : tx('Not set')} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'availability' } } as never)} /> : null}
+              <ManagementRow icon="eye" title={tx('Profile visibility')} value={visibilityLabel} onPress={() => router.push('/vendor/complete-profile' as never)} />
               <ManagementRow icon="card" title={tx('Subscription plan')} value={`${planCode === 'free' ? tx('Free') : planCode}${invoiceCount ? ` · ${invoiceCount} ${tx('invoices')}` : ''}`} onPress={() => router.push('/vendor/invoices' as never)} last />
             </View>
           </View>
         </>
         <>
+          {features.analyticsEnabled ? (
           <View style={market.section}>
             <Text style={[market.sectionTitle, { fontSize: type.caption }]}>{tx('Performance')}</Text>
             <View style={styles.stats}>
@@ -297,10 +319,12 @@ export default function VendorMoreTab() {
               <Stat value={proposalsSubmitted} label={tx('Proposals')} last />
             </View>
           </View>
+          ) : null}
 
           <ProfileSettings
             sectionTitle={ui('Profile')}
             onLogout={() => { signOut(); router.replace('/'); }}
+            deleteWarning={ui('An active subscription will be stopped immediately.')}
             onDeleteAccount={async () => { const result = await deleteAccount(); if (result.ok) router.replace('/customer/auth?role=vendor'); else return result.reason; }}
           />
         </>

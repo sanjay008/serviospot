@@ -1,4 +1,6 @@
 import { LockedContact } from '@/components/LockedContact';
+import { UpgradePrompt } from '@/flow2/components/UpgradePrompt';
+import { isUpgradeRequired } from '@/payments/planFeatures';
 import { Image } from 'expo-image';
 import { apiMediaUri } from '@/api/media';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -62,7 +64,17 @@ export default function VendorLeadDetailScreen() {
 
   if (!enabled) return <Screen header={<Header title={t(b('Aanvraagdetails', 'Request Details'))} back />} canvas={palette.bg}><EmptyState icon="inbox" title={t(b('API niet beschikbaar', 'Vendor API unavailable'))} body={t(b('Log in als aanbieder om deze aanvraag te laden.', 'Sign in as a vendor and enable the API to load this request.'))} /></Screen>;
   if (query.isLoading) return <Screen header={<Header title={t(b('Aanvraagdetails', 'Request Details'))} back />} canvas={palette.bg} loading />;
-  if (query.isError || !lead || !request) return <Screen header={<Header title={t(b('Aanvraagdetails', 'Request Details'))} back />} canvas={palette.bg}><EmptyState icon="inbox" title={t(b('Aanvraag niet beschikbaar', 'Request unavailable'))} body={t(b('De server gaf deze aanvraag niet terug.', 'The server did not return this request.'))} action={t(b('Terug', 'Back'))} onAction={() => router.back()} /></Screen>;
+  if (query.isError && (isUpgradeRequired(query.error) || (query.error && typeof query.error === 'object' && 'payload' in query.error && isUpgradeRequired(query.error.payload)))) {
+    return (
+      <Screen header={<Header title={t(b('Aanvraagdetails', 'Request Details'))} back />} canvas={palette.bg}>
+        <UpgradePrompt title={t(b('Upgrade nodig', 'Upgrade required'))} body={t(b('Upgrade je abonnement om deze aanvraag te openen.', 'Upgrade your plan to open this request.'))} source={query.error && typeof query.error === 'object' && 'payload' in query.error ? query.error.payload : query.error} />
+      </Screen>
+    );
+  }
+  if (query.isError || !lead || !request) {
+    const backendError = query.error && typeof query.error === 'object' && 'message' in query.error && typeof query.error.message === 'string' ? query.error.message.trim() : '';
+    return <Screen header={<Header title={t(b('Aanvraagdetails', 'Request Details'))} back />} canvas={palette.bg}><EmptyState icon="inbox" title={t(b('Aanvraag niet beschikbaar', 'Request unavailable'))} body={backendError} action={t(b('Terug', 'Back'))} onAction={() => router.back()} /></Screen>;
+  }
 
   const access = leadResponseAccess(lead);
   const customer = leadCustomerDetails(lead);
@@ -79,8 +91,9 @@ export default function VendorLeadDetailScreen() {
     try {
       await saveAvailability({ lead_id: leadId, status: availability }).unwrap();
       setStatus(availability);
-    } catch {
-      setError(t(b('Beschikbaarheid kon niet worden opgeslagen.', 'Could not save your availability. Please try again.')));
+    } catch (cause) {
+      const message = cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' ? cause.message.trim() : '';
+      setError(message);
     }
   };
 
@@ -97,7 +110,9 @@ export default function VendorLeadDetailScreen() {
           right={requestBadge ? <Badge label={t(requestBadge)} tone={requestBadge.tone} /> : statusKey ? <Badge label={readableStatus(statusKey)} /> : undefined}
         />
       }>
-      {access.preview ? (
+      {isUpgradeRequired(lead) ? (
+        <UpgradePrompt title={t(b('Upgrade nodig', 'Upgrade required'))} body={t(b('Upgrade je abonnement om deze aanvraag te openen.', 'Upgrade your plan to open this request.'))} source={lead} />
+      ) : access.preview ? (
         <LockedContact onUpgrade={() => router.push('/vendor/plans' as never)} />
       ) : (
         <Card style={styles.customer}>

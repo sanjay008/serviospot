@@ -7,8 +7,10 @@ import { useContext, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useDispatch } from 'react-redux';
 
-import { API_ENABLED, api, type ApiRecord, useGetLeadsQuery, useGetProposalQuery, useWithdrawProposalMutation } from '@/api';
+import { API_ENABLED, api, type ApiRecord, useGetLeadsQuery, useGetProposalQuery, useGetVendorDashboardQuery, useGetVendorProfileQuery, useWithdrawProposalMutation } from '@/api';
 import { leadResponseAccess, leadCustomerName, recordOf, rowsOf, textOf } from '@/api/mappers';
+import { isUpgradeRequired, planFeaturesOf } from '@/payments/planFeatures';
+import { UpgradePrompt } from '@/flow2/components/UpgradePrompt';
 import { PreviewServices, readableStatus, requestStatus, requestDate, requestGuestLabel, requestRecord, requestReference, requestTitle } from '@/components/RequestBrief';
 import { euro } from '@/data/format';
 import { Badge } from '@/flow2/components/Badge';
@@ -38,6 +40,10 @@ export default function VendorLeadsScreen() {
   const view = requestedView === 'proposals' ? 'proposals' : 'requests';
   const query = useGetLeadsQuery(undefined, { skip: !enabled, refetchOnMountOrArgChange: true });
   const sentQuery = useGetLeadsQuery('sent', { skip: !enabled });
+  const profileQuery = useGetVendorProfileQuery(undefined, { skip: !enabled });
+  const dashboardQuery = useGetVendorDashboardQuery(undefined, { skip: !enabled });
+  const features = planFeaturesOf(profileQuery.data, dashboardQuery.data, query.data);
+  const leadsLocked = (features.present && !features.leadsEnabled) || isUpgradeRequired(query.data) || isUpgradeRequired(query.error);
   // Request contact is paused for now.
   // const releases = useGetContactReleasesQuery(undefined, { skip: !enabled || view !== 'proposals' });
   // const [getContactRelease, contactResult] = useGetContactReleaseMutation();
@@ -110,9 +116,10 @@ export default function VendorLeadsScreen() {
       {view === 'requests' ? (
         <>
           {!enabled ? <EmptyState icon="inbox" title={tx('Vendor API unavailable')} body={tx('Sign in as a vendor and enable the API to load server requests.')} /> : null}
-          {query.isError ? <Notice tone="error" body={ui('Could not load requests. Pull down to try again.')} /> : null}
-          {query.isSuccess && incoming.length === 0 ? <EmptyState icon="inbox" title={t(b('Geen aanvragen', 'No requests yet'))} body={t(b('Nieuwe klantaanvragen verschijnen hier.', 'New customer requests will appear here.'))} /> : null}
-          {query.isSuccess ? incoming.map((lead) => <ApiLeadCard key={rowId(lead)} lead={lead} lang={lang} />) : null}
+          {leadsLocked ? <UpgradePrompt title={ui('Requests')} body={ui('Upgrade your plan to receive customer requests.')} source={query.error && typeof query.error === 'object' && 'payload' in query.error ? query.error.payload : query.data ?? profileQuery.data ?? dashboardQuery.data} /> : null}
+          {!leadsLocked && query.isError ? <Notice tone="error" body={ui('Could not load requests. Pull down to try again.')} /> : null}
+          {!leadsLocked && query.isSuccess && incoming.length === 0 ? <EmptyState icon="inbox" title={t(b('Geen aanvragen', 'No requests yet'))} body={t(b('Nieuwe klantaanvragen verschijnen hier.', 'New customer requests will appear here.'))} /> : null}
+          {!leadsLocked && query.isSuccess ? incoming.map((lead) => <ApiLeadCard key={rowId(lead)} lead={lead} lang={lang} />) : null}
         </>
       ) : (
         <>

@@ -10,7 +10,7 @@ export type ApiQuery = {
   auth?: boolean;
   authMode?: ApiAuthMode;
 };
-export type ApiFailure = { status: number; message: string; errors?: Record<string, string> };
+export type ApiFailure = { status: number; message: string; errors?: Record<string, string>; upgradeRequired?: boolean; payload?: unknown };
 
 const baseQuery: BaseQueryFn<ApiQuery, unknown, ApiFailure> = async (args, { signal }) => {
   try {
@@ -22,6 +22,8 @@ const baseQuery: BaseQueryFn<ApiQuery, unknown, ApiFailure> = async (args, { sig
         status: error && typeof error === 'object' && 'status' in error ? Number(error.status) || 0 : 0,
         message: error instanceof Error ? error.message : 'Could not reach the server.',
         ...(error && typeof error === 'object' && 'errors' in error && error.errors && typeof error.errors === 'object' ? { errors: error.errors as Record<string, string> } : {}),
+        ...(error && typeof error === 'object' && 'upgradeRequired' in error && error.upgradeRequired === true ? { upgradeRequired: true } : {}),
+        ...(error && typeof error === 'object' && 'payload' in error ? { payload: error.payload } : {}),
       },
     };
   }

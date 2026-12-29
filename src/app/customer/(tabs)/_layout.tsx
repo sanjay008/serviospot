@@ -21,7 +21,7 @@ export default function CustomerTabsLayout() {
         <Tabs.Screen name="requests" options={floatingTab(tx('Requests'), 'inbox', go => requireLogin('/customer/requests', go))} />
         <Tabs.Screen name="new-request" options={floatingTab(tx('Start a new request'), 'plus', createRequest, tx('New'))} />
         <Tabs.Screen name="chat" options={floatingTab(tx('Chat'), 'chat', go => requireLogin('/customer/chat', go))} />
-        <Tabs.Screen name="account" options={floatingTab(tx('Me'), 'person')} />
+        <Tabs.Screen name="packages" options={floatingTab(tx('Packages'), 'box', undefined, tx('Packages'), false)} />
       </Tabs>
       {gate}
     </>

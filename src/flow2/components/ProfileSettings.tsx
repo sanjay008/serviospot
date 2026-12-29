@@ -17,7 +17,7 @@ import { useNotificationPreferences } from '@/components/NotificationSetup';
 
 const languageNames: Record<Lang, string> = { en: 'English', nl: 'Dutch', ar: 'Arabic' };
 
-export function ProfileSettings({ sectionTitle, onLogout, onDeleteAccount, showSessionActions = true }: { sectionTitle?: string; onLogout: () => void; onDeleteAccount: () => Promise<string | undefined>; showSessionActions?: boolean }) {
+export function ProfileSettings({ sectionTitle, onLogout, onDeleteAccount, showSessionActions = true, deleteWarning }: { sectionTitle?: string; onLogout: () => void; onDeleteAccount: () => Promise<string | undefined>; showSessionActions?: boolean; deleteWarning?: string }) {
   const { lang, setLang, t } = useApp();
   const languages = useAppOptions().languages;
   const { prefs, ready, error, blocked } = useNotificationPreferences();
@@ -80,6 +80,7 @@ export function ProfileSettings({ sectionTitle, onLogout, onDeleteAccount, showS
           ) : null}
           {ready && (error || (blocked && prefs.push)) ? <Text style={{ color: palette.danger, padding: 12 }}>{error || t({ en: 'Push notifications are blocked in phone settings.', nl: 'Pushmeldingen zijn geblokkeerd in je telefooninstellingen.' })}</Text> : null}
           <SettingsRow icon="list" label={t({ en: 'Notification settings', nl: 'Meldingsinstellingen' })} onPress={() => router.push('/notification-settings' as never)} />
+          <SettingsRow icon="ticket" label={t({ en: 'Send a ticket', nl: 'Ticket versturen' })} onPress={() => router.push('/ticket' as never)} />
         </View>
       </View>
 
@@ -111,7 +112,7 @@ export function ProfileSettings({ sectionTitle, onLogout, onDeleteAccount, showS
             <Text style={[styles.dialogTitle, { fontSize: type.screenTitle }]}>{deleting ? t({ en: 'Delete your account?', nl: 'Je account verwijderen?' }) : t({ en: 'Log out of ServioSpot?', nl: 'Uitloggen bij ServioSpot?' })}</Text>
             <Text style={[styles.dialogBody, { fontSize: type.secondary, lineHeight: leading(type.secondary, 7) }]}>
               {deleting
-                ? ui('Deleting your account deactivates it. To sign in or register again with the same email or phone number, you will need to contact admin.')
+                ? [ui('Deleting your account deactivates it. To sign in or register again with the same email or phone number, you will need to contact admin.'), deleteWarning].filter(Boolean).join(' ')
                 : t({ en: 'You will return to the customer home and can log in again whenever you need to.', nl: 'Je keert terug naar de startpagina en kunt later opnieuw inloggen.' })}
             </Text>
             {!!deleteError && <Text accessibilityRole="alert" style={styles.deleteLabel}>{ui(deleteError)}</Text>}

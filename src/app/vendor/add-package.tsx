@@ -5,7 +5,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, type ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
-import { API_ENABLED, useGetVendorOfferingsQuery, useSaveOfferingMutation, useUpdateOfferingMutation, type VendorOffering, type ApiFailure } from '@/api';
+import { API_ENABLED, useGetVendorDashboardQuery, useGetVendorOfferingsQuery, useGetVendorProfileQuery, useSaveOfferingMutation, useUpdateOfferingMutation, type VendorOffering, type ApiFailure } from '@/api';
+import { isUpgradeRequired, planFeaturesOf } from '@/payments/planFeatures';
+import { UpgradePrompt } from '@/flow2/components/UpgradePrompt';
 import { usePackageOptions } from '@/flow2/data/usePackageOptions';
 import { useApp as useSession } from '@/state/store';
 import { Button } from '@/flow2/components/Button';
@@ -24,8 +26,20 @@ export default function AddPackageScreen() {
   const { offering_id } = useLocalSearchParams<{ offering_id?: string }>();
   const { session, restored } = useSession();
   const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
-  const query = useGetVendorOfferingsQuery(undefined, { skip: !enabled || !offering_id });
+  const query = useGetVendorOfferingsQuery(undefined, { skip: !enabled });
+  const profileQuery = useGetVendorProfileQuery(undefined, { skip: !enabled });
+  const dashboardQuery = useGetVendorDashboardQuery(undefined, { skip: !enabled });
+  const locked = (planFeaturesOf(query.data, profileQuery.data, dashboardQuery.data).present
+    && !planFeaturesOf(query.data, profileQuery.data, dashboardQuery.data).packagesEnabled)
+    || isUpgradeRequired(query.data);
   const item = query.data?.offerings?.find(row => String(row.offering_id ?? row.id) === offering_id);
+  if (locked) {
+    return (
+      <Screen header={<Header title={ui(offering_id ? 'Edit package' : 'Add package')} back />}>
+        <UpgradePrompt title={ui('Packages')} body={ui('Upgrade your plan to manage packages.')} source={query.data} />
+      </Screen>
+    );
+  }
   if (offering_id && !item) {
     return (
       <Screen header={<Header title={ui('Edit package')} back />} loading={!restored || query.isFetching}>
@@ -108,7 +122,7 @@ function PackageForm({ item, enabled }: { item?: VendorOffering; enabled: boolea
       }
       setErrors(issues);
       scroll.current?.scrollTo({ y: 0 });
-      setError(cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' ? cause.message : ui('Could not save this offering.'));
+      setError(isUpgradeRequired(cause) ? ui('Upgrade your plan to manage packages.') : cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' ? cause.message : ui('Could not save this offering.'));
     }
   };
 

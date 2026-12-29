@@ -1,4 +1,5 @@
-export type TicketFields = { login_detail: string; email: string; phone: string; country_code: string; name: string; message: string };
+export type TicketFields = { login_detail: string; email: string; phone: string; country_code: string; name: string; message: string; subject?: string };
+export type TicketReply = { ticket_number: string; ticket_id?: number; status?: string };
 
 export function ticketIdentity(input: string, defaultCode = '') {
   const detail = input.trim();
@@ -21,6 +22,9 @@ export function recoveryFailure(path: string, http: number, reply: Record<string
     if (http === 403 || code === 403 || data?.account_deleted === true) {
       return { status: 403, message: 'Your account has been deleted. Please contact admin.' };
     }
+  }
+  if (path.endsWith('serviospot/deleteAccount') && (http === 502 || code === 502)) {
+    return { status: 502, message: 'The account was not deleted. Please try again.' };
   }
   if (path.endsWith('serviospot/deleteAccount') &&
       (http !== 200 || code !== 200 || reply?.status !== true || data?.account_deleted !== true)) {

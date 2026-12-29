@@ -1,4 +1,5 @@
 import { rowsOf, recordOf } from '@/api/mappers';
+import { planChangeOf, type PlanChange } from '@/payments/subscription';
 
 export function planCode(row: Record<string, unknown>) {
   return String(row.code ?? row.plan ?? row.id ?? '').trim().toLowerCase();
@@ -23,9 +24,9 @@ export function planCards(data: unknown, tx: (key: string) => string) {
     const row = planRows.find((item) => planCode(item) === code);
     const centsValue = planPrice(row);
     const features = Array.isArray(row?.features)
-      ? row.features.map(String).filter(Boolean)
-      : typeof row?.features === 'string'
-        ? row.features.split(/\n|,|;/).map((item) => item.trim()).filter(Boolean)
+      ? row.features.map((item) => typeof item === 'string' ? item : String(item ?? '')).filter((item) => item.length > 0)
+      : typeof row?.features === 'string' && row.features.trim()
+        ? [row.features]
         : [];
     return {
       code,
@@ -34,15 +35,19 @@ export function planCards(data: unknown, tx: (key: string) => string) {
       price: code === 'free' && (!Number.isFinite(centsValue) || centsValue <= 0)
         ? tx('Free')
         : Number.isFinite(centsValue) && centsValue > 0
-          ? `€${(centsValue / 100).toFixed(2)} / ${tx('month')}`
+          ? `€${(centsValue / 100).toFixed(2)} / ${textOf(row, 'billing_interval') || '4 weeks'}`
           : '',
       summary: typeof row?.summary === 'string' ? row.summary : typeof row?.description === 'string' ? row.description : '',
       features,
       trialLabel: textOf(row, 'trial_label', 'free_until_label', 'promo_label', 'promo', 'badge'),
-      trialUntil: textOf(row, 'free_until', 'trial_until', 'trial_ends_at', 'trial_end', 'free_until_date'),
+      trialUntil: textOf(row, 'trial_until', 'free_until', 'trial_ends_at', 'trial_end', 'free_until_date'),
+      billingInterval: textOf(row, 'billing_interval') || '4 weeks',
+      change: planChangeOf(row),
     };
   });
 }
+
+export type PlanCardModel = ReturnType<typeof planCards>[number] & { change: PlanChange };
 
 export function subscriptionPlan(data: unknown) {
   if (typeof data === 'string') return knownPlan(data);

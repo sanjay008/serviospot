@@ -35,7 +35,7 @@ export function RoleSwitch() {
         router.push(`/customer/auth?role=${next}` as never);
         return;
       }
-      setError(result.message || ui('Could not switch account. Please try again.'));
+      setError(result.message);
       return;
     }
     if (next === 'vendor') {

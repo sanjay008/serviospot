@@ -5,6 +5,7 @@ import { BackHandler, StyleSheet } from 'react-native';
 import { useFocusEffect, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { ConversationList } from '@/components/ConversationList';
 import { RealtimeChat } from '@/components/RealtimeChat';
+import { focusChatScreen } from '@/notifications/activeChat';
 import { ChatTopBar } from '@/components/ChatTopBar';
 import { Screen } from '@/flow2/components/Screen';
 import { API_ENABLED, useGetConversationsQuery } from '@/api';
@@ -39,6 +40,7 @@ export default function CustomerChatTab() {
   useLayoutEffect(() => {
     navigation.setOptions({ tabBarStyle: activeId ? { display: 'none' } : tabBarStyle });
   }, [activeId, navigation, tabBarStyle]);
+  useFocusEffect(useCallback(() => focusChatScreen(), []));
   useFocusEffect(useCallback(() => {
     if (!activeId) return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => { setActiveId(null); return true; });

@@ -107,6 +107,9 @@ export interface RequestDraft {
   drinks: YesNo;
   drinkType: 'soft' | 'alcohol' | 'both';
   drinkQuantity: string;
+  requestedDrinks: string[];
+  requestedServices: string[];
+  requestedRentals: string[];
   halal: YesNo;
   allergies: string;
   forbidden: string;

@@ -23,16 +23,28 @@ export type LoginBody = { email: string; password: string; role: Role };
 export type ProviderFilters = {
   q?: string;
   city?: string;
+  postcode?: string;
   /** UI/legacy alias — mapped to `guest_count` on the wire. */
   guests?: number;
   guest_count?: number;
   category?: string;
   cuisine?: string;
+  cuisine_region?: string;
   diet?: string;
+  dietary?: string[];
+  drinks?: string[];
+  services?: string[];
+  rentals?: string[];
   price_min?: number;
   price_max?: number;
+  max_price_per_person?: number;
   lat?: number;
   lng?: number;
+  radius_km?: number;
+  plans?: string[];
+  membership?: string[];
+  min_rating?: number;
+  rating?: number;
 };
 
 export type NotificationSettingsBody = {
@@ -47,8 +59,10 @@ export type NotificationSettingsBody = {
 export type ReportBody = { target_type: string; target_id: Id; reason: string; details?: string };
 
 export type RequestBody = {
+  event_name?: string;
   event_type: string;
   event_date: string;
+  address?: string;
   start_time?: string;
   end_time?: string;
   flexible_date?: boolean;
