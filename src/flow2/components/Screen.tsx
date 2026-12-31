@@ -35,6 +35,7 @@ export function Screen({
   scrollRef,
   liftFooter = true,
   keyboardScrollExtra = 0,
+  safeTop = true,
 }: {
   children?: React.ReactNode;
   header?: React.ReactNode;
@@ -51,6 +52,8 @@ export function Screen({
   liftFooter?: boolean;
   /** Extra room to keep content such as an autocomplete dropdown above the keyboard. */
   keyboardScrollExtra?: number;
+  /** When false, content can draw under the status bar. */
+  safeTop?: boolean;
 }) {
   const ui = useUiText();
   const insets = useSafeAreaInsets();
@@ -143,7 +146,7 @@ export function Screen({
     <KeyboardAvoidingView
       style={[styles.flex, { backgroundColor: canvas ?? palette.bg }]}
       behavior={liftFooter ? (Platform.OS === 'ios' ? 'padding' : 'height') : undefined}>
-      <View style={[styles.flex, { backgroundColor: canvas ?? palette.bg, paddingTop: insets.top }]}>
+      <View style={[styles.flex, { backgroundColor: canvas ?? palette.bg, paddingTop: safeTop ? insets.top : 0 }]}>
         {header ? <View style={frame}>{header}</View> : null}
         {body}
         {showFooter ? (

@@ -28,7 +28,28 @@ type Page = {
   required?: string;
 };
 
-export function ProfileOfferings({ initial }: { initial: OfferingDraft }) {
+const FOCUS_PAGES = ['cuisine_regions', 'drink_offerings', 'service_offerings', 'rental_items'] as const;
+type FocusPage = typeof FOCUS_PAGES[number];
+
+function focusOf(value?: string): FocusPage | undefined {
+  if (value === 'cuisine' || value === 'cuisines') return 'cuisine_regions';
+  if (value === 'drinks') return 'drink_offerings';
+  if (value === 'services' || value === 'service') return 'service_offerings';
+  if (value === 'rentals') return 'rental_items';
+  return FOCUS_PAGES.includes(value as FocusPage) ? value as FocusPage : undefined;
+}
+
+function sectionsForFocus(draft: OfferingDraft, focus?: FocusPage) {
+  const sections = initialSections(draft);
+  if (focus === 'cuisine_regions' && !sections.includes('foods_drinks')) sections.push('foods_drinks');
+  if (focus === 'drink_offerings' && !sections.includes('drinks')) sections.push('drinks');
+  if (focus === 'service_offerings' && !sections.includes('service')) sections.push('service');
+  if (focus === 'rental_items' && !sections.includes('rentals')) sections.push('rentals');
+  return sections;
+}
+
+export function ProfileOfferings({ initial, focus: focusParam }: { initial: OfferingDraft; focus?: string }) {
+  const focus = focusOf(focusParam);
   const { t } = useApp();
   const type = useType();
   const options = useAppOptions();
@@ -44,50 +65,56 @@ export function ProfileOfferings({ initial }: { initial: OfferingDraft }) {
       .filter((region) => region.cuisines.some((item) => initial.cuisines.includes(item.value)))
       .map((region) => region.value),
   }));
-  const [sections, setSections] = useState(() => initialSections(draft));
-  const [current, setCurrent] = useState('offerings');
+  const [sections, setSections] = useState(() => sectionsForFocus(draft, focus));
+  const [current, setCurrent] = useState(focus ?? 'offerings');
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   const selection = activeOfferings(draft, sections);
   const regions = options.cuisineRegions.filter((region) => selection.cuisine_regions.includes(region.value));
-  const pages: Page[] = [{
-    id: 'offerings',
-    title: t('What do you provide?'),
-    hint: t({ en: 'Choose all that apply. Next, choose what you offer in each category.', nl: 'Kies alle categorieën die bij je passen. Daarna kies je per categorie wat je aanbiedt.' }),
-    choices: options.onboardingSections.filter(({ value }) => value === 'foods_drinks' || Object.hasOwn(categories, value))
-      .map((choice) => choice.value === 'foods_drinks' ? { ...choice, label: { en: 'Food & cuisines', nl: 'Eten en keukens', ar: 'الطعام والمطابخ' } } : choice),
-    selected: sections,
-    select: (code) => {
-      if (!sections.includes(code) && maxServices != null && sections.length >= maxServices) {
-        setError(t({ en: 'Your plan allows a limited number of services. Upgrade or remove extra services.', nl: 'Je abonnement staat een beperkt aantal diensten toe. Upgrade of verwijder extra diensten.' }));
-        return;
-      }
-      setSections(toggle(sections, code));
-    },
-    required: t({ en: 'Choose at least one category to continue.', nl: 'Kies minstens één categorie om verder te gaan.' }),
-  }];
+  const pages: Page[] = [];
 
-  if (sections.includes('foods_drinks')) {
+  if (!focus) {
     pages.push({
-      id: 'cuisine_regions',
-      title: t('Cuisine regions'),
-      hint: t({ en: 'Choose the regions you cook from.', nl: 'Kies de regio’s waarvan je keukens aanbiedt.' }),
-      required: draft.custom_cuisines.length ? undefined : t({ en: 'Choose at least one region.', nl: 'Kies minstens één regio.' }),
-      choices: options.cuisineRegions,
-      selected: draft.cuisine_regions,
-      select: (code) => setDraft(toggleRegion(draft, code, options.cuisineRegions)),
+      id: 'offerings',
+      title: t('What do you provide?'),
+      hint: t({ en: 'Choose all that apply. Next, choose what you offer in each category.', nl: 'Kies alle categorieën die bij je passen. Daarna kies je per categorie wat je aanbiedt.' }),
+      choices: options.onboardingSections.filter(({ value }) => value === 'foods_drinks' || Object.hasOwn(categories, value))
+        .map((choice) => choice.value === 'foods_drinks' ? { ...choice, label: { en: 'Food & cuisines', nl: 'Eten en keukens', ar: 'الطعام والمطابخ' } } : choice),
+      selected: sections,
+      select: (code) => {
+        if (!sections.includes(code) && maxServices != null && sections.length >= maxServices) {
+          setError(t({ en: 'Your plan allows a limited number of services. Upgrade or remove extra services.', nl: 'Je abonnement staat een beperkt aantal diensten toe. Upgrade of verwijder extra diensten.' }));
+          return;
+        }
+        setSections(toggle(sections, code));
+      },
+      required: t({ en: 'Choose at least one category to continue.', nl: 'Kies minstens één categorie om verder te gaan.' }),
     });
-    for (const region of regions) {
+  }
+
+  if (!focus || focus === 'cuisine_regions') {
+    if (sections.includes('foods_drinks') || focus === 'cuisine_regions') {
       pages.push({
-        id: 'cuisines.' + region.value,
-        title: t(region.label),
-        hint: t({ en: 'Which cuisines do you offer in this region?', nl: 'Welke keukens uit deze regio bied je aan?' }),
-        choices: region.cuisines,
-        selected: draft.cuisines.filter((code) => region.cuisines.some((item) => item.value === code)),
-        select: (code) => setDraft({ ...draft, cuisines: toggle(draft.cuisines, code) }),
-        required: t({ en: 'Choose a cuisine or go back and remove this region.', nl: 'Kies een keuken of ga terug en verwijder deze regio.' }),
+        id: 'cuisine_regions',
+        title: t('Cuisine regions'),
+        hint: t({ en: 'Choose the regions you cook from.', nl: 'Kies de regio’s waarvan je keukens aanbiedt.' }),
+        required: draft.custom_cuisines.length ? undefined : t({ en: 'Choose at least one region.', nl: 'Kies minstens één regio.' }),
+        choices: options.cuisineRegions,
+        selected: draft.cuisine_regions,
+        select: (code) => setDraft(toggleRegion(draft, code, options.cuisineRegions)),
       });
+      for (const region of regions) {
+        pages.push({
+          id: 'cuisines.' + region.value,
+          title: t(region.label),
+          hint: t({ en: 'Which cuisines do you offer in this region?', nl: 'Welke keukens uit deze regio bied je aan?' }),
+          choices: region.cuisines,
+          selected: draft.cuisines.filter((code) => region.cuisines.some((item) => item.value === code)),
+          select: (code) => setDraft({ ...draft, cuisines: toggle(draft.cuisines, code) }),
+          required: t({ en: 'Choose a cuisine or go back and remove this region.', nl: 'Kies een keuken of ga terug en verwijder deze regio.' }),
+        });
+      }
     }
   }
 
@@ -97,7 +124,8 @@ export function ProfileOfferings({ initial }: { initial: OfferingDraft }) {
     rental_items: [t('Rentals'), options.rentalItems, t({ en: 'Choose at least one rental item.', nl: 'Kies minstens één verhuurartikel.' })],
   } as const;
   for (const [section, id] of Object.entries(categories)) {
-    if (!sections.includes(section)) continue;
+    if (focus && focus !== id) continue;
+    if (!focus && !sections.includes(section)) continue;
     const [title, choices, required] = groups[id];
     pages.push({
       id, title, choices, selected: draft[id], required,
@@ -115,11 +143,14 @@ export function ProfileOfferings({ initial }: { initial: OfferingDraft }) {
     scroll.current?.scrollTo({ y: 0, animated: false });
   }, []);
   const previous = pages[index - 1]?.id;
+  const leave = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/vendor/(tabs)/more');
+  };
   const back = () => {
     if (isLoading) return;
     if (previous && !saved) return go(previous);
-    if (router.canGoBack()) router.back();
-    else router.replace('/vendor/(tabs)/more');
+    leave();
   };
   useFocusEffect(useCallback(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -137,42 +168,56 @@ export function ProfileOfferings({ initial }: { initial: OfferingDraft }) {
     if (!key) return false;
     const target = pages.find((item) => item.id === key || (key === 'cuisines' && item.id.startsWith('cuisines.')));
     setEditing(true);
-    go(target?.id ?? (key === 'cuisines' && sections.includes('foods_drinks') ? 'cuisine_regions' : 'offerings'), t(fields[key]));
+    go(target?.id ?? (key === 'cuisines' && (sections.includes('foods_drinks') || focus === 'cuisine_regions') ? 'cuisine_regions' : pages[0]?.id ?? 'offerings'), t(fields[key]));
     return true;
   };
   const missing = pages.find((item) => item.required && !item.selected.length);
-  const reviewNext = editing ? !missing : index === pages.length - 1;
-  const advance = async () => {
-    if (saved) return back();
-    if (page) {
-      if (page.required && !page.selected.length) return setError(page.required);
-      if (editing) {
-        return go(missing?.id ?? 'review');
-      }
-      return go(pages[index + 1]?.id ?? 'review');
-    }
+  const lastPage = index === pages.length - 1;
+  const reviewNext = editing ? !missing : lastPage;
+  const persist = async () => {
     if (missing) return go(missing.id, missing.required);
     try {
       const reply = await save({ step: 2, ...selection }).unwrap();
       if (!showFailure(reply)) {
-        go('review');
-        setSaved(true);
+        if (focus) leave();
+        else {
+          go('review');
+          setSaved(true);
+        }
       }
     } catch (cause) {
-      if (!showFailure(cause)) go('review', isUpgradeRequired(cause)
-        ? t({ en: 'Upgrade your plan or remove extra services.', nl: 'Upgrade je abonnement of verwijder extra diensten.' })
-        : t({ en: 'Could not save. Your selections are still here. Try again.', nl: 'Opslaan is niet gelukt. Je keuzes staan er nog. Probeer het opnieuw.' }));
+      if (!showFailure(cause)) {
+        const message = isUpgradeRequired(cause)
+          ? t({ en: 'Upgrade your plan or remove extra services.', nl: 'Upgrade je abonnement of verwijder extra diensten.' })
+          : t({ en: 'Could not save. Your selections are still here. Try again.', nl: 'Opslaan is niet gelukt. Je keuzes staan er nog. Probeer het opnieuw.' });
+        if (focus) setError(message);
+        else go('review', message);
+      }
     }
+  };
+  const advance = async () => {
+    if (saved) return leave();
+    if (page) {
+      if (page.required && !page.selected.length) return setError(page.required);
+      if (focus) {
+        if (!lastPage) return go(pages[index + 1].id);
+        return persist();
+      }
+      if (editing) return go(missing?.id ?? 'review');
+      return go(pages[index + 1]?.id ?? 'review');
+    }
+    return persist();
   };
   const step = t({ en: `Step ${index + 1} of ${count}`, nl: `Stap ${index + 1} van ${count}` });
   const summary = (item: Page) => item.selected.map((code) => {
     const choice = item.choices.find((option) => option.value === code);
     return choice ? t(choice.label) : code;
   }).join(', ');
+  const headerTitle = page?.title || t('Cuisine & offerings');
 
   return (
     <Screen scrollRef={scroll}
-      header={<Header title={t('Cuisine & offerings')} subtitle={saved ? undefined : step} back onBack={back} />}
+      header={<Header title={focus ? headerTitle : t('Cuisine & offerings')} subtitle={saved || focus ? undefined : step} back onBack={back} />}
       footer={
         <View style={styles.footer}>
           {extraServices ? <Notice tone="warning" body={t({ en: 'Some selected services are hidden from customers. Upgrade your plan or remove extra services.', nl: 'Sommige gekozen diensten zijn verborgen voor klanten. Upgrade je abonnement of verwijder extra diensten.' })} /> : null}
@@ -180,14 +225,14 @@ export function ProfileOfferings({ initial }: { initial: OfferingDraft }) {
           <View style={styles.actions}>
             {index > 0 && !saved && <Button variant="secondary" label={t('Back')} disabled={isLoading} onPress={back} />}
             <Button style={styles.flex} loading={isLoading} onPress={() => void advance()}
-              label={saved ? t('Done') : page ? (reviewNext ? t({ en: 'Review', nl: 'Controleren' }) : t('Next')) : t('Save cuisine & offerings')} />
+              label={saved ? t('Done') : page ? (focus ? (lastPage ? t('Save') : t('Next')) : (reviewNext ? t({ en: 'Review', nl: 'Controleren' }) : t('Next'))) : t('Save cuisine & offerings')} />
           </View>
         </View>
       }>
-      <View style={styles.track}><View style={[styles.fill, { width: `${100 * (index + 1) / count}%` }]} /></View>
+      {!focus ? <View style={styles.track}><View style={[styles.fill, { width: `${100 * (index + 1) / count}%` }]} /></View> : null}
       {page ? (
         <Card key={page.id}>
-          <Text style={[styles.heading, { fontSize: type.cardTitle }]}>{page.title}</Text>
+          {!focus ? <Text style={[styles.heading, { fontSize: type.cardTitle }]}>{page.title}</Text> : null}
           <Text style={[styles.hint, { fontSize: type.secondary }]}>{page.hint}</Text>
           {!page.choices.length && <Notice tone="info" body={t({ en: 'No options available', nl: 'Geen opties beschikbaar' })} />}
           {page.choices.length > 0 && <Text style={styles.hint}>{page.selected.length} {t('selected')}</Text>}

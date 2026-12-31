@@ -1,7 +1,7 @@
 import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { findAddressPredictions, getPlaceAddress, isGooglePlacesConfigured, parseAddressFallback, parseAddressText, type AddressPrediction, type PlaceAddress } from '@/flow2/data/googlePlaces';
 import { Icon } from '@/flow2/components/Icon';
@@ -9,7 +9,7 @@ import { control, palette, radius, spacing } from '@/flow2/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
 
 export function AddressAutocomplete({
-  label, value, onChangeText, onSelect, language, error, placeholder, optionalLabel, required = false, onFocusChange, onSelectingChange, fullAddress = false,
+  label, value, onChangeText, onSelect, language, error, placeholder, optionalLabel, required = false, onFocusChange, onSelectingChange, fullAddress = false, onLocate, locating = false,
 }: {
   label: string;
   value: string;
@@ -23,6 +23,8 @@ export function AddressAutocomplete({
   optionalLabel?: string;
   required?: boolean;
   onFocusChange?: (focused: boolean) => void;
+  onLocate?: () => void;
+  locating?: boolean;
 }) {
   const ui = useUiText();
   const type = useType();
@@ -36,6 +38,15 @@ export function AddressAutocomplete({
   const [selecting, setSelecting] = useState(false);
   const [searchMessage, setSearchMessage] = useState('');
   const enabled = isGooglePlacesConfigured();
+
+  const locate = () => {
+    input.current?.blur();
+    setFocused(false);
+    setPredictions([]);
+    setSearchMessage('');
+    Keyboard.dismiss();
+    onLocate?.();
+  };
 
   useEffect(() => {
     if (!focused || selecting || !enabled || value.trim().length < (fullAddress ? 1 : 3)) return;
@@ -99,35 +110,70 @@ export function AddressAutocomplete({
   return (
     <View style={styles.wrap}>
       <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>{label}{required ? <Text style={styles.required}> *</Text> : null}{optionalLabel ? <Text style={styles.optional}> · {optionalLabel}</Text> : null}</Text>
-      <View>
-        <TextInput
-          ref={input}
-          multiline={fullAddress}
-          submitBehavior="blurAndSubmit"
-          value={value}
-          onChangeText={(nextValue) => {
-            setSelectionError(false);
-            onChangeText(nextValue);
-            setPredictions([]);
-            setSearchMessage('');
-            setLoading(false);
-          }}
-          placeholder={placeholder}
-          placeholderTextColor={palette.mutedSoft}
-          autoCapitalize="words"
-          autoCorrect={false}
-          editable={!selecting}
-          onFocus={() => { clearTimeout(blurTimer.current); setFocused(true); onFocusChange?.(true); }}
-          onBlur={() => { blurTimer.current = setTimeout(() => { setFocused(false); setPredictions([]); setLoading(false); onFocusChange?.(false); }, 180); }}
-          style={[styles.input, market.field, styles.iconPadding, { fontSize: type.input }, focused && styles.focused, error ? styles.bad : null]}
-        />
-        <View pointerEvents="none" style={styles.accessory}>
-          {selecting || (focused && loading) ? (
-            <ActivityIndicator size="small" color={palette.accent} />
+      <View style={styles.fieldRow}>
+        <View style={styles.fieldGrow}>
+          <TextInput
+            ref={input}
+            multiline={fullAddress}
+            submitBehavior="blurAndSubmit"
+            value={value}
+            onChangeText={(nextValue) => {
+              setSelectionError(false);
+              onChangeText(nextValue);
+              setPredictions([]);
+              setSearchMessage('');
+              setLoading(false);
+            }}
+            placeholder={placeholder}
+            placeholderTextColor={palette.mutedSoft}
+            autoCapitalize="words"
+            autoCorrect={false}
+            editable={!selecting && !locating}
+            onFocus={() => { clearTimeout(blurTimer.current); setFocused(true); onFocusChange?.(true); }}
+            onBlur={() => { blurTimer.current = setTimeout(() => { setFocused(false); setPredictions([]); setLoading(false); onFocusChange?.(false); }, 180); }}
+            style={[styles.input, market.field, styles.iconPadding, { fontSize: type.input }, focused && styles.focused, error ? styles.bad : null]}
+          />
+          {onLocate ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={ui('Use current location')}
+              disabled={locating || selecting}
+              onPress={locate}
+              hitSlop={8}
+              style={styles.accessory}>
+              {locating || selecting || (focused && loading) ? (
+                <ActivityIndicator size="small" color={palette.accent} />
+              ) : (
+                <Icon name="pin" size={20} color={palette.accent} />
+              )}
+            </Pressable>
           ) : (
-            <Icon name="pin" size={20} color={palette.accent} />
+            <View pointerEvents="none" style={styles.accessory}>
+              {selecting || (focused && loading) ? (
+                <ActivityIndicator size="small" color={palette.accent} />
+              ) : (
+                <Icon name="pin" size={20} color={palette.accent} />
+              )}
+            </View>
           )}
         </View>
+        {onLocate ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={ui('Use current location')}
+            disabled={locating || selecting}
+            onPress={locate}
+            style={styles.gpsBtn}>
+            {locating ? (
+              <ActivityIndicator size="small" color={palette.accentDark} />
+            ) : (
+              <>
+                <Icon name="pin" size={13} color={palette.accentDark} />
+                <Text style={styles.gpsText}>GPS</Text>
+              </>
+            )}
+          </Pressable>
+        ) : null}
       </View>
       {error ? <Text style={[styles.error, { fontSize: type.helper }]}>{error}</Text> : null}
       {selectionError ? <Text style={styles.error}>{ui('Could not load this location. Please select the address again.')}</Text> : null}
@@ -160,6 +206,21 @@ const styles = StyleSheet.create({
   focused: { borderColor: palette.accent, backgroundColor: palette.accentSoft },
   bad: { borderColor: palette.danger, backgroundColor: '#FFF8F8' },
   error: { color: palette.danger, fontWeight: '600' },
+  fieldRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  fieldGrow: { flex: 1 },
+  gpsBtn: {
+    minHeight: control.height,
+    paddingHorizontal: 10,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: palette.accentMid,
+    backgroundColor: palette.accentSoft,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  gpsText: { color: palette.accentDark, fontSize: 12, fontWeight: '700' },
   iconPadding: { paddingRight: 48 },
   accessory: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
   results: { borderRadius: radius.md, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface, overflow: 'hidden' },

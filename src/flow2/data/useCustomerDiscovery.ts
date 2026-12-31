@@ -1,7 +1,7 @@
 import { useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { emptyHomeFilter, homeFilterIsActive, homeFilterSearchBody, loadHomeFilter, saveHomeFilter, type HomeFilter } from '@/flow2/data/homeFilters';
+import { emptyHomeFilter, homeFilterIsActive, homeFilterSearchBodies, homeFilterSearchBody, loadHomeFilter, saveHomeFilter, type HomeFilter } from '@/flow2/data/homeFilters';
 import { useApp as useSession } from '@/state/store';
 
 export function useCustomerDiscovery() {
@@ -12,7 +12,12 @@ export function useCustomerDiscovery() {
   const [filterOpen, setFilterOpen] = useState(false);
   const filtersActive = homeFilterIsActive(savedFilter);
   const hasActiveFilters = Boolean(query.trim()) || filtersActive;
-  const filters = homeFilterSearchBody(savedFilter, query, session.signedIn && session.mode === 'customer');
+  const signedInCustomer = session.signedIn && session.mode === 'customer';
+  const filters = homeFilterSearchBody(savedFilter, query, signedInCustomer);
+  const searchBodies = useMemo(
+    () => homeFilterSearchBodies(savedFilter, query, signedInCustomer),
+    [query, savedFilter, signedInCustomer],
+  );
 
   const refreshFilters = useCallback(() => {
     void loadHomeFilter().then(setSavedFilter);
@@ -39,6 +44,7 @@ export function useCustomerDiscovery() {
     filtersActive,
     hasActiveFilters,
     filters,
+    searchBodies,
     refreshFilters,
     clearFilters,
   };

@@ -31,7 +31,7 @@ import { useApp } from '@/flow2/state/app';
 import { useResponsive } from '@/hooks/use-responsive';
 import { leading, useType } from '@/hooks/use-type';
 
-type Sheet = 'update' | 'cancel' | 'close' | null;
+type Sheet = 'update' | 'cancel' | null;
 
 const TERMINAL = new Set(['cancelled', 'canceled', 'closed', 'completed']);
 
@@ -104,14 +104,12 @@ export default function RequestDetailScreen() {
   // };
 
   const saveClose = async () => {
+    setError('');
     try {
       await closeRequest(id).unwrap();
-      setSheet(null);
-      setError('');
-      setNotice(t(b('Aanvraag gesloten.', 'Request closed.')));
-      void query.refetch();
+      router.replace('/customer' as never);
     } catch {
-      setFormError(t(b('Deze aanvraag kon niet worden gesloten.', 'Could not close this request.')));
+      setError(t(b('Deze aanvraag kon niet worden gesloten.', 'Could not close this request.')));
     }
   };
 
@@ -185,14 +183,14 @@ export default function RequestDetailScreen() {
                   accessibilityRole="button"
                   disabled={!proposalId}
                   onPress={() => router.push(`/customer/proposal/${proposalId}` as never)}
-                  style={styles.proposalRow}>
+                  style={({ pressed }) => [styles.proposalRow, pressed && styles.proposalPressed]}>
                   <View style={styles.proposalCopy}>
                     <Text style={[styles.proposalName, { fontSize: type.body }]}>{name || t(b('Voorstel', 'Proposal'))}</Text>
                     {deposit != null ? (
                       <Text style={[styles.note, { fontSize: type.caption }]}>{t(b('Terugbetaalbare borg', 'Refundable deposit'))} · {euro(deposit)}</Text>
                     ) : null}
                   </View>
-                  {proposalId ? <Icon name="chevron" color={palette.muted} size={16} /> : null}
+                  {proposalId ? <Icon name="chevron" color={palette.accentDark} size={16} /> : null}
                 </Pressable>
               );
             })}
@@ -207,7 +205,7 @@ export default function RequestDetailScreen() {
             ) : null}
             {/* <ActionRow icon="copy" label={t(b('Aanvraag dupliceren', 'Duplicate request'))} loading={duplicateState.isLoading} onPress={() => void saveDuplicate()} /> */}
             {!locked ? (
-              <ActionRow icon="close" label={t(b('Aanvraag sluiten', 'Close request'))} onPress={() => { setFormError(''); setSheet('close'); }} />
+              <ActionRow icon="close" label={t(b('Sluiten', 'Close'))} loading={closeState.isLoading} onPress={() => void saveClose()} />
             ) : null}
             {!locked ? (
               <Pressable accessibilityRole="button" onPress={() => { setFormError(''); setSheet('cancel'); }} style={styles.cancelLink}>
@@ -244,17 +242,6 @@ export default function RequestDetailScreen() {
         <Button label={t(b('Aanvraag houden', 'Keep request'))} variant="ghost" onPress={() => setSheet(null)} />
       </SheetFrame>
 
-      <SheetFrame
-        visible={sheet === 'close'}
-        title={t(b('Aanvraag sluiten', 'Close request'))}
-        onClose={() => setSheet(null)}>
-        <Text style={[styles.sheetHint, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>
-          {t(b('Sluiten markeert deze aanvraag als afgerond. Dit is iets anders dan annuleren.', 'Closing marks this request as finished. This is different from cancelling it.'))}
-        </Text>
-        {formError ? <Notice tone="error" body={formError} /> : null}
-        <Button label={t(b('Aanvraag sluiten', 'Close request'))} loading={closeState.isLoading} onPress={() => void saveClose()} />
-        <Button label={t(b('Aanvraag houden', 'Keep request'))} variant="ghost" onPress={() => setSheet(null)} />
-      </SheetFrame>
     </Screen>
   );
 }
@@ -291,7 +278,7 @@ function ActionRow({ icon, label, onPress, primary, loading }: { icon: IconName;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!loading, busy: !!loading }} disabled={loading} onPress={onPress} style={[styles.action, primary && styles.actionPrimary]}>
       <Icon name={icon} color={primary ? palette.white : palette.accentDark} size={16} />
-      <Text style={[styles.actionLabel, primary && styles.actionLabelPrimary, { fontSize: type.body }]}>{loading ? '…' : label}</Text>
+      <Text style={[styles.actionLabel, primary && styles.actionLabelPrimary, { fontSize: type.body, lineHeight: leading(type.body, 4) }]}>{loading ? '…' : label}</Text>
     </Pressable>
   );
 }
@@ -358,14 +345,18 @@ const styles = StyleSheet.create({
   chipText: { color: palette.inkSecondary, fontWeight: '500' },
   note: { color: palette.inkSecondary, fontWeight: '400' },
   proposalRow: {
-    minHeight: 48,
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.line,
+    borderRadius: radius.md,
+    backgroundColor: palette.well,
+    borderWidth: 1,
+    borderColor: palette.line,
   },
+  proposalPressed: { backgroundColor: palette.accentSoft, borderColor: palette.accentMid },
   proposalCopy: { flex: 1, minWidth: 0 },
   proposalName: { color: palette.ink, fontWeight: '600' },
   action: {
@@ -374,11 +365,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: spacing.sm,
     backgroundColor: palette.well,
+    borderWidth: 1,
+    borderColor: palette.line,
   },
-  actionPrimary: { backgroundColor: palette.accent },
-  actionLabel: { flex: 1, color: palette.ink, fontWeight: '600' },
+  actionPrimary: { backgroundColor: palette.accent, borderColor: palette.accent },
+  actionLabel: { color: palette.ink, fontWeight: '700', textAlign: 'center' },
   actionLabelPrimary: { color: palette.white },
   cancelLink: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   cancelText: { color: palette.danger, fontWeight: '600' },

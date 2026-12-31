@@ -42,6 +42,7 @@ export default function CatererDishesScreen() {
             <Text style={[styles.heading, { fontSize: type.sectionTitle }]}>{setup ? dishLabel(setup.label, lang) : group.type_code}</Text>
             {enabledItems(group).map((item) => (
               <View key={item.name} style={styles.item}>
+                <View style={styles.bullet} />
                 <Text style={[styles.name, { fontSize: type.secondary }]}>{item.name}</Text>
               </View>
             ))}
@@ -55,7 +56,8 @@ export default function CatererDishesScreen() {
 }
 
 const styles = StyleSheet.create({
-  heading: { color: palette.ink, fontWeight: '700', marginBottom: 8 },
-  item: { paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line },
-  name: { color: palette.inkSecondary, fontWeight: '600' },
+  heading: { color: palette.ink, fontWeight: '800', marginBottom: 4 },
+  item: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line },
+  bullet: { width: 7, height: 7, borderRadius: 4, marginTop: 6, backgroundColor: palette.accent },
+  name: { flex: 1, color: palette.ink, fontWeight: '600' },
 });

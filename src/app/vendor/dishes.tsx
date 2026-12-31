@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-
 import { API_ENABLED, useGetAppOptionsQuery, useGetVendorOnboardingQuery, useSaveVendorOnboardingMutation } from '@/api';
 import { fieldErrorsOf } from '@/api/fieldErrors';
 import { Button } from '@/flow2/components/Button';
@@ -85,7 +84,7 @@ export default function ProfileDishesScreen() {
       ) : !hasCuisine ? (
         <Card>
           <Notice tone="info" body={t({ en: 'Choose a cuisine before adding dishes.', nl: 'Kies eerst een keuken om gerechten toe te voegen.' })} />
-          <Button label={t('Cuisine & offerings')} onPress={() => router.push('/vendor/complete-profile?step=services')} />
+          <Button label={t('Cuisine regions')} onPress={() => router.push('/vendor/complete-profile?step=services&page=cuisine_regions')} />
         </Card>
       ) : (
         <Card>

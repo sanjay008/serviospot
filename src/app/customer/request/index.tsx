@@ -1,7 +1,8 @@
 import { market } from '@/components/MarketDesign';
+import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, type ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Pressable, type ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { logRequestSubmitted } from '@/analytics';
 import { API_ENABLED, useGetProviderDetailsQuery, useGetRequestDetailsQuery, useSaveRequestDraftMutation, useSubmitRequestMutation, useUpdateRequestMutation } from '@/api';
@@ -10,7 +11,7 @@ import { recordOf } from '@/api/mappers';
 import type { ApiRecord } from '@/api/types';
 import { Button } from '@/flow2/components/Button';
 import { Card } from '@/flow2/components/Card';
-import { addressCoordinates } from '@/flow2/data/googlePlaces';
+import { addressCoordinates, mergePlaceAddress, reverseGeocodeCoordinates, streetAddressLine, type PlaceAddress } from '@/flow2/data/googlePlaces';
 import { AddressAutocomplete } from '@/flow2/components/AddressAutocomplete';
 import { EmptyState } from '@/flow2/components/EmptyState';
 import { DateField } from '@/flow2/components/DateField';
@@ -22,13 +23,13 @@ import { ProgressSteps } from '@/flow2/components/ProgressSteps';
 import { RequestSummary } from '@/flow2/components/RequestSummary';
 import { Screen } from '@/flow2/components/Screen';
 import { SectionTitle } from '@/flow2/components/SectionTitle';
-import { SelectField } from '@/flow2/components/SelectField';
 import { Stepper } from '@/flow2/components/Stepper';
 import { TimeField } from '@/flow2/components/TimeField';
 import { palette, radius, spacing } from '@/flow2/constants/theme';
 import { countTooltipText, useAppOptions } from '@/flow2/data/appOptions';
+import { clampDishCounts, dishCountLimitsOf, dishCountMax } from '@/flow2/data/dishCountLimits';
 import { drinkTypesFromOfferings, filterByValues, filterCuisineRegions, offeredChoices, providerOfferOf, tasksForOffer, wareForOffer } from '@/flow2/data/providerOffer';
-import { toggleValue } from '@/flow2/data/homeFilters';
+import { FILTER_COPY, toggleValue } from '@/flow2/data/homeFilters';
 import { b, emptyCounts, optionText } from '@/flow2/data/options';
 import type { Bilingual, DishCounts, Fulfilment, RequestDraft } from '@/flow2/data/types';
 import { useApp } from '@/flow2/state/app';
@@ -100,7 +101,6 @@ function Choice({
   value,
   onChange,
   hint,
-  placeholder,
   required,
   error,
 }: {
@@ -109,22 +109,78 @@ function Choice({
   value: string;
   onChange: (value: string) => void;
   hint?: string;
-  placeholder?: string;
   required?: boolean;
   error?: string;
 }) {
-  const { lang, t } = useApp();
   return (
-    <SelectField
+    <ChoiceButtons
       label={label}
+      options={options}
       value={value}
+      onChange={onChange}
       hint={hint}
       required={required}
       error={error}
-      placeholder={placeholder ?? t(b('Selecteer…', 'Select…'))}
-      options={options.map((option) => ({ value: option.value, label: optionText(option.label, lang) }))}
-      onChange={onChange}
     />
+  );
+}
+
+function yesNoRank(value: string) {
+  if (value === 'yes') return 0;
+  if (value === 'no') return 1;
+  return 2;
+}
+
+function ChoiceRadio({
+  label,
+  options,
+  value,
+  onChange,
+  hint,
+  required,
+  error,
+}: {
+  label: string;
+  options: Option[];
+  value: string;
+  onChange: (value: string) => void;
+  hint?: string;
+  required?: boolean;
+  error?: string;
+}) {
+  const { lang } = useApp();
+  const type = useType();
+  const ordered = [...options].sort((left, right) => yesNoRank(left.value) - yesNoRank(right.value));
+  return (
+    <View style={styles.radioBlock}>
+      <View style={styles.radioLine}>
+        <Text style={[styles.radioLabel, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>
+          {label}
+          {required ? <Text style={styles.required}> *</Text> : null}
+        </Text>
+        <View style={styles.radioRow}>
+          {ordered.map((option) => {
+            const selected = value === option.value;
+            return (
+              <Pressable
+                key={option.value}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                onPress={() => onChange(option.value)}
+                style={styles.radioOption}>
+                <View style={[styles.radio, selected && styles.radioOn]}>
+                  {selected ? <View style={styles.radioDot} /> : null}
+                </View>
+                <Text style={[styles.radioText, { fontSize: type.secondary, lineHeight: leading(type.secondary, 4) }, selected && styles.radioTextOn]}>
+                  {optionText(option.label, lang)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+      {error ? <Text accessibilityRole="alert" style={[styles.fieldError, { fontSize: type.caption, lineHeight: leading(type.caption, 4) }]}>{error}</Text> : hint ? <Text style={[styles.chipHint, { fontSize: type.caption, lineHeight: leading(type.caption, 3) }]}>{hint}</Text> : null}
+    </View>
   );
 }
 
@@ -133,6 +189,7 @@ function ChoiceButtons({
   options,
   value,
   onChange,
+  hint,
   required,
   error,
 }: {
@@ -140,6 +197,7 @@ function ChoiceButtons({
   options: Option[];
   value: string;
   onChange: (value: string) => void;
+  hint?: string;
   required?: boolean;
   error?: string;
 }) {
@@ -152,10 +210,10 @@ function ChoiceButtons({
         key={option.value}
         accessibilityRole="button"
         accessibilityState={{ selected }}
-        onPress={() => onChange(selected ? '' : option.value)}
+        onPress={() => onChange(option.value)}
         style={({ pressed }) => [
           styles.choiceBtn,
-          options.length > 3 && styles.choiceGridItem,
+          options.length !== 2 && styles.choiceGridItem,
           selected && styles.choiceBtnOn,
           pressed && !selected && styles.choiceBtnPressed,
         ]}>
@@ -177,7 +235,7 @@ function ChoiceButtons({
         {required ? <Text style={styles.required}> *</Text> : null}
       </Text>
       <View style={styles.choiceRow}>{buttons}</View>
-      {error ? <Text accessibilityRole="alert" style={[styles.fieldError, { fontSize: type.caption, lineHeight: leading(type.caption, 4) }]}>{error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" style={[styles.fieldError, { fontSize: type.caption, lineHeight: leading(type.caption, 4) }]}>{error}</Text> : hint ? <Text style={[styles.chipHint, { fontSize: type.caption, lineHeight: leading(type.caption, 3) }]}>{hint}</Text> : null}
     </View>
   );
 }
@@ -212,6 +270,7 @@ function RequestWizard() {
   const [postcodeError, setPostcodeError] = useState('');
   const [eventNameError, setEventNameError] = useState('');
   const [addressError, setAddressError] = useState('');
+  const [locating, setLocating] = useState(false);
   const [cityError, setCityError] = useState('');
   const [venueError, setVenueError] = useState('');
   const [settingError, setSettingError] = useState('');
@@ -228,11 +287,16 @@ function RequestWizard() {
     () => (params.providerId && providerRecord ? providerOfferOf(providerRecord, lists.cuisineRegions) : null),
     [params.providerId, providerRecord, lists.cuisineRegions],
   );
+  const dishCountLimits = useMemo(
+    () => (params.providerId && providerRecord ? dishCountLimitsOf(providerRecord) : null),
+    [params.providerId, providerRecord],
+  );
+  const requestCounts = clampDishCounts(draft.counts, dishCountLimits);
   const cuisineRegions = filterCuisineRegions(lists.cuisineRegions, providerOffer);
   const skipCuisine = Boolean(providerOffer && !providerOffer.offersFood);
   const skipStaff = Boolean(providerOffer && !providerOffer.offersStaff);
   const skipWarm = Boolean(providerOffer && !providerOffer.offersWarm);
-  const skipTableware = Boolean(providerOffer && !providerOffer.offersTableware);
+  const skipTableware = Boolean(params.providerId) ? !providerOffer || !providerOffer.offersTableware : Boolean(providerOffer && !providerOffer.offersTableware);
   const drinksOnly = Boolean(providerOffer && providerOffer.offersDrinks && !providerOffer.offersFood);
   const requestCuisineRegion = cuisineRegions.find((region) => region.value === draft.cuisineRegion);
   const requestCuisines = requestCuisineRegion?.cuisines ?? [];
@@ -293,12 +357,90 @@ function RequestWizard() {
   const stepSubtitles = [
     t(b('Vertel waar en wanneer het evenement plaatsvindt.', 'Tell us where and when the event takes place.')),
     skipCuisine ? t(b('Kies de dranken en diensten van deze cateraar.', 'Choose this caterer’s drinks and services.')) : t(b('Kies één keuken, daarna drank, diensten en gerechten.', 'Choose one cuisine, then drinks, services and dishes.')),
-    t(b('Geef bediening, tijden en servies door.', 'Share staffing, timing and tableware.')),
+    skipTableware ? t(b('Geef bezorging, serveervorm en tijden door.', 'Share delivery, serving format and timing.')) : t(b('Geef bediening, tijden en servies door.', 'Share staffing, timing and tableware.')),
     skipCuisine ? t(b('Drank, budget en opmerkingen.', 'Drinks, budget and comments.')) : t(b('Drank, dieetwensen en budget.', 'Drinks, dietary needs and budget.')),
     t(b('Controleer alles voordat je verstuurt.', 'Check everything before you send.')),
   ];
 
   const filled = (value: string) => value.trim() !== '';
+  const formatPostcode = (value: string) => {
+    const clean = value.replace(/\s+/g, '').toUpperCase();
+    return /^\d{4}[A-Z]{2}$/.test(clean) ? `${clean.slice(0, 4)} ${clean.slice(4)}` : value.trim().toUpperCase();
+  };
+  const locateAddress = async () => {
+    if (locating) return;
+    setLocating(true);
+    setAddressError('');
+    Keyboard.dismiss();
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status !== 'granted') {
+        setAddressError(t(FILTER_COPY.gpsDenied));
+        return;
+      }
+      const servicesOn = await Location.hasServicesEnabledAsync();
+      if (!servicesOn) {
+        setAddressError(t(b('Zet locatie aan om het huidige adres te gebruiken.', 'Turn on location to use the current address.')));
+        return;
+      }
+      let position: Location.LocationObject | null = null;
+      try {
+        position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      } catch {
+        position = await Location.getLastKnownPositionAsync() ?? await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      }
+      if (!position) {
+        setAddressError(t(b('Adres kon niet via GPS worden bepaald.', 'Could not detect the address from GPS.')));
+        return;
+      }
+      const latitude = position.coords.latitude;
+      const longitude = position.coords.longitude;
+      const coordinates = addressCoordinates(latitude, longitude);
+      let google: PlaceAddress | null = null;
+      try {
+        google = await reverseGeocodeCoordinates(latitude, longitude, lang);
+      } catch {
+        google = null;
+      }
+      let device: PlaceAddress | null = null;
+      try {
+        const places = await Location.reverseGeocodeAsync({ latitude, longitude });
+        const place = places[0];
+        if (place) {
+          device = {
+            street: place.street || (place.name && place.name !== place.city ? place.name : '') || '',
+            houseNumber: place.streetNumber || '',
+            city: place.city || place.district || place.subregion || place.region || '',
+            postcode: place.postalCode || '',
+            formattedAddress: place.formattedAddress || undefined,
+            coordinates,
+          };
+        }
+      } catch {
+        device = null;
+      }
+      const located = mergePlaceAddress(google, device);
+      const address = located ? streetAddressLine(located) : '';
+      const city = located?.city?.trim() ?? '';
+      const nextPostcode = located?.postcode ? formatPostcode(located.postcode) : '';
+      patchDraft({
+        ...(address ? { address } : {}),
+        ...(city ? { city } : {}),
+        ...(nextPostcode ? { postcode: nextPostcode } : {}),
+        ...(coordinates ? { coordinates } : {}),
+      });
+      if (address) setAddressError('');
+      if (city) setCityError('');
+      if (nextPostcode) setPostcodeError('');
+      if (!address || !city || !nextPostcode) {
+        setAddressError(t(b('Adres kon niet via GPS worden bepaald.', 'Could not detect the address from GPS.')));
+      }
+    } catch {
+      setAddressError(t(b('Adres kon niet via GPS worden bepaald.', 'Could not detect the address from GPS.')));
+    } finally {
+      setLocating(false);
+    }
+  };
   const requestBody = (apiStep: number) => {
     const services = Object.entries(draft.tasks).filter(([, value]) => value === 'yes').map(([key]) => key);
     const cuisines = [draft.cuisine || (requestCuisines.length ? '' : draft.cuisineRegion)].filter(filled).slice(0, 1);
@@ -343,7 +485,7 @@ function RequestWizard() {
         details: {
           ...offerDetails,
           ...(!skipCuisine && filled(cuisineStyle) ? { cuisine_style: cuisineStyle } : {}),
-          ...(!skipCuisine ? { counts: draft.counts } : {}),
+          ...(!skipCuisine ? { counts: requestCounts } : {}),
         },
       };
     }
@@ -368,16 +510,16 @@ function RequestWizard() {
         ...(filled(draft.eventName) ? { event_name: draft.eventName.trim() } : {}),
         ...(filled(draft.address) ? { address: draft.address.trim() } : {}),
         ...(!skipCuisine && filled(cuisineStyle) ? { cuisine_style: cuisineStyle } : {}),
-        ...(!skipCuisine ? { counts: draft.counts } : {}),
+        ...(!skipCuisine ? { counts: requestCounts } : {}),
         ...(!skipCuisine && filled(draft.format) ? { serving_format: draft.format } : {}),
         ...(filled(draft.staff) ? { staff: draft.staff } : {}),
         ...(filled(draft.warm) ? { warming: draft.warm } : {}),
         ...(filled(draft.fulfilment) ? { fulfilment: draft.fulfilment } : {}),
         ...(filled(draft.handoverTime) ? { handover_time: draft.handoverTime } : {}),
-        ...(filled(draft.ware) ? { tableware: draft.ware } : {}),
-        ...(filled(draft.plates) ? { plates: draft.plates } : {}),
-        ...(filled(draft.cutlery) ? { cutlery: draft.cutlery } : {}),
-        ...(filled(draft.glasses) ? { glasses: draft.glasses } : {}),
+        ...(skipTableware ? { tableware: 'own' } : filled(draft.ware) ? { tableware: draft.ware } : {}),
+        ...(!skipTableware && filled(draft.plates) ? { plates: draft.plates } : {}),
+        ...(!skipTableware && filled(draft.cutlery) ? { cutlery: draft.cutlery } : {}),
+        ...(!skipTableware && filled(draft.glasses) ? { glasses: draft.glasses } : {}),
         ...(filled(draft.endDate) ? { end_date: draft.endDate } : {}),
         ...((draft.requestedDrinks ?? []).length || filled(draft.drinks) || drinksOnly ? { drinks: (draft.requestedDrinks ?? []).length || drinksOnly ? 'yes' : draft.drinks } : {}),
         ...(((draft.requestedDrinks ?? []).length || draft.drinks === 'yes' || drinksOnly) && filled(draft.drinkType) ? { drink_type: draft.drinkType } : {}),
@@ -443,6 +585,16 @@ function RequestWizard() {
       }
     }
     if (step === 1 && !validateCuisine()) return;
+    if (step === 1 && !skipCuisine && dishCountLimits) {
+      const over = lists.counts.find((field) => (draft.counts[field.key] ?? 0) > dishCountMax(dishCountLimits, field.key));
+      if (over) {
+        setError(t(b(
+          `Deze cateraar biedt maximaal ${dishCountMax(dishCountLimits, over.key)} ${optionText(over.label, lang).toLowerCase()}.`,
+          `This caterer offers at most ${dishCountMax(dishCountLimits, over.key)} ${optionText(over.label, lang).toLowerCase()}.`,
+        )));
+        return;
+      }
+    }
     if (step === 1 && !skipCuisine && draft.cuisine && requestCuisines.length && !requestCuisines.some((item) => item.value === draft.cuisine)) {
       setError(t(b('Deze keuken hoort niet bij de gekozen hoofdcategorie.', 'This cuisine does not belong to the selected main category.')));
       return;
@@ -477,6 +629,10 @@ function RequestWizard() {
     }
     if (step === 2 && (!filled(draft.staff || (skipStaff ? 'no' : '')) || !filled(draft.warm || (skipWarm ? 'no' : '')))) {
       setError(t(b('Kies bediening en warmhoudbakken.', 'Choose staffed service and warming trays.')));
+      return;
+    }
+    if (step === 2 && !skipTableware && !filled(draft.ware)) {
+      setError(t(b('Kies het servies.', 'Choose tableware.')));
       return;
     }
     if (!API_ENABLED || !session.signedIn || session.mode !== 'customer') {
@@ -663,6 +819,8 @@ function RequestWizard() {
               language={lang}
               value={draft.address}
               onFocusChange={setAddressFocused}
+              onLocate={() => { void locateAddress(); }}
+              locating={locating}
               onChangeText={(address) => { if (filled(address)) setAddressError(''); patchDraft({ address, coordinates: undefined }); }}
               onSelect={({ street, houseNumber, city, postcode, coordinates }) => {
                 setAddressError('');
@@ -770,7 +928,7 @@ function RequestWizard() {
                       for (const field of lists.counts) {
                         if (field.animal) counts[field.key] = 0;
                       }
-                      patchDraft({ vegetarian, counts });
+                      patchDraft({ vegetarian, counts: clampDishCounts(counts, dishCountLimits) });
                     } else {
                       patchDraft({ vegetarian });
                     }
@@ -786,15 +944,18 @@ function RequestWizard() {
                 />
                 {lists.counts.map((field) => {
                   const tooltip = countTooltipText(field.tooltip, lang);
+                  const max = dishCountMax(dishCountLimits, field.key);
+                  const knownMax = dishCountLimits?.[field.key];
                   return (
                     <Stepper
                       key={field.key}
                       label={optionText(field.label, lang)}
-                      disabled={vegetarianOnly && field.animal}
-                      value={draft.counts[field.key] ?? 0}
-                      onChange={(value) => patchCount(field.key, value)}
+                      disabled={(vegetarianOnly && field.animal) || knownMax === 0}
+                      value={Math.min(draft.counts[field.key] ?? 0, max)}
+                      onChange={(value) => patchCount(field.key, Math.min(value, max))}
                       min={0}
-                      max={50}
+                      max={max}
+                      maxLabel={knownMax == null ? undefined : t(b(`max ${knownMax}`, `max ${knownMax}`))}
                       onLabelPress={tooltip ? (anchor) => {
                         anchor.measureInWindow((x, y, width, height) => {
                           setDishTip({ body: tooltip, anchor: { x, y, width, height } });
@@ -845,7 +1006,7 @@ function RequestWizard() {
           {skipStaff && skipWarm ? null : (
           <Card>
             {skipStaff ? null : (
-            <Choice
+            <ChoiceRadio
               label={t(b('Bediening', 'Staffed service'))}
               options={lists.yesNo}
               value={draft.staff}
@@ -855,7 +1016,7 @@ function RequestWizard() {
               })}
             />
             )}
-            {skipWarm ? null : <Choice label={t(b('Warmhoudbakken gewenst', 'Warming trays requested'))} options={lists.yesNo} value={draft.warm} onChange={(value) => patchDraft({ warm: value as RequestDraft['warm'] })} hint={t(b('Ook mogelijk met bediening.', 'Also possible with staff.'))} />}
+            {skipWarm ? null : <ChoiceRadio label={t(b('Warmhoudbakken gewenst', 'Warming trays requested'))} options={lists.yesNo} value={draft.warm} onChange={(value) => patchDraft({ warm: value as RequestDraft['warm'] })} hint={t(b('Ook mogelijk met bediening.', 'Also possible with staff.'))} />}
           </Card>
           )}
           {draft.staff === 'yes' ? (
@@ -873,9 +1034,9 @@ function RequestWizard() {
             <Choice label={t(b('Servies', 'Tableware'))} options={wareOptions} value={draft.ware} onChange={(value) => patchDraft({ ware: value as RequestDraft['ware'] })} />
             {draft.ware !== 'own' ? (
               <>
-                <Choice label={t(b('Borden gewenst', 'Plates requested'))} options={lists.yesNo} value={draft.plates} onChange={(value) => patchDraft({ plates: value as RequestDraft['plates'] })} />
-                <Choice label={t(b('Bestek gewenst', 'Cutlery requested'))} options={lists.yesNo} value={draft.cutlery} onChange={(value) => patchDraft({ cutlery: value as RequestDraft['cutlery'] })} />
-                <Choice label={t(b('Glazen gewenst', 'Glasses requested'))} options={lists.yesNo} value={draft.glasses} onChange={(value) => patchDraft({ glasses: value as RequestDraft['glasses'] })} />
+                <ChoiceRadio label={t(b('Borden gewenst', 'Plates requested'))} options={lists.yesNo} value={draft.plates} onChange={(value) => patchDraft({ plates: value as RequestDraft['plates'] })} />
+                <ChoiceRadio label={t(b('Bestek gewenst', 'Cutlery requested'))} options={lists.yesNo} value={draft.cutlery} onChange={(value) => patchDraft({ cutlery: value as RequestDraft['cutlery'] })} />
+                <ChoiceRadio label={t(b('Glazen gewenst', 'Glasses requested'))} options={lists.yesNo} value={draft.glasses} onChange={(value) => patchDraft({ glasses: value as RequestDraft['glasses'] })} />
               </>
             ) : null}
           </Card>
@@ -884,7 +1045,7 @@ function RequestWizard() {
             <Card>
               <SectionTitle title={t(b('Werkzaamheden', 'Tasks'))} />
               {taskOptions.map((task) => (
-                <Choice key={task.key} label={optionText(task.label, lang)} options={lists.yesNo} value={draft.tasks[task.key]} onChange={(value) => patchTask(task.key, value as 'no' | 'yes')} />
+                <ChoiceRadio key={task.key} label={optionText(task.label, lang)} options={lists.yesNo} value={draft.tasks[task.key]} onChange={(value) => patchTask(task.key, value as 'no' | 'yes')} />
               ))}
             </Card>
           ) : null}
@@ -900,8 +1061,8 @@ function RequestWizard() {
           ) : null}
           {skipCuisine ? null : (
           <Card>
-            <Choice label={t(b('Halal vereist', 'Halal required'))} options={lists.yesNo} value={draft.halal} onChange={(value) => patchDraft({ halal: value as RequestDraft['halal'] })} />
-            <Choice label={t(b('Veganistische opties vereist', 'Vegan options required'))} options={lists.yesNo} value={draft.vegan} onChange={(value) => patchDraft({ vegan: value as RequestDraft['vegan'] })} />
+            <ChoiceRadio label={t(b('Halal vereist', 'Halal required'))} options={lists.yesNo} value={draft.halal} onChange={(value) => patchDraft({ halal: value as RequestDraft['halal'] })} />
+            <ChoiceRadio label={t(b('Veganistische opties vereist', 'Vegan options required'))} options={lists.yesNo} value={draft.vegan} onChange={(value) => patchDraft({ vegan: value as RequestDraft['vegan'] })} />
             <Input label={t(b('Allergieën en kruisbesmettingseisen', 'Allergies and cross-contact requirements'))} value={draft.allergies} onChangeText={(value) => patchDraft({ allergies: value })} multiline />
             <Input label={t(b('Verboden ingrediënten / eiwitten', 'Forbidden ingredients / proteins'))} value={draft.forbidden} onChangeText={(value) => patchDraft({ forbidden: value })} multiline />
             {editing ? <Input label={t(b('Overige dieetwensen', 'Other dietary needs'))} value={draft.dietNotes} onChangeText={(value) => patchDraft({ dietNotes: value })} multiline /> : null}
@@ -916,7 +1077,7 @@ function RequestWizard() {
 
       {step === 4 ? (
         <>
-          <RequestSummary request={draft} hideFood={skipCuisine} />
+          <RequestSummary request={{ ...draft, counts: requestCounts }} hideFood={skipCuisine} />
           <Card>
             <PressableRow checked={draft.consent} onPress={() => patchDraft({ consent: !draft.consent })} label={t(b('Ik bevestig de gegevens en begrijp dat dit een indicatie is, geen boeking.', 'I confirm the details and understand this is an indication, not a booking.'))} />
           </Card>
@@ -1070,6 +1231,33 @@ const styles = StyleSheet.create({
   choiceBtnPressed: { backgroundColor: palette.well, borderColor: palette.accentMid },
   choiceBtnText: { color: palette.inkSecondary, fontWeight: '600', textAlign: 'center' },
   choiceBtnTextOn: { color: palette.accentDark, fontWeight: '700' },
+  radioBlock: {
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: palette.line,
+    borderRadius: radius.md,
+    backgroundColor: palette.surfaceRaised,
+  },
+  radioLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44 },
+  radioLabel: { flex: 1, fontWeight: '700', color: palette.ink },
+  radioRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 14, flexShrink: 0 },
+  radioOption: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36 },
+  radio: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: palette.lineStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: palette.surface,
+  },
+  radioOn: { borderColor: palette.accent },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: palette.accent },
+  radioText: { color: palette.inkSecondary, fontWeight: '600' },
+  radioTextOn: { color: palette.accentDark, fontWeight: '700' },
   chipGroup: { gap: 8 },
   chipHint: { color: palette.muted, fontWeight: '600' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

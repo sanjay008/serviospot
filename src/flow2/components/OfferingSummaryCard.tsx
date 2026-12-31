@@ -1,16 +1,18 @@
-import { packageDraft, packageMoney } from '@/flow2/data/packages';
+import { packageDraft, packageImageUrl, packageMoney } from '@/flow2/data/packages';
 import { usePackageOptions } from '@/flow2/data/usePackageOptions';
 import { useUiText } from '@/localization/useUiText';
+import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import type { VendorOffering } from '@/api/vendorApi';
 import { currentLanguage } from '@/localization/i18n';
 import { Card } from '@/flow2/components/Card';
+import { Icon } from '@/flow2/components/Icon';
 import { palette } from '@/flow2/constants/theme';
 import { useType } from '@/hooks/use-type';
 
-export function OfferingSummaryCard({ item, footer }: { item: VendorOffering; footer?: ReactNode }) {
+export function OfferingSummaryCard({ item, footer, showImage = true }: { item: VendorOffering; footer?: ReactNode; showImage?: boolean }) {
   const ui = useUiText();
   const type = useType();
   const unit = (item.price_type || item.price_unit || item.unit || '').trim().toLowerCase();
@@ -22,9 +24,18 @@ export function OfferingSummaryCard({ item, footer }: { item: VendorOffering; fo
   const dishes = draft.dishes;
   const otherDescription = draft.description;
   const tags = [...draft.capabilities.map(code => labels(capabilities, code)), ...draft.diet.map(code => labels(diet, code))];
+  const image = packageImageUrl(item);
+  const [imageFailed, setImageFailed] = useState(false);
 
   return (
     <Card style={styles.card}>
+      {showImage ? (
+        image && !imageFailed ? (
+          <Image source={{ uri: image }} style={styles.image} contentFit="cover" accessibilityLabel={ui('Package image')} onError={() => setImageFailed(true)} />
+        ) : (
+          <View style={styles.imageFallback}><Icon name="box" color={palette.accentDark} size={28} /></View>
+        )
+      ) : null}
       <View style={styles.heading}>
         <Text style={[styles.title, { fontSize: type.cardTitle, lineHeight: type.cardTitle + 4 }]} numberOfLines={2}>{item.title || ui('Untitled offering')}</Text>
         <View style={styles.priceGroup}>
@@ -58,6 +69,8 @@ export function OfferingSummaryCard({ item, footer }: { item: VendorOffering; fo
 
 const styles = StyleSheet.create({
   card: { gap: 10 },
+  image: { width: '100%', height: 160, borderRadius: 14, backgroundColor: palette.well },
+  imageFallback: { width: '100%', height: 160, borderRadius: 14, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tag: { color: palette.accentDark, backgroundColor: palette.well, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 },
   heading: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },

@@ -2,15 +2,18 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useCancelSubscriptionMutation, useGetMolliePaymentMutation, useGetSubscriptionQuery, useResumeSubscriptionMutation } from '@/api';
+import { useCancelSubscriptionMutation, useGetMolliePaymentMutation, useGetPlansQuery, useGetSubscriptionQuery, useResumeSubscriptionMutation } from '@/api';
 import { Button } from '@/flow2/components/Button';
 import { Card } from '@/flow2/components/Card';
 import { Notice } from '@/flow2/components/Notice';
 import { palette } from '@/flow2/constants/theme';
 import { applyResume } from '@/payments/changePlan';
-import { euroFromCents, formatDay, subscriptionOf, type VendorSubscription } from '@/payments/subscription';
+import { GoldPlanOffer } from '@/flow2/components/GoldPlanOffer';
+import { goldOfferOf } from '@/payments/planCards';
+import { dateLocale, euroFromCents, euroLabel, formatDay, subscriptionOf, trialOpen, type VendorSubscription } from '@/payments/subscription';
 import { useType } from '@/hooks/use-type';
 import { useUiText } from '@/localization/useUiText';
+import { useApp } from '@/flow2/state/app';
 
 export function SubscriptionCard({
   sources,
@@ -20,9 +23,15 @@ export function SubscriptionCard({
   onReload?: () => void;
 }) {
   const ui = useUiText();
+  const { lang } = useApp();
   const type = useType();
   const subscriptionQuery = useGetSubscriptionQuery();
+  const plansQuery = useGetPlansQuery();
   const current = subscriptionOf(subscriptionQuery.data, ...sources);
+  const offer = goldOfferOf(plansQuery.data);
+  const offerUntil = offer.until || (current?.planCode === 'gold' ? current.trialEndsAt : '') || '';
+  const goldOffer = offer.open || (current?.planCode === 'gold' && trialOpen(offerUntil));
+  const goldPrice = offer.priceCents ? `${euroLabel(offer.priceCents, lang)} / ${offer.interval || current?.billingInterval || '4 weeks'}` : '';
   const [cancelSubscription, cancelState] = useCancelSubscriptionMutation();
   const [resumeSubscription, resumeState] = useResumeSubscriptionMutation();
   const [verify] = useGetMolliePaymentMutation();
@@ -65,8 +74,9 @@ export function SubscriptionCard({
     <Card>
       <Text style={[styles.title, { fontSize: type.cardTitle }]}>{current.planName || current.planCode || ui('Subscription')}</Text>
       <Text style={[styles.meta, { fontSize: type.small }]}>
-        {[statusLabel(current, ui), priceLabel(current)].filter(Boolean).join(' · ')}
+        {[statusLabel(current, ui), goldOffer && current.planCode === 'gold' ? '' : priceLabel(current)].filter(Boolean).join(' · ')}
       </Text>
+      {goldOffer ? <GoldPlanOffer name={current.planCode === 'gold' ? undefined : 'Gold'} until={offerUntil} label={offer.label} price={goldPrice} lang={lang} /> : null}
       {current.status === 'canceled' && current.endsAt ? (
         <Text style={[styles.meta, { fontSize: type.small }]}>{ui('Ends on {date}', { date: formatDay(current.endsAt) || current.endsAt })}</Text>
       ) : null}
@@ -77,7 +87,7 @@ export function SubscriptionCard({
       ) : null}
       {current.nextPaymentAt ? (
         <Text style={[styles.meta, { fontSize: type.small }]}>
-          {ui('Next payment {amount} on {date}', { amount: euroFromCents(current.nextPaymentCents) || '', date: formatDay(current.nextPaymentAt) || current.nextPaymentAt })}
+          {ui('Next payment {amount} on {date}', { amount: euroFromCents(current.nextPaymentCents) || '', date: formatDay(current.nextPaymentAt, dateLocale(lang)) || current.nextPaymentAt })}
         </Text>
       ) : null}
       {notice ? <Notice tone="success" body={notice} /> : null}

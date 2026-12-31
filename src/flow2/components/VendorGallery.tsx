@@ -33,7 +33,7 @@ export function VendorGallery({ images, limit, outlined = false }: { images: Ven
       {images.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
           {images.map((image, index) => (
-            <Pressable key={image.id} accessibilityRole="imagebutton" accessibilityLabel={label(index)}
+            <Pressable key={`${image.id}-${index}`} accessibilityRole="imagebutton" accessibilityLabel={label(index)}
               onPress={() => setSelected(index)} style={[styles.tile, outlined && styles.outlined]}>
               <Image source={{ uri: image.url }} contentFit="cover" style={StyleSheet.absoluteFill} />
             </Pressable>
@@ -46,7 +46,7 @@ export function VendorGallery({ images, limit, outlined = false }: { images: Ven
             <FlatList
               key={width}
               data={images}
-              keyExtractor={item => String(item.id)}
+              keyExtractor={(item, index) => `${item.id}-${index}`}
               horizontal
               pagingEnabled
               showsHorizontalScrollIndicator={false}

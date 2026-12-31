@@ -6,8 +6,8 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { Header } from '@/flow2/components/Header';
 import { Icon } from '@/flow2/components/Icon';
 import { Screen } from '@/flow2/components/Screen';
-import { API_ENABLED, useGetVendorDashboardQuery, useGetVendorOfferingsQuery, useGetVendorProfileQuery, useUpdateOfferingMutation } from '@/api';
-import { isUpgradeRequired, planFeaturesOf } from '@/payments/planFeatures';
+import { API_ENABLED, useGetVendorDashboardQuery, useGetVendorOfferingsQuery, useGetVendorProfileQuery, useSetOfferingActiveMutation } from '@/api';
+import { canActivatePackages, isUpgradeRequired, upgradePayloadOf } from '@/payments/planFeatures';
 import { UpgradePrompt } from '@/flow2/components/UpgradePrompt';
 import { useApp as useSession } from '@/state/store';
 import { Notice } from '@/flow2/components/Notice';
@@ -26,11 +26,12 @@ export default function VendorPackagesTab() {
   const query = useGetVendorOfferingsQuery(undefined, { skip: !enabled });
   const profileQuery = useGetVendorProfileQuery(undefined, { skip: !enabled });
   const dashboardQuery = useGetVendorDashboardQuery(undefined, { skip: !enabled });
-  const features = planFeaturesOf(query.data, profileQuery.data, dashboardQuery.data);
-  const locked = (features.present && !features.packagesEnabled) || isUpgradeRequired(query.data);
-  const [updateOffering, activeState] = useUpdateOfferingMutation();
+  const canActivate = canActivatePackages(query.data, profileQuery.data, dashboardQuery.data);
+  const [setOfferingActive, activeState] = useSetOfferingActiveMutation();
   const [error, setError] = useState('');
   const [pendingId, setPendingId] = useState('');
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [upgradeSource, setUpgradeSource] = useState<unknown>(null);
   const offerings = (query.data?.offerings ?? []).map(row => ({
     ...row,
     id: String(row.offering_id ?? row.id),
@@ -39,15 +40,29 @@ export default function VendorPackagesTab() {
   }));
   const limit = query.data?.limit;
   const visibleCount = offerings.filter((item) => item.isActive).length;
+  const upgradeBody = ui('Upgrade your plan to activate this package.');
+
+  const showUpgrade = (source: unknown) => {
+    setUpgradeSource(source ?? profileQuery.data ?? dashboardQuery.data ?? query.data);
+    setUpgradeOpen(true);
+  };
 
   const toggleActive = async (id: string, next: boolean) => {
     if (!enabled) return;
+    if (next && !canActivate) {
+      showUpgrade(profileQuery.data ?? dashboardQuery.data ?? query.data);
+      return;
+    }
     setError('');
     setPendingId(id);
     try {
-      await updateOffering({ offering_id: id, is_active: next }).unwrap();
+      await setOfferingActive({ offering_id: id, is_active: next }).unwrap();
     } catch (cause) {
-      setError(isUpgradeRequired(cause) ? ui('Upgrade your plan to manage packages.') : ui('Could not update package visibility. Please try again.'));
+      if (isUpgradeRequired(cause) || isUpgradeRequired(upgradePayloadOf(cause))) {
+        showUpgrade(upgradePayloadOf(cause));
+      } else {
+        setError(ui('Could not update package visibility. Please try again.'));
+      }
     } finally {
       setPendingId('');
     }
@@ -59,7 +74,7 @@ export default function VendorPackagesTab() {
       refreshing={enabled && query.isFetching && !query.isLoading}
       onRefresh={enabled ? () => { void query.refetch(); } : undefined}
       style={query.isSuccess && offerings.length === 0 ? styles.emptyContent : undefined}
-      header={<Header title={tx('Your packages')} subtitle={tx('Manage the packages customers can request')} right={locked ? undefined : (
+      header={<Header title={tx('Your packages')} subtitle={tx('Manage the packages customers can request')} right={(
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={ui('Add package')}
@@ -68,11 +83,10 @@ export default function VendorPackagesTab() {
           <Icon name="plus" color="#FFFFFF" size={21} />
         </Pressable>
       )} />}>
-      {locked ? <UpgradePrompt title={tx('Packages')} body={tx('Upgrade your plan to manage packages.')} source={query.data} /> : null}
-      {!locked && query.isError ? <Notice tone="error" title={tx('Packages unavailable')} body={tx('Could not load your packages. Pull down to try again.')} /> : null}
+      {query.isError ? <Notice tone="error" title={tx('Packages unavailable')} body={tx('Could not load your packages. Pull down to try again.')} /> : null}
       {error ? <Notice tone="error" body={error} /> : null}
-      {!locked && query.isLoading ? <Text style={styles.loadingText}>{ui('Loading your packages…')}</Text> : null}
-      {!locked && query.isSuccess && offerings.length > 0 ? (
+      {query.isLoading ? <Text style={styles.loadingText}>{ui('Loading your packages…')}</Text> : null}
+      {query.isSuccess && offerings.length > 0 ? (
         <View style={styles.summary}>
           <View style={styles.summaryIcon}><Icon name="box" color={palette.accentDark} size={19} /></View>
           <View style={styles.summaryCopy}>
@@ -86,7 +100,7 @@ export default function VendorPackagesTab() {
           <View style={styles.countBadge}><Text style={[styles.countText, { fontSize: type.caption }]}>{visibleCount}/{offerings.length}</Text></View>
         </View>
       ) : null}
-      {!locked && query.isSuccess && offerings.length === 0 ? (
+      {query.isSuccess && offerings.length === 0 ? (
         <View style={styles.emptyState}>
           <View style={styles.emptyIcon}><Icon name="box" color={palette.accentDark} size={25} /></View>
           <Text style={[styles.emptyTitle, { fontSize: type.cardTitle }]}>{ui('No packages yet')}</Text>
@@ -97,7 +111,7 @@ export default function VendorPackagesTab() {
           </Pressable>
         </View>
       ) : null}
-      {!locked && offerings.map((item) => (
+      {offerings.map((item) => (
         <View key={item.id} style={styles.packageItem}>
           <OfferingSummaryCard
             item={item}
@@ -130,6 +144,14 @@ export default function VendorPackagesTab() {
           />
         </View>
       ))}
+      <UpgradePrompt
+        modalOnly
+        visible={upgradeOpen}
+        title={tx('Packages')}
+        body={upgradeBody}
+        source={upgradeSource}
+        onClose={() => setUpgradeOpen(false)}
+      />
     </Screen>
   );
 }

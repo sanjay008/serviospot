@@ -29,7 +29,34 @@ export function packageDraft(item?: VendorOffering) {
     dishes: dishes.length ? dishes : fallback.split(/[,;\n]/).map(value => value.trim()).filter(Boolean),
     capabilities: item?.capabilities ?? [],
     diet: item?.diet ?? [],
+    image: packageImageUrl(item) ?? '',
   };
+}
+
+/** Use the API image URL exactly as returned. photo is the same package URL. */
+export function packageImageUrl(row?: { image?: string | null; photo?: string | null } | null) {
+  const image = typeof row?.image === 'string' ? row.image.trim() : '';
+  if (/^https?:\/\//i.test(image)) return image;
+  const photo = typeof row?.photo === 'string' ? row.photo.trim() : '';
+  return /^https?:\/\//i.test(photo) ? photo : undefined;
+}
+
+export function savedPackageImage(reply: unknown) {
+  if (!reply || typeof reply !== 'object') return undefined;
+  const record = reply as { image?: string | null; photo?: string | null; offering?: unknown };
+  const direct = packageImageUrl(record);
+  if (direct) return direct;
+  if (record.offering && typeof record.offering === 'object') {
+    return packageImageUrl(record.offering as { image?: string | null; photo?: string | null });
+  }
+  return undefined;
+}
+
+export function packageImagePayload(dataUri: string) {
+  if (!/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(dataUri)) return '';
+  const encoded = dataUri.slice(dataUri.indexOf(',') + 1);
+  const bytes = Math.floor(encoded.length * 0.75);
+  return bytes > 0 && bytes <= 3 * 1024 * 1024 ? dataUri.replace(/^data:image\/jpg;/i, 'data:image/jpeg;') : '';
 }
 
 type PackageDraft = ReturnType<typeof packageDraft>;

@@ -28,6 +28,7 @@ export type HomeFilter = {
   maxPricePerPerson: string;
   plans: PlanCode[];
   minRating: number;
+  favoritesOnly: boolean;
 };
 
 export type HomeFilterOptions = {
@@ -52,6 +53,7 @@ export const emptyHomeFilter = (): HomeFilter => ({
   maxPricePerPerson: '',
   plans: [],
   minRating: 0,
+  favoritesOnly: false,
 });
 
 export const emptyHomeFilterOptions = (): HomeFilterOptions => ({
@@ -164,6 +166,7 @@ export function parseHomeFilter(value: unknown): HomeFilter {
     maxPricePerPerson: text(row.maxPricePerPerson).replace(/[^\d.]/g, ''),
     plans: stringList(row.plans).filter((item): item is PlanCode => PLAN_CODES.includes(item as PlanCode)),
     minRating: Number.isFinite(rating) && rating >= 1 && rating <= 5 ? rating : 0,
+    favoritesOnly: row.favoritesOnly === true || row.favoritesOnly === 1 || row.favoritesOnly === '1',
   };
 }
 
@@ -193,6 +196,7 @@ export function homeFilterIsActive(filter: HomeFilter) {
     || filter.maxPricePerPerson
     || filter.plans.length
     || filter.minRating
+    || filter.favoritesOnly
     || (filter.lat != null && filter.lng != null)
     || filter.radiusKm !== DEFAULT_RADIUS_KM,
   );
@@ -202,7 +206,7 @@ export function toggleValue(list: string[], value: string) {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 }
 
-export function homeFilterSearchBody(filter: HomeFilter, query: string, signedIn = false): ProviderFilters {
+function sharedSearchBody(filter: HomeFilter, query: string, signedIn = false): ProviderFilters {
   const price = Number(filter.maxPricePerPerson);
   const hasPoint = filter.lat != null && filter.lng != null;
   return {
@@ -211,16 +215,39 @@ export function homeFilterSearchBody(filter: HomeFilter, query: string, signedIn
     ...(filter.postcode ? { postcode: filter.postcode } : {}),
     ...(hasPoint ? { lat: filter.lat, lng: filter.lng } : {}),
     ...(filter.city || filter.postcode || hasPoint ? { radius_km: filter.radiusKm || DEFAULT_RADIUS_KM } : {}),
-    ...(filter.cuisineRegion ? { cuisine_region: filter.cuisineRegion } : {}),
-    ...(filter.cuisine ? { cuisine: filter.cuisine } : {}),
-    ...(filter.drinks.length ? { drinks: filter.drinks } : {}),
-    ...(filter.services.length ? { services: filter.services } : {}),
-    ...(filter.rentals.length ? { rentals: filter.rentals } : {}),
     ...(filter.diets.length ? { dietary: filter.diets } : {}),
     ...(Number.isFinite(price) && price > 0 ? { max_price_per_person: price } : {}),
     ...(filter.plans.length ? { plans: filter.plans } : {}),
     ...(signedIn && filter.minRating ? { min_rating: filter.minRating } : {}),
   };
+}
+
+export function homeFilterSearchBody(filter: HomeFilter, query: string, signedIn = false): ProviderFilters {
+  return {
+    ...sharedSearchBody(filter, query, signedIn),
+    ...(filter.cuisineRegion ? { cuisine_region: filter.cuisineRegion } : {}),
+    ...(filter.cuisine ? { cuisine: filter.cuisine } : {}),
+    ...(filter.drinks.length ? { drinks: filter.drinks } : {}),
+    ...(filter.services.length ? { services: filter.services } : {}),
+    ...(filter.rentals.length ? { rentals: filter.rentals } : {}),
+  };
+}
+
+/** Cuisine, drinks, services and rentals match with OR. Other filters stay AND on every branch. */
+export function homeFilterSearchBodies(filter: HomeFilter, query: string, signedIn = false): ProviderFilters[] {
+  const base = sharedSearchBody(filter, query, signedIn);
+  const groups: ProviderFilters[] = [];
+  if (filter.cuisineRegion || filter.cuisine) {
+    groups.push({
+      ...base,
+      ...(filter.cuisineRegion ? { cuisine_region: filter.cuisineRegion } : {}),
+      ...(filter.cuisine ? { cuisine: filter.cuisine } : {}),
+    });
+  }
+  if (filter.drinks.length) groups.push({ ...base, drinks: filter.drinks });
+  if (filter.services.length) groups.push({ ...base, services: filter.services });
+  if (filter.rentals.length) groups.push({ ...base, rentals: filter.rentals });
+  return groups.length ? groups : [base];
 }
 
 export const FILTER_COPY = {
@@ -235,6 +262,8 @@ export const FILTER_COPY = {
   cuisine: b('Keuken', 'Cuisine'),
   cuisineRegion: b('Hoofdcategorie', 'Main category'),
   cuisineSub: b('Subcategorie', 'Subcategory'),
+  cuisineAny: b('Alles in deze categorie', 'All in this category'),
+  cuisineDone: b('Klaar', 'Done'),
   drinks: b('Drank', 'Drinks'),
   services: b('Diensten', 'Services'),
   rental: b('Verhuur', 'Rental'),
@@ -243,6 +272,8 @@ export const FILTER_COPY = {
   members: b('Lidmaatschap', 'Members'),
   rating: b('Beoordeling', 'Rating'),
   ratingLogin: b('Log in om op beoordeling te filteren.', 'Log in to filter by rating.'),
+  favorites: b('Favorieten', 'Favorites'),
+  favoritesLogin: b('Log in om favorieten te filteren.', 'Log in to filter by favorites.'),
   noOptions: b('Nog geen opties beschikbaar.', 'No options available yet.'),
   gpsDenied: b('Locatietoegang is geweigerd.', 'Location access was denied.'),
   gpsFailed: b('Stad kon niet via GPS worden bepaald.', 'Could not detect the city from GPS.'),

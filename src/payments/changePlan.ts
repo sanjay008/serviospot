@@ -1,6 +1,6 @@
 import type { ApiRecord } from '@/api/types';
 import { checkoutUrlOf, mollieReturnUrl, openMollieCheckout, paymentIdOf, paymentStatusOf } from '@/payments/mollie';
-import { planChangeOf, refundedCentsOf, type PlanChange } from '@/payments/subscription';
+import { planChangeOf, refundedCentsOf, withPlanTrial, type PlanChange } from '@/payments/subscription';
 
 export type ChangePlanResult = {
   status: 'saved' | 'paid' | 'failed' | 'pending' | 'preview';
@@ -32,7 +32,7 @@ export async function previewPlanChange(
   change: (body: { plan: string; redirect_url: string; preview: 1 }) => Promise<ApiRecord>,
 ) {
   const reply = await change({ plan, redirect_url: mollieReturnUrl(), preview: 1 });
-  return { reply, change: planChangeOf(reply) };
+  return { reply, change: withPlanTrial(planChangeOf(reply), reply) };
 }
 
 export async function applyPlanChange(

@@ -1,5 +1,5 @@
 import { rowsOf, recordOf } from '@/api/mappers';
-import { planChangeOf, type PlanChange } from '@/payments/subscription';
+import { dayValue, planChangeOf, trialOpen, type PlanChange } from '@/payments/subscription';
 
 export function planCode(row: Record<string, unknown>) {
   return String(row.code ?? row.plan ?? row.id ?? '').trim().toLowerCase();
@@ -39,8 +39,8 @@ export function planCards(data: unknown, tx: (key: string) => string) {
           : '',
       summary: typeof row?.summary === 'string' ? row.summary : typeof row?.description === 'string' ? row.description : '',
       features,
-      trialLabel: textOf(row, 'trial_label', 'free_until_label', 'promo_label', 'promo', 'badge'),
-      trialUntil: textOf(row, 'trial_until', 'free_until', 'trial_ends_at', 'trial_end', 'free_until_date'),
+      trialLabel: textOf(row, 'trial_label', 'free_until_label', 'offer_line', 'offer_label', 'promo_label', 'promo', 'badge', 'until_label'),
+      trialUntil: textOf(row, 'trial_until', 'free_until', 'trial_ends_at', 'trial_end', 'free_until_date', 'offer_until'),
       billingInterval: textOf(row, 'billing_interval') || '4 weeks',
       change: planChangeOf(row),
     };
@@ -48,6 +48,20 @@ export function planCards(data: unknown, tx: (key: string) => string) {
 }
 
 export type PlanCardModel = ReturnType<typeof planCards>[number] & { change: PlanChange };
+
+export function goldOfferOf(data: unknown) {
+  const gold = planCards(data, (key) => key).find((plan) => plan.code === 'gold');
+  const until = gold?.trialUntil || gold?.change.trialUntil || dayValue(gold?.trialLabel || '') || '';
+  const label = gold?.trialLabel || '';
+  return {
+    gold,
+    until,
+    label,
+    open: trialOpen(until) || (!until && !!label),
+    priceCents: gold?.centsValue,
+    interval: gold?.billingInterval || '4 weeks',
+  };
+}
 
 export function subscriptionPlan(data: unknown) {
   if (typeof data === 'string') return knownPlan(data);

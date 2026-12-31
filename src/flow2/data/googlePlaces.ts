@@ -12,7 +12,7 @@ export function addressCoordinates(latitude: unknown, longitude: unknown): Addre
   return { lat, lng };
 }
 
-export type PlaceAddress = { coordinates?: AddressCoordinates; street: string; houseNumber: string; postcode: string; city: string };
+export type PlaceAddress = { coordinates?: AddressCoordinates; street: string; houseNumber: string; postcode: string; city: string; formattedAddress?: string };
 
 const API_KEY = (bundledPlacesKey || process.env.EXPO_PUBLIC_GOOGLE_PLACES_KEY || '').trim();
 const API_ROOT = 'https://places.googleapis.com/v1';
@@ -150,7 +150,23 @@ function placeAddressFromComponents(
       || component('administrative_area_level_3')
       || component('administrative_area_level_2')
       || cityFromPostcode,
+    formattedAddress: formattedAddress.trim() || undefined,
   };
+}
+
+function geocodeResultScore(result: { types?: string[]; address_components?: { types?: string[] }[] }) {
+  const types = result.types ?? [];
+  const componentTypes = new Set((result.address_components ?? []).flatMap((item) => item.types ?? []));
+  let score = 0;
+  if (types.includes('street_address')) score += 8;
+  if (types.includes('premise')) score += 6;
+  if (types.includes('subpremise')) score += 4;
+  if (componentTypes.has('route')) score += 4;
+  if (componentTypes.has('street_number')) score += 3;
+  if (componentTypes.has('postal_code')) score += 2;
+  if (componentTypes.has('locality') || componentTypes.has('postal_town')) score += 2;
+  if (types.includes('plus_code') || componentTypes.has('plus_code')) score -= 6;
+  return score;
 }
 
 export async function getPlaceAddress(placeId: string, language: string): Promise<PlaceAddress> {
@@ -211,4 +227,59 @@ async function getLegacyPlaceAddress(placeId: string, language: string): Promise
       longitude: payload.result.geometry?.location?.lng,
     },
   );
+}
+
+export async function reverseGeocodeCoordinates(latitude: number, longitude: number, language: string): Promise<PlaceAddress | null> {
+  if (!API_KEY) return null;
+  const params = new URLSearchParams({
+    latlng: `${latitude},${longitude}`,
+    key: API_KEY,
+    language: languageCode(language),
+  });
+  const response = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?${params.toString()}`);
+  const payload = await response.json() as {
+    status?: string;
+    results?: {
+      types?: string[];
+      address_components?: { long_name?: string; types?: string[] }[];
+      formatted_address?: string;
+      geometry?: { location?: { lat?: number; lng?: number } };
+    }[];
+  };
+  const results = payload.results ?? [];
+  const result = [...results].sort((left, right) => geocodeResultScore(right) - geocodeResultScore(left))[0];
+  if (!response.ok || payload.status !== 'OK' || !result) return null;
+  return placeAddressFromComponents(
+    (result.address_components ?? []).flatMap((item) =>
+      (item.types ?? []).map((type) => ({ type, longText: item.long_name ?? '' })),
+    ),
+    result.formatted_address ?? '',
+    {
+      latitude: result.geometry?.location?.lat ?? latitude,
+      longitude: result.geometry?.location?.lng ?? longitude,
+    },
+  );
+}
+
+export function mergePlaceAddress(primary: PlaceAddress | null, fallback: PlaceAddress | null): PlaceAddress | null {
+  if (!primary && !fallback) return null;
+  const street = primary?.street || fallback?.street || '';
+  const houseNumber = primary?.houseNumber || fallback?.houseNumber || '';
+  const formattedAddress = primary?.formattedAddress || fallback?.formattedAddress;
+  const parsed = parseAddressText(formattedAddress?.split(',')[0] ?? '');
+  return {
+    coordinates: primary?.coordinates ?? fallback?.coordinates,
+    street: street || (isPlusCode(parsed.street) ? '' : parsed.street),
+    houseNumber: houseNumber || parsed.houseNumber,
+    postcode: primary?.postcode || fallback?.postcode || '',
+    city: primary?.city || fallback?.city || '',
+    formattedAddress,
+  };
+}
+
+export function streetAddressLine(place: PlaceAddress) {
+  const line = [place.street, place.houseNumber].filter(Boolean).join(' ').trim();
+  if (line) return line;
+  const first = place.formattedAddress?.split(',')[0]?.trim() ?? '';
+  return first && !isPlusCode(first) ? first : '';
 }

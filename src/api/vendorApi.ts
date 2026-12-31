@@ -52,6 +52,7 @@ export type VendorOnboardingBody = ApiRecord & {
   drink_offerings?: string[];
   service_offerings?: string[];
   rental_items?: string[];
+  tableware?: boolean;
   cuisine_styles?: string[];
   capabilities?: string[];
   snacks?: string[];
@@ -85,6 +86,7 @@ export type VendorOffering = {
   description?: string | null;
   dishes?: string[] | string | null;
   image?: string | null;
+  photo?: string | null;
   price_cents?: number | string | null;
   price_type?: string | null;
   price_unit?: string | null;

@@ -4,7 +4,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { ApiRecord } from '@/api/types';
 import { euro } from '@/data/format';
 import { Icon, type IconName } from '@/flow2/components/Icon';
-import { palette, radius, spacing } from '@/flow2/constants/theme';
+import { palette, spacing } from '@/flow2/constants/theme';
 import { currentAppOptions, useAppOptions } from '@/flow2/data/appOptions';
 import { b, labelOf, optionText } from '@/flow2/data/options';
 import type { Lang } from '@/flow2/data/types';
@@ -167,50 +167,28 @@ export function RequestBrief({ request }: { request: ApiRecord }) {
   const sections = cateringSections(request, lang, t);
   return (
     <>
-      <Text style={[styles.heroTitle, { fontSize: type.screenTitle, lineHeight: leading(type.screenTitle, 4) }]}>{title}</Text>
-      <View style={[styles.card, market.panel]}>
-        <View style={styles.grid}>
-          <EventDetailItem icon="calendar" label={t(b('Datum en tijd', 'Date and time'))} value={when} />
-          <EventDetailItem icon="people" label={t(b('Gasten', 'Guest count'))} value={guestLabel(field(request, 'guest_count', 'guests'), lang)} />
-          <EventDetailItem icon="pin" label={t(b('Plaats', 'City and postcode'))} value={location} />
-          <EventDetailItem icon="store" label={t(b('Locatie', 'Venue type'))} value={named(field(request, 'venue_type'), lang, currentAppOptions().venueTypes)} />
-          <EventDetailItem icon="calendar" label={t(b('Flexibiliteit', 'Date flexibility'))} value={flexibilityLabel(request.flexible_date ?? detailsOf(request).flexible_date, t)} />
+      <View style={[market.panel, styles.summary]}>
+        <View style={styles.banner}>
+          <Text style={[styles.bannerTitle, { fontSize: type.sectionTitle, lineHeight: leading(type.sectionTitle, 4) }]}>{title}</Text>
+        </View>
+        <View style={styles.facts}>
+          <LeadRow icon="calendar" label={t(b('Datum en tijd', 'Date and time'))} value={when} />
+          <LeadRow icon="people" label={t(b('Gasten', 'Guest count'))} value={guestLabel(field(request, 'guest_count', 'guests'), lang)} />
+          <LeadRow icon="pin" label={t(b('Plaats', 'City and postcode'))} value={location} />
+          <LeadRow icon="store" label={t(b('Locatie', 'Venue type'))} value={named(field(request, 'venue_type'), lang, currentAppOptions().venueTypes)} />
+          <LeadRow icon="calendar" label={t(b('Flexibiliteit', 'Date flexibility'))} value={flexibilityLabel(request.flexible_date ?? detailsOf(request).flexible_date, t)} />
         </View>
       </View>
-      {sections.length > 0 ? (
-        <View style={[styles.card, market.panel]}>
-          {sections.map((section) => (
-            <View key={section.title} style={styles.block}>
-              <Text style={[styles.section, { fontSize: type.sectionTitle, lineHeight: leading(type.sectionTitle, 4) }]}>{section.title}</Text>
-              {section.rows.map((row) => (
-                <View key={`${section.title}-${row.label}`} style={styles.line}>
-                  <Text style={[styles.lineLabel, { fontSize: type.caption }]}>{row.label}</Text>
-                  <Text style={[styles.lineValue, { fontSize: type.body, lineHeight: leading(type.body, 4) }]}>{row.value}</Text>
-                </View>
-              ))}
-              {section.note ? <Text style={[styles.note, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>{section.note}</Text> : null}
-            </View>
+      {sections.map((section) => (
+        <View key={section.title} style={[market.panel, styles.sectionCard]}>
+          <Text style={[styles.groupTitle, { fontSize: type.cardTitle, lineHeight: leading(type.cardTitle, 4) }]}>{section.title}</Text>
+          {section.rows.map((row) => (
+            <LeadRow key={`${section.title}-${row.label}`} label={row.label} value={row.value} />
           ))}
+          {section.note ? <Text style={[styles.note, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6), paddingVertical: 12 }]}>{section.note}</Text> : null}
         </View>
-      ) : null}
+      ))}
     </>
-  );
-}
-
-export function EventDetailItem({ icon, label, value }: { icon: IconName; label: string; value: string }) {
-  const type = useType();
-  const { width } = useWindowDimensions();
-  if (!value) return null;
-  return (
-    <View style={[styles.item, width < 360 && styles.itemFull]}>
-      <View style={styles.iconBox}>
-        <Icon name={icon} color={palette.accentDark} size={16} />
-      </View>
-      <View style={styles.itemCopy}>
-        <Text style={[styles.itemLabel, { fontSize: type.caption, lineHeight: leading(type.caption, 3) }]}>{label}</Text>
-        <Text style={[styles.itemValue, { fontSize: type.body, lineHeight: leading(type.body, 4) }]}>{value}</Text>
-      </View>
-    </View>
   );
 }
 
@@ -424,23 +402,14 @@ const styles = StyleSheet.create({
   bannerTitle: { color: palette.accentDark, fontWeight: '700' },
   groupTitle: { color: palette.accentDark, fontWeight: '700', paddingTop: 12, paddingBottom: 10 },
   facts: { paddingHorizontal: spacing.lg, paddingVertical: 3 },
+  sectionCard: { paddingHorizontal: spacing.lg, paddingBottom: 4 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line },
   stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 5 },
   factLabel: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   labelColumn: { flex: 4 },
   factValue: { color: palette.ink, fontWeight: '600' },
   valueColumn: { flex: 6, textAlign: 'right' },
-  heroTitle: { color: palette.ink, fontWeight: '700', letterSpacing: -0.3 },
-  card: { gap: spacing.lg, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 },
-  item: { width: '50%', paddingHorizontal: 6, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  itemFull: { width: '100%' },
-  iconBox: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
-  itemCopy: { flex: 1, minWidth: 0, gap: 1 },
   itemLabel: { color: palette.muted, fontWeight: '500' },
-  itemValue: { color: palette.ink, fontWeight: '500' },
-  block: { gap: spacing.sm },
-  section: { color: palette.ink, fontWeight: '600' },
   line: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.md, paddingVertical: 2 },
   lineLabel: { flex: 1, color: palette.muted, fontWeight: '500' },
   lineValue: { flex: 1, color: palette.ink, fontWeight: '500', textAlign: 'right' },

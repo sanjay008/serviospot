@@ -6,16 +6,18 @@ import { router } from 'expo-router';
 import { useContext, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
-import { API_ENABLED, useGetPackagesQuery, useSearchPackagesQuery } from '@/api';
-import { rowsOf, textOf } from '@/api/mappers';
-import { apiMediaUri } from '@/api/media';
+import { API_ENABLED, useGetBannersQuery, useGetFavoritesQuery, useGetPackagesQuery, useSearchPackagesAnyQuery } from '@/api';
+import { rowsOf, textOf, toFavoriteIds } from '@/api/mappers';
 import type { ApiRecord } from '@/api/types';
+import { BannerSlider } from '@/flow2/components/BannerSlider';
 import { Button } from '@/flow2/components/Button';
 import { EmptyState } from '@/flow2/components/EmptyState';
 import { Icon } from '@/flow2/components/Icon';
+import { ProfileAvatarButton } from '@/flow2/components/ProfileAvatarButton';
 import { Screen } from '@/flow2/components/Screen';
 import { palette, spacing } from '@/flow2/constants/theme';
-import { packageMoney } from '@/flow2/data/packages';
+import { bannerSizeOf, bannerSlidesOf } from '@/flow2/data/banners';
+import { packageImageUrl, packageMoney } from '@/flow2/data/packages';
 import { b } from '@/flow2/data/options';
 import { useCustomerDiscovery } from '@/flow2/data/useCustomerDiscovery';
 import { usePackageOptions } from '@/flow2/data/usePackageOptions';
@@ -48,17 +50,45 @@ export default function CustomerPackagesScreen() {
   const discovery = useCustomerDiscovery();
   const { categories, capabilities, diet, labels } = usePackageOptions();
   const enabled = API_ENABLED && discovery.focused && restored && (!session.signedIn || session.mode === 'customer');
-  const filterOn = discovery.filtersActive;
-  const searchQuery = useSearchPackagesQuery(discovery.filters, { skip: !enabled || !filterOn, refetchOnMountOrArgChange: true });
+  const signedIn = enabled && session.signedIn;
+  const favoritesOnly = signedIn && discovery.savedFilter.favoritesOnly;
+  const filterOn = discovery.filtersActive && !favoritesOnly;
+  const searchQuery = useSearchPackagesAnyQuery(discovery.searchBodies, { skip: !enabled || !filterOn, refetchOnMountOrArgChange: true });
   const packagesQuery = useGetPackagesQuery(undefined, { skip: !enabled || filterOn, refetchOnMountOrArgChange: true });
+  const favoritesQuery = useGetFavoritesQuery(undefined, { skip: !signedIn, refetchOnMountOrArgChange: true });
   const resultsQuery = filterOn ? searchQuery : packagesQuery;
-  const isLoading = resultsQuery.isLoading || (API_ENABLED && (!restored || (enabled && resultsQuery.isUninitialized)));
+  const bannersQuery = useGetBannersQuery('packages', { skip: !enabled, refetchOnMountOrArgChange: true });
+  const banners = useMemo(() => {
+    const dedicated = bannerSlidesOf(bannersQuery.data, 'packages');
+    if (dedicated.length || bannersQuery.isSuccess) return dedicated;
+    return bannerSlidesOf(resultsQuery.data, 'packages');
+  }, [bannersQuery.data, bannersQuery.isSuccess, resultsQuery.data]);
+  const isLoading = (favoritesOnly ? favoritesQuery.isLoading || packagesQuery.isLoading : resultsQuery.isLoading) || (API_ENABLED && (!restored || (enabled && resultsQuery.isUninitialized)));
   const packages = useMemo(
-    () => rowsOf(resultsQuery.data)
-      .filter((row) => row.is_active !== false && row.is_active !== 0 && row.is_active !== '0')
-      .map((row) => mapPackage(row, lang, labels, categories, capabilities, diet))
-      .filter((item) => item.id),
-    [capabilities, categories, diet, labels, lang, resultsQuery.data],
+    () => {
+      const favoriteRows = rowsOf(favoritesQuery.data);
+      const favorites = toFavoriteIds(favoriteRows);
+      const listed = rowsOf(resultsQuery.data)
+        .filter((row) => row.is_active !== false && row.is_active !== 0 && row.is_active !== '0')
+        .filter((row) => {
+          if (!favoritesOnly) return true;
+          const offeringId = String(row.offering_id ?? row.id ?? '');
+          const providerId = String(row.provider_id ?? row.vendor_id ?? '');
+          return favorites.offerings.includes(offeringId) || favorites.providers.includes(providerId);
+        });
+      const seen = new Set(listed.map((row) => String(row.offering_id ?? row.id ?? '')));
+      const extra = favoritesOnly ? favoriteRows.flatMap((row) => {
+        const nested = row.offering && typeof row.offering === 'object' ? row.offering as ApiRecord : null;
+        const offeringId = String(nested?.offering_id ?? nested?.id ?? '');
+        if (!nested || !offeringId || seen.has(offeringId)) return [];
+        seen.add(offeringId);
+        return [nested];
+      }) : [];
+      return [...listed, ...extra]
+        .map((row) => mapPackage(row, lang, labels, categories, capabilities, diet))
+        .filter((item) => item.id);
+    },
+    [capabilities, categories, diet, favoritesOnly, favoritesQuery.data, labels, lang, resultsQuery.data],
   );
 
   return (
@@ -68,13 +98,7 @@ export default function CustomerPackagesScreen() {
           <Text style={[styles.headerTitle, { fontSize: type.sectionTitle }]}>{t(b('Cateraar pakketten', 'Vendor packages'))}</Text>
           <Text style={[styles.headerSub, { fontSize: type.small }]}>{t(b('Pakketten van cateraars bij jou in de buurt', 'Packages from caterers near you'))}</Text>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t(b('Profiel', 'Profile'))}
-          onPress={() => router.push('/customer/account' as never)}
-          style={styles.profileButton}>
-          <Icon name="person" color={palette.ink} size={18} />
-        </Pressable>
+        <ProfileAvatarButton />
       </View>
 
       {!API_ENABLED ? <EmptyState title={ui('API unavailable')} body={ui('Enable the backend API to load packages.')} /> : resultsQuery.isError ? (
@@ -88,17 +112,26 @@ export default function CustomerPackagesScreen() {
           keyExtractor={(item) => item.id}
           style={styles.list}
           contentContainerStyle={{ paddingBottom: tabHeight + spacing.sm }}
-          refreshControl={<RefreshControl refreshing={resultsQuery.isFetching && !isLoading} onRefresh={enabled ? () => { void resultsQuery.refetch(); discovery.refreshFilters(); } : undefined} tintColor={palette.accent} colors={[palette.accent]} />}
+          refreshControl={<RefreshControl refreshing={(resultsQuery.isFetching || favoritesQuery.isFetching || bannersQuery.isFetching) && !isLoading} onRefresh={enabled ? () => { void resultsQuery.refetch(); void bannersQuery.refetch(); discovery.refreshFilters(); if (signedIn) void favoritesQuery.refetch(); } : undefined} tintColor={palette.accent} colors={[palette.accent]} />}
           ListHeaderComponent={
-            <View style={styles.resultsHeading}>
-              <Text style={[styles.resultsTitle, { fontSize: type.cardTitle, lineHeight: type.cardTitle + 4 }]}>{t(b('Beschikbare pakketten', 'Available packages'))}</Text>
-              <Text style={[styles.count, { fontSize: type.small }]}>{packages.length}</Text>
+            <View>
+              <BannerSlider
+                banners={banners}
+                size={bannerSizeOf(bannersQuery.data)}
+                onPressProvider={(providerId) => router.push(`/customer/provider/${providerId}` as never)}
+              />
+              <View style={styles.resultsHeading}>
+                <Text style={[styles.resultsTitle, { fontSize: type.cardTitle, lineHeight: type.cardTitle + 4 }]}>{t(b('Beschikbare pakketten', 'Available packages'))}</Text>
+                <Text style={[styles.count, { fontSize: type.small }]}>{packages.length}</Text>
+              </View>
             </View>
           }
           ListEmptyComponent={<EmptyState
             icon="box"
             title={t(b('Geen pakketten gevonden', 'No packages found'))}
-            body={filterOn
+            body={favoritesOnly
+              ? t(b('Je hebt nog geen favoriete pakketten.', 'You have no favorite packages yet.'))
+              : filterOn
               ? t(b('Pas de filters op Home aan om andere pakketten te zien.', 'Change the Home filters to see other packages.'))
               : t(b('Er zijn nog geen pakketten beschikbaar.', 'No packages are available yet.'))}
           />}
@@ -160,7 +193,7 @@ function mapPackage(
   diet: { code: string; label: string }[],
 ): PackageCard {
   const nested = row.provider && typeof row.provider === 'object' ? row.provider as ApiRecord : row.vendor && typeof row.vendor === 'object' ? row.vendor as ApiRecord : null;
-  const image = media(textOf(row, 'image', 'photo', 'cover', 'header_image') || textOf(row, 'logo') || textOf(nested, 'logo', 'photo'));
+  const image = packageImageUrl({ image: textOf(row, 'image'), photo: textOf(row, 'photo') });
   const cents = centsOf(row, 'price_cents') ?? centsOf(row, 'starting_price_cents');
   const guests = Number(row.number_of_guests ?? row.serves ?? row.guest_count);
   const serves = Number.isFinite(guests) && guests > 0
@@ -202,12 +235,6 @@ function listOf(value: unknown) {
   return [];
 }
 
-function media(value?: string) {
-  const uri = apiMediaUri(present(value));
-  if (!uri || /^https?:\/\/[^/\s]+\/data:/i.test(uri)) return undefined;
-  return uri;
-}
-
 function present(value?: string | null) {
   if (!value) return undefined;
   const clean = value.trim();
@@ -227,14 +254,6 @@ const styles = StyleSheet.create({
   headerCopy: { flex: 1, gap: 4 },
   headerTitle: { color: palette.white, fontWeight: '800', letterSpacing: -0.4 },
   headerSub: { color: palette.accentSoft, fontWeight: '600' },
-  profileButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.94)',
-  },
   list: { flex: 1 },
   separator: { height: 10 },
   loadError: { gap: 12 },

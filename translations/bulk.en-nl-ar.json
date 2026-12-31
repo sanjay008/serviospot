@@ -274,6 +274,91 @@
     "nl": "Upgraden",
     "ar": "ترقية"
   },
+  "Upgrade your plan": {
+    "en": "Upgrade your plan",
+    "nl": "Upgrade je abonnement",
+    "ar": "قم بترقية خطتك"
+  },
+  "These features need a higher plan.": {
+    "en": "These features need a higher plan.",
+    "nl": "Voor deze functies is een hoger abonnement nodig.",
+    "ar": "هذه الميزات تحتاج إلى خطة أعلى."
+  },
+  "Upgrade your plan to receive customer requests.": {
+    "en": "Upgrade your plan to receive customer requests.",
+    "nl": "Upgrade je abonnement om klantaanvragen te ontvangen.",
+    "ar": "قم بترقية خطتك لاستلام طلبات العملاء."
+  },
+  "Upgrade your plan to manage packages.": {
+    "en": "Upgrade your plan to manage packages.",
+    "nl": "Upgrade je abonnement om pakketten te beheren.",
+    "ar": "قم بترقية خطتك لإدارة الباقات."
+  },
+  "Upgrade your plan to activate this package.": {
+    "en": "Upgrade your plan to activate this package.",
+    "nl": "Upgrade je abonnement om dit pakket te activeren.",
+    "ar": "قم بترقية خطتك لتفعيل هذه الباقة."
+  },
+  "Upgrade your plan to respond to this request.": {
+    "en": "Upgrade your plan to respond to this request.",
+    "nl": "Upgrade je abonnement om op deze aanvraag te reageren.",
+    "ar": "قم بترقية خطتك للرد على هذا الطلب."
+  },
+  "Upgrade your plan to send a proposal.": {
+    "en": "Upgrade your plan to send a proposal.",
+    "nl": "Upgrade je abonnement om een voorstel te sturen.",
+    "ar": "قم بترقية خطتك لإرسال عرض."
+  },
+  "Upgrade to {plan}": {
+    "en": "Upgrade to {plan}",
+    "nl": "Upgrade naar {plan}",
+    "ar": "الترقية إلى {plan}"
+  },
+  "Upgrade from {from} to {to} until {date}.": {
+    "en": "Upgrade from {from} to {to} until {date}.",
+    "nl": "Upgrade van {from} naar {to} tot {date}.",
+    "ar": "الترقية من {from} إلى {to} حتى {date}."
+  },
+  "Approve your subscription and pay {amount} until {date}.": {
+    "en": "Approve your subscription and pay {amount} until {date}.",
+    "nl": "Bevestig je abonnement en betaal {amount} tot {date}.",
+    "ar": "أكّد اشتراكك وادفع {amount} حتى {date}."
+  },
+  "You can cancel at any time.": {
+    "en": "You can cancel at any time.",
+    "nl": "Je kunt op elk gewenst moment opzeggen.",
+    "ar": "يمكنك الإلغاء في أي وقت."
+  },
+  "Pay now": {
+    "en": "Pay now",
+    "nl": "Nu betalen",
+    "ar": "ادفع الآن"
+  },
+  "Next payment": {
+    "en": "Next payment",
+    "nl": "Volgende betaling",
+    "ar": "الدفعة التالية"
+  },
+  "Starts on": {
+    "en": "Starts on",
+    "nl": "Begint op",
+    "ar": "يبدأ في"
+  },
+  "Then": {
+    "en": "Then",
+    "nl": "Daarna",
+    "ar": "ثم"
+  },
+  "Loading upgrade details…": {
+    "en": "Loading upgrade details…",
+    "nl": "Upgradegegevens laden…",
+    "ar": "جارٍ تحميل تفاصيل الترقية…"
+  },
+  "Confirm": {
+    "en": "Confirm",
+    "nl": "Bevestigen",
+    "ar": "تأكيد"
+  },
   "Refresh subscription": {
     "en": "Refresh subscription",
     "nl": "Abonnementsgegevens vernieuwen",
@@ -5513,6 +5598,11 @@
     "nl": "Stad kon niet via GPS worden bepaald.",
     "ar": "تعذر تحديد المدينة عبر GPS."
   },
+  "Use current location": {
+    "en": "Use current location",
+    "nl": "Gebruik huidige locatie",
+    "ar": "استخدم الموقع الحالي"
+  },
   "Rating stars can only be done by registered users.": {
     "en": "Rating stars can only be done by registered users.",
     "nl": "Alleen geregistreerde gebruikers kunnen sterren geven.",
@@ -5572,5 +5662,80 @@
     "en": "Type",
     "nl": "Type",
     "ar": "النوع"
+  },
+  "Collect this deal": {
+    "en": "Collect this deal",
+    "nl": "Pak deze deal",
+    "ar": "احصل على هذا العرض"
+  },
+  "CHAT": {
+    "en": "CHAT",
+    "nl": "CHAT",
+    "ar": "دردشة"
+  },
+  "Send": {
+    "en": "Send",
+    "nl": "Versturen",
+    "ar": "إرسال"
+  },
+  "Request is send to {vendor}. They will contact you asap.": {
+    "en": "Request is send to {vendor}. They will contact you asap.",
+    "nl": "Aanvraag is verstuurd naar {vendor}. Zij nemen zo snel mogelijk contact met je op.",
+    "ar": "تم إرسال الطلب إلى {vendor}. سيتواصلون معك في أقرب وقت."
+  },
+  "Enter the event date.": {
+    "en": "Enter the event date.",
+    "nl": "Vul de datum van het evenement in.",
+    "ar": "أدخل تاريخ المناسبة."
+  },
+  "Enter the event city.": {
+    "en": "Enter the event city.",
+    "nl": "Vul de stad van het evenement in.",
+    "ar": "أدخل مدينة المناسبة."
+  },
+  "Could not send this deal request. Try again.": {
+    "en": "Could not send this deal request. Try again.",
+    "nl": "Deze deal-aanvraag kon niet worden verstuurd. Probeer opnieuw.",
+    "ar": "تعذر إرسال طلب هذا العرض. حاول مرة أخرى."
+  },
+  "Could not open chat. Try again.": {
+    "en": "Could not open chat. Try again.",
+    "nl": "Chat kon niet worden geopend. Probeer opnieuw.",
+    "ar": "تعذر فتح الدردشة. حاول مرة أخرى."
+  },
+  "OK": {
+    "en": "OK",
+    "nl": "OK",
+    "ar": "حسنًا"
+  },
+  "Name, people, category, image and dishes": {
+    "en": "Name, people, category, image and dishes",
+    "nl": "Naam, personen, categorie, foto en gerechten",
+    "ar": "الاسم والأشخاص والفئة والصورة والأطباق"
+  },
+  "Customers will see this photo on the package.": {
+    "en": "Customers will see this photo on the package.",
+    "nl": "Klanten zien deze foto bij het pakket.",
+    "ar": "سيرى العملاء هذه الصورة على الباقة."
+  },
+  "Add a package image.": {
+    "en": "Add a package image.",
+    "nl": "Voeg een pakketfoto toe.",
+    "ar": "أضف صورة للباقة."
+  },
+  "Use a JPEG, PNG, or WebP photo under 3 MB.": {
+    "en": "Use a JPEG, PNG, or WebP photo under 3 MB.",
+    "nl": "Gebruik een JPEG-, PNG- of WebP-foto van maximaal 3 MB.",
+    "ar": "استخدم صورة JPEG أو PNG أو WebP بحجم أقل من 3 ميغابايت."
+  },
+  "Gold Member": {
+    "en": "Gold Member",
+    "nl": "Gold Member",
+    "ar": "عضو ذهبي"
+  },
+  "Choose the tableware customers can request. Leave empty if you do not offer tableware.": {
+    "en": "Choose the tableware customers can request. Leave empty if you do not offer tableware.",
+    "nl": "Kies het servies dat klanten kunnen aanvragen. Laat leeg als je geen servies aanbiedt.",
+    "ar": "اختر أدوات المائدة التي يمكن للعملاء طلبها. اتركها فارغة إذا كنت لا تقدم أدوات المائدة."
   }
 }

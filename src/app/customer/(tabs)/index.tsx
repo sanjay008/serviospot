@@ -4,13 +4,14 @@ import { router } from 'expo-router';
 import { useContext, useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
-import { API_ENABLED, useDeleteFavoriteMutation, useGetFavoritesQuery, useGetProvidersQuery, useSaveFavoriteMutation, useSearchProvidersQuery } from '@/api';
+import { API_ENABLED, useDeleteFavoriteMutation, useGetBannersQuery, useGetFavoritesQuery, useGetProvidersQuery, useSaveFavoriteMutation, useSearchProvidersAnyQuery } from '@/api';
 import { rowsOf, textOf } from '@/api/mappers';
 import { apiMediaUri } from '@/api/media';
 import type { ApiRecord } from '@/api/types';
 import { CatererCard, type CatererCardModel } from '@/components/CatererCard';
 import { euro } from '@/data/format';
 import type { Lang } from '@/flow2/data/types';
+import { BannerSlider } from '@/flow2/components/BannerSlider';
 import { Button } from '@/flow2/components/Button';
 import { CustomerDiscoveryBar } from '@/flow2/components/CustomerDiscoveryBar';
 import { EmptyState } from '@/flow2/components/EmptyState';
@@ -18,11 +19,13 @@ import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
 import { palette, spacing } from '@/flow2/constants/theme';
 import { useAppOptions } from '@/flow2/data/appOptions';
+import { bannerSizeOf, bannerSlidesOf } from '@/flow2/data/banners';
 import { HomeFilterSheet } from '@/flow2/components/HomeFilterSheet';
 import { b, optionText } from '@/flow2/data/options';
 import { useCustomerDiscovery } from '@/flow2/data/useCustomerDiscovery';
 import { useApp } from '@/flow2/state/app';
 import { useType } from '@/hooks/use-type';
+import { goldMemberOf } from '@/payments/planFeatures';
 import { useApp as useSession } from '@/state/store';
 
 export default function CustomerHomeScreen() {
@@ -34,22 +37,37 @@ export default function CustomerHomeScreen() {
   const enabled = API_ENABLED && discovery.focused && restored && (!session.signedIn || session.mode === 'customer');
   const signedIn = enabled && session.signedIn;
   const type = useType();
-  const searchQuery = useSearchProvidersQuery(discovery.filters, { skip: !enabled || !discovery.hasActiveFilters, refetchOnMountOrArgChange: true });
-  const providersQuery = useGetProvidersQuery(undefined, { skip: !enabled || discovery.hasActiveFilters, refetchOnMountOrArgChange: true });
-  const resultsQuery = discovery.hasActiveFilters ? searchQuery : providersQuery;
+  const favoritesOnly = signedIn && discovery.savedFilter.favoritesOnly;
+  const searchQuery = useSearchProvidersAnyQuery(discovery.searchBodies, { skip: !enabled || favoritesOnly || !discovery.hasActiveFilters, refetchOnMountOrArgChange: true });
+  const providersQuery = useGetProvidersQuery(undefined, { skip: !enabled || favoritesOnly || discovery.hasActiveFilters, refetchOnMountOrArgChange: true });
+  const resultsQuery = discovery.hasActiveFilters && !favoritesOnly ? searchQuery : providersQuery;
+  const bannersQuery = useGetBannersQuery('home', { skip: !enabled, refetchOnMountOrArgChange: true });
+  const banners = useMemo(() => {
+    const dedicated = bannerSlidesOf(bannersQuery.data, 'home');
+    if (dedicated.length || bannersQuery.isSuccess) return dedicated;
+    return bannerSlidesOf(resultsQuery.data, 'home');
+  }, [bannersQuery.data, bannersQuery.isSuccess, resultsQuery.data]);
   const { cuisineRegions } = useAppOptions();
   const labels = useMemo(() => new Map(cuisineRegions.flatMap((region) =>
     region.cuisines.map((item) => [item.value, optionText(item.label, lang)] as const)
   )), [cuisineRegions, lang]);
-  const isLoading = resultsQuery.isLoading || (API_ENABLED && (!restored || (enabled && resultsQuery.isUninitialized)));
-  const isFetching = resultsQuery.isFetching;
   const favoritesQuery = useGetFavoritesQuery(undefined, { skip: !signedIn, refetchOnMountOrArgChange: true });
+  const isLoading = favoritesOnly
+    ? favoritesQuery.isLoading || (API_ENABLED && (!restored || (signedIn && favoritesQuery.isUninitialized)))
+    : resultsQuery.isLoading || (API_ENABLED && (!restored || (enabled && resultsQuery.isUninitialized)));
+  const isFetching = favoritesOnly ? favoritesQuery.isFetching : resultsQuery.isFetching;
   const [saveFavorite, saveState] = useSaveFavoriteMutation();
   const [deleteFavorite, deleteState] = useDeleteFavoriteMutation();
   const [favoriteError, setFavoriteError] = useState('');
   const favoriteByProvider = useMemo(() => favoriteIds(rowsOf(favoritesQuery.data)), [favoritesQuery.data]);
 
-  const filtered = useMemo(() => rowsOf(resultsQuery.data).map((row) => mapProvider(row, lang, labels)).filter((provider) => provider.id), [lang, resultsQuery.data, labels]);
+  const filtered = useMemo(() => {
+    const rows = favoritesOnly ? favoriteProviderRows(rowsOf(favoritesQuery.data)) : rowsOf(resultsQuery.data);
+    const query = discovery.query.trim().toLowerCase();
+    return rows
+      .map((row) => mapProvider(row, lang, labels))
+      .filter((provider) => provider.id && (!query || provider.name.toLowerCase().includes(query)));
+  }, [discovery.query, favoritesOnly, favoritesQuery.data, labels, lang, resultsQuery.data]);
 
   const toggleFavorite = async (providerId: string) => {
     if (!signedIn) return;
@@ -85,8 +103,8 @@ export default function CustomerHomeScreen() {
 
       {favoriteError ? <Notice tone="error" body={favoriteError} /> : null}
 
-      {!API_ENABLED ? <EmptyState title={ui('API unavailable')} body={ui('Enable the backend API to load caterers.')} /> : resultsQuery.isError ? (
-        <View style={styles.loadError}><EmptyState title={t(b('Cateraars laden niet', 'Could not load caterers'))} body={t(b('De server kon de cateraars niet laden. Probeer opnieuw.', 'The server could not load caterers. Please try again.'))} /><Button label={t(b('Opnieuw proberen', 'Try again'))} variant="secondary" onPress={() => { void resultsQuery.refetch(); }} /></View>
+      {!API_ENABLED ? <EmptyState title={ui('API unavailable')} body={ui('Enable the backend API to load caterers.')} /> : (favoritesOnly ? favoritesQuery.isError : resultsQuery.isError) ? (
+        <View style={styles.loadError}><EmptyState title={t(b('Cateraars laden niet', 'Could not load caterers'))} body={t(b('De server kon de cateraars niet laden. Probeer opnieuw.', 'The server could not load caterers. Please try again.'))} /><Button label={t(b('Opnieuw proberen', 'Try again'))} variant="secondary" onPress={() => { void (favoritesOnly ? favoritesQuery.refetch() : resultsQuery.refetch()); }} /></View>
       ) : (
         <FlatList
           data={filtered}
@@ -94,16 +112,23 @@ export default function CustomerHomeScreen() {
           style={styles.list}
           contentContainerStyle={{ paddingBottom: tabHeight + spacing.sm }}
           keyboardShouldPersistTaps="handled"
-          refreshControl={<RefreshControl refreshing={isFetching && !isLoading} onRefresh={enabled ? () => { void resultsQuery.refetch(); discovery.refreshFilters(); if (signedIn) void favoritesQuery.refetch(); } : undefined} tintColor={palette.accent} colors={[palette.accent]} />}
+          refreshControl={<RefreshControl refreshing={(isFetching || bannersQuery.isFetching) && !isLoading} onRefresh={enabled ? () => { void resultsQuery.refetch(); void bannersQuery.refetch(); discovery.refreshFilters(); if (signedIn) void favoritesQuery.refetch(); } : undefined} tintColor={palette.accent} colors={[palette.accent]} />}
           ListHeaderComponent={
-            <View style={styles.resultsHeading}>
-              <Text style={[styles.resultsTitle, { fontSize: type.cardTitle, lineHeight: type.cardTitle + 4 }]}>{t(b('Beschikbare cateraars', 'Available caterers'))}</Text>
-              <Text style={[styles.count, { fontSize: type.small }]}>{filtered.length}</Text>
+            <View>
+              <BannerSlider
+                banners={banners}
+                size={bannerSizeOf(bannersQuery.data)}
+                onPressProvider={(providerId) => router.push(`/customer/provider/${providerId}` as never)}
+              />
+              <View style={styles.resultsHeading}>
+                <Text style={[styles.resultsTitle, { fontSize: type.cardTitle, lineHeight: type.cardTitle + 4 }]}>{t(b('Beschikbare cateraars', 'Available caterers'))}</Text>
+                <Text style={[styles.count, { fontSize: type.small }]}>{filtered.length}</Text>
+              </View>
             </View>
           }
           ListEmptyComponent={<EmptyState
             title={t(b('Geen cateraars gevonden', 'No caterers found'))}
-            body={t(b('Pas je zoekopdracht of filters aan.', 'Try changing your search or filters.'))}
+            body={favoritesOnly ? t(b('Je hebt nog geen favoriete cateraars.', 'You have no favorite caterers yet.')) : t(b('Pas je zoekopdracht of filters aan.', 'Try changing your search or filters.'))}
             action={discovery.hasActiveFilters ? t(b('Wis filters', 'Clear filters')) : undefined}
             onAction={discovery.hasActiveFilters ? discovery.clearFilters : undefined}
           />}
@@ -159,7 +184,7 @@ function mapProvider(row: ApiRecord, lang: Lang, labels: Map<string, string>): C
     guests: guestRange(row, lang),
     favorite: row.is_favorite === true || row.is_favorite === 1 || row.is_favorite === '1' || row.is_favorite === 'true',
     distanceKm: distanceOf(row.distance_km),
-    premium: row.premium_badge === true || row.premium_badge === 1 || row.premium_badge === '1' || row.premium_badge === 'true',
+    premium: goldMemberOf(row),
     services: servicesOf(row, lang),
   };
 }
@@ -181,6 +206,15 @@ function distanceOf(value: unknown) {
   if (value == null || value === '') return undefined;
   const km = Number(value);
   return Number.isFinite(km) && km >= 0 ? km : undefined;
+}
+
+function favoriteProviderRows(rows: ApiRecord[]) {
+  return rows.flatMap((row) => {
+    const typeName = textOf(row, 'type', 'favorite_type');
+    if (typeName && typeName !== 'provider') return [];
+    const nested = row.provider && typeof row.provider === 'object' ? row.provider as ApiRecord : row;
+    return [nested];
+  });
 }
 
 function favoriteIds(rows: ApiRecord[]) {

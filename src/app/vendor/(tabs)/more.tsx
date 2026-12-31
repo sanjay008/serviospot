@@ -1,6 +1,8 @@
 import { profileDishGroups } from '@/flow2/data/vendorDishes';
 import { cuisineOfferSummary, providerOfferOf } from '@/flow2/data/providerOffer';
 import { optionText } from '@/flow2/data/options';
+import { DeliveryOptionsForm } from '@/flow2/components/DeliveryOptionsForm';
+import { TablewareOptionsForm } from '@/flow2/components/TablewareOptionsForm';
 import { VendorContact } from '@/flow2/components/VendorContact';
 import { AppVersionFooter } from '@/components/AppVersionFooter';
 import { market } from '@/components/MarketDesign';
@@ -126,7 +128,6 @@ export default function VendorMoreTab() {
   const planCode = subscriptionPlan(subscriptionQuery.data) || subscriptionPlan(session.planId) || 'free';
   const features = planFeaturesOf(vendorProfileQuery.data, vendorImagesQuery.data, dashboardQuery.data, subscriptionQuery.data, plansQuery.data);
   const reviewsLocked = (features.present && !features.reviewsEnabled) || isUpgradeRequired(reviewsQuery.data);
-  const packagesLocked = (features.present && !features.packagesEnabled) || isUpgradeRequired(offeringsQuery.data);
   const plansPayload = plansQuery.data && !Array.isArray(plansQuery.data) ? plansQuery.data : null;
   const paymentMode = (textOf(plansPayload, 'payment') || textOf(subscriptionQuery.data ?? null, 'payment') || 'preview').toLowerCase();
   const mollieReady = paymentMode === 'mollie' || paymentMode === 'live';
@@ -295,12 +296,12 @@ export default function VendorMoreTab() {
             <Text style={[market.sectionTitle, { fontSize: type.caption }]}>{tx('Business management')}</Text>
             <View style={styles.management}>
               <ManagementRow icon="verified" title={tx('Verification')} value={verificationLabel} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'verification' } } as never)} />
-              <ManagementRow icon="box" title={tx('Packages')} value={packagesLocked ? tx('Upgrade') : String(packageCount)} onPress={() => router.push('/vendor/(tabs)/packages' as never)} />
-              <ManagementRow icon="food" title={tx('Cuisine & offerings')} value={cuisineSummary} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services' } } as never)} />
+              <ManagementRow icon="box" title={tx('Packages')} value={String(packageCount)} onPress={() => router.push('/vendor/(tabs)/packages' as never)} />
+              <ManagementRow icon="food" title={tx('Cuisine regions')} value={cuisineSummary} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services', page: 'cuisine_regions' } } as never)} />
               <ManagementRow icon="food" title={tx('Dishes')} value={String(dishCount)} onPress={() => router.push('/vendor/dishes' as never)} />
-              {drinkCount ? <ManagementRow icon="food" title={tx('Drinks')} value={String(drinkCount)} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services' } } as never)} /> : null}
-              {serviceOfferCount ? <ManagementRow icon="check" title={tx('Services')} value={String(serviceOfferCount)} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services' } } as never)} /> : null}
-              {rentalCount ? <ManagementRow icon="box" title={tx('Rentals')} value={String(rentalCount)} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services' } } as never)} /> : null}
+              <ManagementRow icon="food" title={tx('Drinks')} value={String(drinkCount)} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services', page: 'drink_offerings' } } as never)} />
+              <ManagementRow icon="check" title={tx('Services')} value={String(serviceOfferCount)} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services', page: 'service_offerings' } } as never)} />
+              <ManagementRow icon="box" title={tx('Rentals')} value={String(rentalCount)} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services', page: 'rental_items' } } as never)} />
               <ManagementRow icon="check" title={tx('Delivery options')} value={fulfilmentSummary} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'delivery' } } as never)} />
               <ManagementRow icon="pin" title={tx('Service area')} value={onboarding.city ? `${onboarding.city}${savedRadius ? ` · ${savedRadius} km` : ''}` : tx('Not set')} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'area' } } as never)} />
               {features.calendarEnabled ? <ManagementRow icon="calendar" title={tx('Availability')} value={calendarDays.length ? `${calendarDays.length} ${tx('dates')}` : tx('Not set')} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'availability' } } as never)} /> : null}
@@ -308,6 +309,8 @@ export default function VendorMoreTab() {
               <ManagementRow icon="card" title={tx('Subscription plan')} value={`${planCode === 'free' ? tx('Free') : planCode}${invoiceCount ? ` · ${invoiceCount} ${tx('invoices')}` : ''}`} onPress={() => router.push('/vendor/invoices' as never)} last />
             </View>
           </View>
+          <DeliveryOptionsForm enabled={enabled} />
+          <TablewareOptionsForm enabled={enabled} />
         </>
         <>
           {features.analyticsEnabled ? (

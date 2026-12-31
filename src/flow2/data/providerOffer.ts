@@ -27,7 +27,7 @@ const FOOD_CODES = new Set(['food', 'foods_drinks', 'warm', 'buffet', 'dessert',
 const DRINK_CODES = new Set(['drinks', 'bar']);
 const STAFF_CODES = new Set(['staff', 'serve', 'service']);
 const WARM_CODES = new Set(['warm', 'warming']);
-const TABLEWARE_CODES = new Set(['realware', 'plasticware', 'ware', 'gear']);
+const TABLEWARE_CODES = new Set(['realware', 'plasticware', 'ware', 'gear', 'crockery_serving', 'glassware_cutlery', 'real', 'plastic']);
 const ALCOHOL_DRINK = /cocktail|alcohol|beer|wine|spirit|mixed/i;
 const SOFT_DRINK = /juice|mocktail|soft|water|coffee|tea|non_alcoholic/i;
 
@@ -107,10 +107,18 @@ export function providerOfferOf(provider: ApiRecord | null | undefined, regions:
       || [...serviceSet].some((code) => WARM_CODES.has(code))
       || (rentalItems.length === 0 && offersFood);
   const tablewareOptions = codesOf(offerOptions?.tableware);
-  const offersTableware = tablewareOptions.length > 0
-    || services.includes('rentals')
-    || [...rentalSet].some((code) => TABLEWARE_CODES.has(code))
-    || (rentalItems.length === 0 && offersFood);
+  const rentalTableware = [...rentalSet].some((code) => TABLEWARE_CODES.has(code));
+  const tablewareFlag = offerOptions && 'tableware' in offerOptions ? offerOptions.tableware : undefined;
+  const tablewareOff = tablewareFlag === false || tablewareFlag === 0 || tablewareFlag === '0' || tablewareFlag === 'false' || tablewareFlag === 'no';
+  const offersTableware = tablewareOff
+    ? false
+    : tablewareOptions.length > 0
+    || flagOn(tablewareFlag)
+    || rentalTableware
+    || (tablewareFlag === undefined && (
+      services.includes('rentals')
+      || (rentalItems.length === 0 && offersFood)
+    ));
   const allowedCuisines = new Set(cuisines);
   const matchedRegions = regions.filter((region) =>
     cuisineRegions.includes(region.value) || region.cuisines.some((item) => allowedCuisines.has(item.value)),
@@ -130,7 +138,7 @@ export function providerOfferOf(provider: ApiRecord | null | undefined, regions:
     offersDrinks,
     offersStaff,
     offersWarm: offersWarm || (!knownOffer),
-    offersTableware: offersTableware || (!knownOffer),
+    offersTableware: tablewareOff ? false : (offersTableware || !knownOffer),
     cuisineRegions: cuisineRegions.length ? cuisineRegions : matchedRegions.map((region) => region.value),
     cuisines,
     customCuisines,
@@ -191,6 +199,30 @@ export function cuisineOfferSummary(
   return [...parts, ...custom].join(' | ');
 }
 
+export function cuisineOfferLabels(
+  offer: ProviderOffer | null,
+  regions: CuisineRegion[],
+  labelOf: (label: CuisineRegion['label']) => string,
+) {
+  if (!offer) return [];
+  const labels: string[] = [];
+  const seen = new Set<string>();
+  const add = (value: string) => {
+    const clean = value.trim();
+    if (!clean || seen.has(clean)) return;
+    seen.add(clean);
+    labels.push(clean);
+  };
+  for (const region of regions) {
+    const subs = region.cuisines.filter((item) => offer.cuisines.includes(item.value));
+    if (!offer.cuisineRegions.includes(region.value) && !subs.length) continue;
+    add(labelOf(region.label));
+    for (const sub of subs) add(labelOf(sub.label));
+  }
+  for (const name of offer.customCuisines) add(name);
+  return labels;
+}
+
 export function offeredChoices<T extends { value: string; label: { nl: string; en: string; ar?: string } }>(
   options: T[],
   allowed: string[] | undefined,
@@ -230,10 +262,12 @@ export function wareForOffer<T extends { value: string }>(options: T[], offer: P
   if (!offer.offersTableware) return options.filter((item) => item.value === 'own');
   if (!offer.rentalItems.length) return options;
   const rentals = new Set(offer.rentalItems.map((code) => code.toLowerCase()));
+  const offersCrockery = rentals.has('crockery_serving') || rentals.has('realware') || rentals.has('ware') || rentals.has('real') || rentals.has('plastic') || rentals.has('plasticware');
+  if (offersCrockery || rentals.has('glassware_cutlery')) return options;
   return options.filter((item) => {
     if (item.value === 'own') return true;
-    if (item.value === 'real') return rentals.has('realware') || rentals.has('ware');
-    if (item.value === 'plastic') return rentals.has('plasticware');
+    if (item.value === 'real') return rentals.has('realware') || rentals.has('ware') || rentals.has('real');
+    if (item.value === 'plastic') return rentals.has('plasticware') || rentals.has('plastic');
     return true;
   });
 }

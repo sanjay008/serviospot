@@ -158,7 +158,7 @@ export default function VendorOnboardingScreen() {
   const onboardingPlans = planCards(plansQuery.data, tx);
   const chosen = onboardingPlans.find((plan) => plan.code === selectedPlan)!;
   const trialDate = (plan: (typeof onboardingPlans)[number]) => {
-    const date = plan.trialUntil || (plan.code === 'gold' ? '2027-06-01' : '');
+    const date = plan.trialUntil || plan.change.trialUntil || '';
     if (!date) return '';
     const parsed = new Date(date);
     return Number.isNaN(parsed.getTime()) ? date : parsed.toLocaleDateString(
@@ -168,7 +168,7 @@ export default function VendorOnboardingScreen() {
   };
   const planTrial = (plan: (typeof onboardingPlans)[number]) => {
     const until = trialDate(plan);
-    if (plan.trialUntil || until) return `${tl('Free until', 'Gratis tot')} ${until || plan.trialUntil}`;
+    if (until) return `${tl('Free until', 'Gratis tot')} ${until}`;
     return plan.trialLabel;
   };
   const startDate = trialDate(chosen);

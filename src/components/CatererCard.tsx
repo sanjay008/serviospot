@@ -43,7 +43,7 @@ export function CatererCard({
   const photo = caterer.imageKind === 'photo';
   const caption = { fontSize: type.caption, lineHeight: type.caption + 4 };
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.card, caterer.premium && styles.goldCard, pressed && styles.pressed, caterer.premium && pressed && styles.goldPressed]}>
       <View style={styles.top}>
         <View style={styles.art}>
           {caterer.image && failedUri !== caterer.image ? (
@@ -58,7 +58,6 @@ export function CatererCard({
           <View style={styles.heading}>
             <Text style={[styles.name, { fontSize: type.body, lineHeight: type.body + 4 }]} numberOfLines={2}>{caterer.name}</Text>
             {caterer.verified ? <Icon name="verified" color={palette.accent} size={15} /> : null}
-            {caterer.premium ? <Text style={[styles.premium, caption]}>{t(b('Premium', 'Premium'))}</Text> : null}
           </View>
           {caterer.specialties ? <Text style={[styles.specialties, caption]} numberOfLines={1}>{caterer.specialties}</Text> : null}
           {caterer.services ? <Text style={[styles.specialties, caption]} numberOfLines={1}>{caterer.services}</Text> : null}
@@ -113,14 +112,15 @@ export function CatererCard({
 
 const styles = StyleSheet.create({
   card: { ...market.panel, padding: 12, gap: 10, borderRadius: 18 },
+  goldCard: { borderWidth: 2, borderColor: palette.goldMember },
   pressed: { borderColor: palette.accentMid, backgroundColor: palette.surfaceRaised },
+  goldPressed: { borderColor: palette.goldMember, backgroundColor: palette.surfaceRaised },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   art: { width: '25%', maxWidth: 104, aspectRatio: 1, borderRadius: 13, borderWidth: 1, borderColor: palette.line, overflow: 'hidden', backgroundColor: palette.well, alignItems: 'center', justifyContent: 'center' },
   logo: { width: '100%', height: '100%', backgroundColor: palette.surfaceRaised },
   copy: { flex: 1, minWidth: 0, alignSelf: 'center', gap: 3 },
   heading: { flexDirection: 'row', gap: 4, alignItems: 'center' },
   name: { flexShrink: 1, fontWeight: '700', color: palette.ink },
-  premium: { color: palette.gold, fontWeight: '700' },
   specialties: { color: palette.accentDark, fontWeight: '500' },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' },
   facts: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 10, rowGap: 3 },

@@ -1,12 +1,15 @@
 import { market } from '@/components/MarketDesign';
-import { changedPackageFields, packageDraft } from '@/flow2/data/packages';
+import { changedPackageFields, packageDraft, packageImagePayload, packageImageUrl, savedPackageImage } from '@/flow2/data/packages';
+import { pickPackageImage } from '@/flow2/data/pickVendorImage';
 import { useUiText } from '@/localization/useUiText';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, type ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { API_ENABLED, useGetVendorDashboardQuery, useGetVendorOfferingsQuery, useGetVendorProfileQuery, useSaveOfferingMutation, useUpdateOfferingMutation, type VendorOffering, type ApiFailure } from '@/api';
-import { isUpgradeRequired, planFeaturesOf } from '@/payments/planFeatures';
+import { fieldErrorsOf } from '@/api/fieldErrors';
+import { canActivatePackages, isUpgradeRequired, upgradePayloadOf } from '@/payments/planFeatures';
 import { UpgradePrompt } from '@/flow2/components/UpgradePrompt';
 import { usePackageOptions } from '@/flow2/data/usePackageOptions';
 import { useApp as useSession } from '@/state/store';
@@ -29,17 +32,8 @@ export default function AddPackageScreen() {
   const query = useGetVendorOfferingsQuery(undefined, { skip: !enabled });
   const profileQuery = useGetVendorProfileQuery(undefined, { skip: !enabled });
   const dashboardQuery = useGetVendorDashboardQuery(undefined, { skip: !enabled });
-  const locked = (planFeaturesOf(query.data, profileQuery.data, dashboardQuery.data).present
-    && !planFeaturesOf(query.data, profileQuery.data, dashboardQuery.data).packagesEnabled)
-    || isUpgradeRequired(query.data);
+  const canActivate = canActivatePackages(query.data, profileQuery.data, dashboardQuery.data);
   const item = query.data?.offerings?.find(row => String(row.offering_id ?? row.id) === offering_id);
-  if (locked) {
-    return (
-      <Screen header={<Header title={ui(offering_id ? 'Edit package' : 'Add package')} back />}>
-        <UpgradePrompt title={ui('Packages')} body={ui('Upgrade your plan to manage packages.')} source={query.data} />
-      </Screen>
-    );
-  }
   if (offering_id && !item) {
     return (
       <Screen header={<Header title={ui('Edit package')} back />} loading={!restored || query.isFetching}>
@@ -48,14 +42,15 @@ export default function AddPackageScreen() {
       </Screen>
     );
   }
-  return <PackageForm key={offering_id ?? 'new'} item={item} enabled={enabled} />;
+  return <PackageForm key={offering_id ?? 'new'} item={item} enabled={enabled} canActivate={canActivate} upgradeSource={profileQuery.data ?? dashboardQuery.data ?? query.data} />;
 }
 
-function PackageForm({ item, enabled }: { item?: VendorOffering; enabled: boolean }) {
+function PackageForm({ item, enabled, canActivate, upgradeSource }: { item?: VendorOffering; enabled: boolean; canActivate: boolean; upgradeSource: unknown }) {
   const ui = useUiText();
   const { categories, categoriesQuery, optionsQuery, capabilities, diet } = usePackageOptions({ refreshCategories: true });
   const [saveOffering, saveState] = useSaveOfferingMutation();
   const [updateOffering, updateState] = useUpdateOfferingMutation();
+  const offeringsQuery = useGetVendorOfferingsQuery(undefined, { skip: !enabled });
   const saving = saveState.isLoading || updateState.isLoading;
   const [original] = useState(() => packageDraft(item));
   const [name, setName] = useState(original.title);
@@ -64,12 +59,17 @@ function PackageForm({ item, enabled }: { item?: VendorOffering; enabled: boolea
   const [category, setCategory] = useState(original.category);
   const [description, setDescription] = useState(original.description);
   const [selected, setSelected] = useState({ capabilities: original.capabilities, diet: original.diet });
+  const [imagePreview, setImagePreview] = useState(() => packageImageUrl(item) ?? '');
+  const [imageData, setImageData] = useState('');
+  const [picking, setPicking] = useState(false);
   const scroll = useRef<ScrollView>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const issue = (key: string) => errors[key] ? <Text accessibilityRole="alert" style={styles.fieldError}>{errors[key]}</Text> : null;
   const [dishInput, setDishInput] = useState('');
   const [dishes, setDishes] = useState(original.dishes);
   const [error, setError] = useState('');
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [upgradeFrom, setUpgradeFrom] = useState<unknown>(upgradeSource);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const type = useType();
   const categoriesMissing = categories.length === 0;
@@ -81,6 +81,33 @@ function PackageForm({ item, enabled }: { item?: VendorOffering; enabled: boolea
     if (!dish || dishes.some((item) => item.toLocaleLowerCase() === dish.toLocaleLowerCase())) return;
     setDishes((items) => [...items, dish]);
     setDishInput('');
+  };
+
+  const chooseImage = async () => {
+    if (picking || saving) return;
+    setPicking(true);
+    setError('');
+    try {
+      const prepared = await pickPackageImage(ui('Allow photo access in Settings, then try again.'));
+      if (!prepared) return;
+      const payload = packageImagePayload(prepared.dataUri);
+      if (!payload) {
+        setErrors((current) => ({ ...current, image: ui('Use a JPEG, PNG, or WebP photo under 3 MB.') }));
+        return;
+      }
+      setImagePreview(prepared.uri);
+      setImageData(payload);
+      setErrors((current) => {
+        if (!current.image) return current;
+        const next = { ...current };
+        delete next.image;
+        return next;
+      });
+    } catch (cause) {
+      setError(cause instanceof Error && cause.message ? cause.message : ui('Could not open your gallery. Try again.'));
+    } finally {
+      setPicking(false);
+    }
   };
 
   const save = async () => {
@@ -95,6 +122,9 @@ function PackageForm({ item, enabled }: { item?: VendorOffering; enabled: boolea
     if (!selectedCategory && (!item || category !== original.category)) issues.category = ui('Enter a category.');
     if (!dishes.length && (!item || original.dishes.length)) issues.dishes = ui('Add at least one dish, separated by commas.');
     if (!Number.isSafeInteger(cents) || cents < 1) issues.price_cents = ui('Enter a price per person greater than €0.');
+    const imagePayload = imageData ? packageImagePayload(imageData) : '';
+    if (!item && !imagePayload) issues.image = ui('Add a package image.');
+    if (imageData && !imagePayload) issues.image = ui('Use a JPEG, PNG, or WebP photo under 3 MB.');
     setErrors(issues);
     if (Object.keys(issues).length) {
       setError(Object.values(issues)[0]);
@@ -106,23 +136,37 @@ function PackageForm({ item, enabled }: { item?: VendorOffering; enabled: boolea
       price_cents: cents, dishes, ...selected,
     };
     try {
+      let reply: unknown;
       if (item) {
-        const changes = changedPackageFields(original, { ...fields, number_of_guests: people ? Number(people) : null });
-        if (Object.keys(changes).length) {
-          await updateOffering({ offering_id: item.offering_id ?? item.id, ...changes }).unwrap();
+        const changes = changedPackageFields(original, { ...fields, number_of_guests: people ? Number(people) : null, image: original.image });
+        const payload = imagePayload ? { ...changes, image: imagePayload } : changes;
+        if (Object.keys(payload).length) {
+          reply = await updateOffering({ offering_id: item.offering_id ?? item.id, ...payload }).unwrap();
         }
       } else {
-        await saveOffering({ ...fields, price_type: 'per_person', is_active: true }).unwrap();
+        reply = await saveOffering({ ...fields, image: imagePayload, price_type: 'per_person', is_active: canActivate }).unwrap();
       }
+      const returned = savedPackageImage(reply);
+      if (returned) setImagePreview(returned);
+      await offeringsQuery.refetch();
       router.back();
     } catch (cause) {
+      const failure = cause as ApiFailure;
+      const apiErrors = { ...fieldErrorsOf(failure.payload), ...(failure.errors ?? {}) };
       const issues: Record<string, string> = {};
-      for (const [path, message] of Object.entries((cause as ApiFailure).errors ?? {})) {
+      for (const [path, message] of Object.entries(apiErrors)) {
         issues[path.split('.')[0]] = message;
       }
+      if (apiErrors.photo && !issues.image) issues.image = apiErrors.photo;
       setErrors(issues);
       scroll.current?.scrollTo({ y: 0 });
-      setError(isUpgradeRequired(cause) ? ui('Upgrade your plan to manage packages.') : cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' ? cause.message : ui('Could not save this offering.'));
+      if (isUpgradeRequired(cause) || isUpgradeRequired(upgradePayloadOf(cause))) {
+        setUpgradeFrom(upgradePayloadOf(cause));
+        setUpgradeOpen(true);
+        setError('');
+        return;
+      }
+      setError(issues.image || (cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' ? cause.message : ui('Could not save this offering.')));
     }
   };
 
@@ -133,11 +177,35 @@ function PackageForm({ item, enabled }: { item?: VendorOffering; enabled: boolea
       loading={categoriesQuery.isLoading || optionsQuery.isLoading}
       refreshing={categoriesQuery.isFetching && !categoriesQuery.isLoading && !categoriesMissing}
       onRefresh={enabled ? () => { void categoriesQuery.refetch(); void optionsQuery.refetch(); } : undefined}
-      header={<Header title={ui(item ? 'Edit package' : 'Add package')} subtitle={ui('Name, people, category and dishes')} back />}
-      footer={<Button label={ui(item ? 'Save changes' : 'Save offering')} disabled={!enabled || (categoriesMissing && !item) || !optionsQuery.currentData} loading={saving} onPress={save} style={styles.save} />}>
+      header={<Header title={ui(item ? 'Edit package' : 'Add package')} subtitle={ui('Name, people, category, image and dishes')} back />}
+      footer={<Button label={ui(item ? 'Save changes' : 'Save offering')} disabled={!enabled || picking || (categoriesMissing && !item) || !optionsQuery.currentData} loading={saving} onPress={save} style={styles.save} />}>
       <Card style={styles.form}>
         {error ? <Notice tone="error" body={error} /> : null}
         {optionsQuery.isError && <Notice tone="error" body={ui('Could not load package options. Pull down to retry.')} />}
+        <Field label={ui('Package image')} hint={ui('Customers will see this photo on the package.')}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={imagePreview ? ui('Change photo') : ui('Choose from gallery')}
+            disabled={picking || saving}
+            onPress={() => { void chooseImage(); }}
+            style={({ pressed }) => [styles.imagePicker, pressed && styles.buttonPressed]}>
+            {imagePreview ? (
+              <Image source={{ uri: imagePreview }} style={StyleSheet.absoluteFill} contentFit="cover" />
+            ) : (
+              <View style={styles.imageEmpty}>
+                <Icon name="photo" color={palette.accentDark} size={28} />
+                <Text style={[styles.imageHint, { fontSize: type.small }]}>{picking ? ui('Opening gallery…') : ui('Tap to choose from gallery')}</Text>
+              </View>
+            )}
+          </Pressable>
+          <View style={styles.imageActions}>
+            <Pressable accessibilityRole="button" disabled={picking || saving} onPress={() => { void chooseImage(); }} hitSlop={8} style={styles.imageAction}>
+              <Icon name="photo" color={palette.accentDark} size={18} />
+              <Text style={[styles.imageActionText, { fontSize: type.small }]}>{picking ? ui('Opening gallery…') : imagePreview ? ui('Change photo') : ui('Choose from gallery')}</Text>
+            </Pressable>
+          </View>
+        </Field>
+        {issue('image')}
         <Input label={ui('Package name')} value={name} error={errors.title} onChangeText={setName} placeholder={ui('e.g. My package one')} autoCapitalize="words" />
         <Input
           label={ui('Number of guests')}
@@ -260,6 +328,14 @@ function PackageForm({ item, enabled }: { item?: VendorOffering; enabled: boolea
           ) : null;
         })}
       </Card>
+      <UpgradePrompt
+        modalOnly
+        visible={upgradeOpen}
+        title={ui('Packages')}
+        body={ui('Upgrade your plan to activate this package.')}
+        source={upgradeFrom}
+        onClose={() => setUpgradeOpen(false)}
+      />
     </Screen>
   );
 }
@@ -282,6 +358,12 @@ const styles = StyleSheet.create({
   dropdownOptionSelected: { backgroundColor: palette.accentSoft },
   dropdownOptionText: { flex: 1, color: palette.ink },
   dropdownOptionTextSelected: { color: palette.accentDark, fontWeight: '700' },
+  imagePicker: { width: '100%', aspectRatio: 4 / 3, borderRadius: 14, overflow: 'hidden', backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.line },
+  imageEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16 },
+  imageHint: { color: palette.muted, textAlign: 'center' },
+  imageActions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  imageAction: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 },
+  imageActionText: { color: palette.accentDark, fontWeight: '700' },
   dishInputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dishInput: { flex: 1, minHeight: 42, borderRadius: 10, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface, paddingHorizontal: 11, color: palette.ink },
   addDishButton: { width: 42, height: 42, borderRadius: 12, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center' },

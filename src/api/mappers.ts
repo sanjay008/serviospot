@@ -462,11 +462,10 @@ export function leadCustomerDetails(lead: ApiRecord) {
 export function leadResponseAccess(lead: ApiRecord) {
   const request = nested(lead, 'request', 'quote_request');
   const masked = bool(lead, 'is_masked');
+  const canRead = bool(lead, 'can_read');
   const canRespond = bool(lead, 'can_respond');
-  // A full request can remain readable after the response window closes.
-  const preview = masked === true || (request != null && bool(request, 'is_masked') === true)
-    || bool(lead, 'upgrade_required') === true || (masked === undefined && canRespond === false);
-  return { preview, allowed: !preview && canRespond !== false };
+  const preview = masked === true || (request != null && bool(request, 'is_masked') === true) || canRead === false;
+  return { preview, allowed: !preview && canRespond !== false, canRespond: canRespond !== false };
 }
 
 export function toLead(r: R): Lead {

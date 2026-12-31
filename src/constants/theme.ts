@@ -20,6 +20,8 @@ export const palette = {
   mintDark: '#08734D',
   gold: '#D97706',
   goldSoft: '#FEF3C7',
+  goldMember: '#C7A252',
+  goldMemberSoft: '#F9F18E',
   danger: '#DC2626',
   dangerSoft: '#FEE2E2',
   warning: '#D97706',

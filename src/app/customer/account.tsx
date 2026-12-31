@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { API_ENABLED, useGetMeQuery } from '@/api';
 import { textOf } from '@/api/mappers';
+import { useProfileAvatarUri } from '@/hooks/use-profile-avatar';
 import { RoleSwitch } from '@/components/RoleSwitch';
 import { Button } from '@/flow2/components/Button';
 import { Header } from '@/flow2/components/Header';
@@ -33,6 +34,7 @@ export default function CustomerAccountScreen() {
   const email = textOf(me, 'email') || customerAccount?.email || '';
   const phone = textOf(me, 'phone', 'phone_number') || customerAccount?.phone || '';
   const isGuest = !session.signedIn;
+  const avatarUri = useProfileAvatarUri();
 
   return (
     <Screen style={styles.canvas} header={<Header title={t({ en: 'My profile', nl: 'Mijn profiel' })} back />}>
@@ -50,7 +52,7 @@ export default function CustomerAccountScreen() {
         <View style={[market.hero, styles.profile]}>
           <View style={market.profileRow}>
             <View style={styles.avatar}>
-              {customerAccount?.photo ? <Image source={{ uri: customerAccount.photo }} style={styles.avatarImage} contentFit="cover" /> : <Text style={[styles.avatarInitial, { fontSize: type.sectionTitle }]}>{name.charAt(0).toUpperCase()}</Text>}
+              {avatarUri ? <Image source={{ uri: avatarUri }} style={styles.avatarImage} contentFit="cover" /> : <Text style={[styles.avatarInitial, { fontSize: type.sectionTitle }]}>{name.charAt(0).toUpperCase()}</Text>}
             </View>
             <View style={styles.profileCopy}>
               <Text style={[styles.name, { fontSize: type.cardTitle }]} numberOfLines={2}>{name}</Text>

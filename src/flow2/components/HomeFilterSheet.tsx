@@ -58,8 +58,13 @@ export function HomeFilterSheet({
   const [draft, setDraft] = useState<HomeFilter>(emptyHomeFilter);
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState('');
+  const [openCuisine, setOpenCuisine] = useState(true);
+  const [openDrinks, setOpenDrinks] = useState(true);
+  const [openServices, setOpenServices] = useState(true);
+  const [cuisinePopup, setCuisinePopup] = useState(false);
   const signedIn = session.signedIn && session.mode === 'customer';
   const region = options.cuisineRegions.find((item) => item.value === draft.cuisineRegion);
+  const cuisineChoice = region?.cuisines.find((item) => item.value === draft.cuisine);
   const sheetHeight = Math.round(height * 0.8);
 
   useEffect(() => {
@@ -112,23 +117,28 @@ export function HomeFilterSheet({
     }
   };
 
+  const closeSheet = () => {
+    setCuisinePopup(false);
+    onClose();
+  };
+
   const save = async () => {
     const next = { ...draft };
     await saveHomeFilter(next);
     onSaved(next);
-    onClose();
+    closeSheet();
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={closeSheet} statusBarTranslucent>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.backdrop}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.backdropPress} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={closeSheet} style={styles.backdropPress} />
           <View style={[styles.sheet, { height: sheetHeight, paddingBottom: Math.max(insets.bottom, 10) }]}>
             <View style={styles.handle} />
             <View style={styles.header}>
               <Text style={styles.title}>{t(FILTER_COPY.title)}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.close} hitSlop={8}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={closeSheet} style={styles.close} hitSlop={8}>
                 <Icon name="close" size={16} color={palette.ink} />
               </Pressable>
             </View>
@@ -170,7 +180,11 @@ export function HomeFilterSheet({
                 </View>
               </Section>
 
-              <Section title={t(FILTER_COPY.cuisine)}>
+              <CollapseSection
+                title={t(FILTER_COPY.cuisine)}
+                summary={[region ? optionText(region.label, lang) : '', cuisineChoice ? optionText(cuisineChoice.label, lang) : ''].filter(Boolean).join(' · ')}
+                open={openCuisine}
+                onToggle={() => setOpenCuisine((current) => !current)}>
                 <Text style={styles.sub}>{t(FILTER_COPY.cuisineRegion)}</Text>
                 {options.cuisineRegions.length ? (
                   <View style={styles.row}>
@@ -179,44 +193,67 @@ export function HomeFilterSheet({
                         key={item.value}
                         label={optionText(item.label, lang)}
                         selected={draft.cuisineRegion === item.value}
-                        onPress={() => patch({ cuisineRegion: draft.cuisineRegion === item.value ? '' : item.value, cuisine: '' })}
+                        onPress={() => {
+                          if (draft.cuisineRegion === item.value) {
+                            patch({ cuisineRegion: '', cuisine: '' });
+                            setCuisinePopup(false);
+                            return;
+                          }
+                          patch({ cuisineRegion: item.value, cuisine: '' });
+                          setCuisinePopup(item.cuisines.length > 0);
+                        }}
                       />
                     ))}
                   </View>
                 ) : <Text style={styles.empty}>{t(FILTER_COPY.noOptions)}</Text>}
                 {draft.cuisineRegion ? (
-                  <>
-                    <Text style={styles.sub}>{t(FILTER_COPY.cuisineSub)}</Text>
-                    {region?.cuisines.length ? (
-                      <View style={styles.row}>
-                        {region.cuisines.map((item) => (
-                          <MiniChip
-                            key={item.value}
-                            label={optionText(item.label, lang)}
-                            selected={draft.cuisine === item.value}
-                            onPress={() => patch({ cuisine: draft.cuisine === item.value ? '' : item.value })}
-                          />
-                        ))}
-                      </View>
-                    ) : <Text style={styles.empty}>{t(FILTER_COPY.noOptions)}</Text>}
-                  </>
+                  <Pressable accessibilityRole="button" onPress={() => setCuisinePopup(true)} style={styles.subPick} hitSlop={6}>
+                    <Text style={styles.subPickText}>
+                      {cuisineChoice ? optionText(cuisineChoice.label, lang) : t(FILTER_COPY.cuisineSub)}
+                    </Text>
+                    <View style={styles.arrowHit}>
+                      <Icon name="chevron" size={18} color={palette.accentDark} />
+                    </View>
+                  </Pressable>
                 ) : null}
-              </Section>
+              </CollapseSection>
 
-              <ChipSection
+              <CollapseSection
                 title={t(FILTER_COPY.drinks)}
-                empty={t(FILTER_COPY.noOptions)}
-                options={options.drinks.map((item) => ({ value: item.value, label: optionText(item.label, lang) }))}
-                selected={draft.drinks}
-                onToggle={(value) => patch({ drinks: toggleValue(draft.drinks, value) })}
-              />
-              <ChipSection
+                summary={draft.drinks.length ? String(draft.drinks.length) : ''}
+                open={openDrinks}
+                onToggle={() => setOpenDrinks((current) => !current)}>
+                {options.drinks.length ? (
+                  <View style={styles.row}>
+                    {options.drinks.map((item) => (
+                      <MiniChip
+                        key={item.value}
+                        label={optionText(item.label, lang)}
+                        selected={draft.drinks.includes(item.value)}
+                        onPress={() => patch({ drinks: toggleValue(draft.drinks, item.value) })}
+                      />
+                    ))}
+                  </View>
+                ) : <Text style={styles.empty}>{t(FILTER_COPY.noOptions)}</Text>}
+              </CollapseSection>
+              <CollapseSection
                 title={t(FILTER_COPY.services)}
-                empty={t(FILTER_COPY.noOptions)}
-                options={options.services.map((item) => ({ value: item.value, label: optionText(item.label, lang) }))}
-                selected={draft.services}
-                onToggle={(value) => patch({ services: toggleValue(draft.services, value) })}
-              />
+                summary={draft.services.length ? String(draft.services.length) : ''}
+                open={openServices}
+                onToggle={() => setOpenServices((current) => !current)}>
+                {options.services.length ? (
+                  <View style={styles.row}>
+                    {options.services.map((item) => (
+                      <MiniChip
+                        key={item.value}
+                        label={optionText(item.label, lang)}
+                        selected={draft.services.includes(item.value)}
+                        onPress={() => patch({ services: toggleValue(draft.services, item.value) })}
+                      />
+                    ))}
+                  </View>
+                ) : <Text style={styles.empty}>{t(FILTER_COPY.noOptions)}</Text>}
+              </CollapseSection>
               <ChipSection
                 title={t(FILTER_COPY.rental)}
                 empty={t(FILTER_COPY.noOptions)}
@@ -252,6 +289,22 @@ export function HomeFilterSheet({
                 onToggle={(value) => patch({ plans: toggleValue(draft.plans, value) as PlanCode[] })}
               />
 
+              <Section title={t(FILTER_COPY.favorites)}>
+                {signedIn ? (
+                  <View style={styles.row}>
+                    <MiniChip
+                      label={t(FILTER_COPY.favorites)}
+                      selected={draft.favoritesOnly}
+                      onPress={() => patch({ favoritesOnly: !draft.favoritesOnly })}
+                    />
+                  </View>
+                ) : (
+                  <Pressable accessibilityRole="button" onPress={() => requireLogin('/customer')}>
+                    <Text style={styles.loginHint}>{t(FILTER_COPY.favoritesLogin)}</Text>
+                  </Pressable>
+                )}
+              </Section>
+
               <Section title={t(FILTER_COPY.rating)}>
                 {signedIn ? (
                   <View style={styles.stars}>
@@ -276,13 +329,40 @@ export function HomeFilterSheet({
             </ScrollView>
 
             <View style={styles.footer}>
-              <Pressable accessibilityRole="button" onPress={() => setDraft(emptyHomeFilter())} style={styles.clearBtn}>
+              <Pressable accessibilityRole="button" onPress={() => { setDraft(emptyHomeFilter()); setCuisinePopup(false); }} style={styles.clearBtn}>
                 <Text style={styles.clearText}>{t(FILTER_COPY.clear)}</Text>
               </Pressable>
               <Pressable accessibilityRole="button" onPress={() => void save()} style={styles.saveBtn}>
                 <Text style={styles.saveText}>{t(FILTER_COPY.save)}</Text>
               </Pressable>
             </View>
+            {cuisinePopup && region ? (
+              <View style={styles.popupLayer}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setCuisinePopup(false)} style={styles.popupBackdrop} />
+                <View style={styles.popupCard}>
+                  <Text style={styles.popupTitle}>{optionText(region.label, lang)}</Text>
+                  <Text style={styles.sub}>{t(FILTER_COPY.cuisineSub)}</Text>
+                  <View style={styles.row}>
+                    <MiniChip
+                      label={t(FILTER_COPY.cuisineAny)}
+                      selected={!draft.cuisine}
+                      onPress={() => patch({ cuisine: '' })}
+                    />
+                    {region.cuisines.map((item) => (
+                      <MiniChip
+                        key={item.value}
+                        label={optionText(item.label, lang)}
+                        selected={draft.cuisine === item.value}
+                        onPress={() => patch({ cuisine: draft.cuisine === item.value ? '' : item.value })}
+                      />
+                    ))}
+                  </View>
+                  <Pressable accessibilityRole="button" onPress={() => setCuisinePopup(false)} style={styles.popupDone}>
+                    <Text style={styles.saveText}>{t(FILTER_COPY.cuisineDone)}</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -296,6 +376,40 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{title}</Text>
       {children}
+    </View>
+  );
+}
+
+function CollapseSection({
+  title,
+  summary,
+  open,
+  onToggle,
+  children,
+}: {
+  title: string;
+  summary?: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <View style={styles.section}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={onToggle}
+        hitSlop={8}
+        style={({ pressed }) => [styles.collapseHead, pressed && styles.collapseHeadPressed]}>
+        <View style={styles.collapseCopy}>
+          <Text style={styles.sectionTitle}>{title}</Text>
+          {summary ? <Text style={styles.collapseSummary} numberOfLines={1}>{summary}</Text> : null}
+        </View>
+        <View style={[styles.arrowHit, { transform: [{ rotate: open ? '90deg' : '0deg' }] }]}>
+          <Icon name="chevron" size={18} color={palette.ink} />
+        </View>
+      </Pressable>
+      {open ? children : null}
     </View>
   );
 }
@@ -375,9 +489,54 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: palette.well,
   },
-  body: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, gap: 14 },
-  section: { gap: 8 },
+  body: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, gap: 10 },
+  section: {
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: palette.line,
+    backgroundColor: palette.surface,
+  },
   sectionTitle: { color: palette.ink, fontSize: 13, fontWeight: '700' },
+  collapseHead: {
+    minHeight: 44,
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    borderRadius: 10,
+  },
+  collapseHeadPressed: { backgroundColor: palette.well },
+  collapseCopy: { flex: 1, gap: 2 },
+  collapseSummary: { color: palette.accentDark, fontSize: 11, fontWeight: '600' },
+  arrowHit: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  subPick: {
+    minHeight: 44,
+    paddingLeft: 12,
+    paddingRight: 4,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: palette.accentMid,
+    backgroundColor: palette.accentSoft,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  subPickText: { color: palette.accentDark, fontSize: 12, fontWeight: '700' },
+  popupLayer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'center', paddingHorizontal: 16 },
+  popupBackdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: palette.overlay },
+  popupCard: { gap: 10, padding: 14, borderRadius: 16, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
+  popupTitle: { color: palette.ink, fontSize: 15, fontWeight: '700' },
+  popupDone: { height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accent },
   sub: { color: palette.muted, fontSize: 11, fontWeight: '600' },
   empty: { color: palette.muted, fontSize: 11, fontWeight: '500' },
   error: { color: palette.danger, fontSize: 12, fontWeight: '600' },

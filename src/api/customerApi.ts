@@ -22,6 +22,14 @@ export const customerApi = api.injectEndpoints({
       query: (body) => ({ path: 'serviospot/submitRequest', body }),
       invalidatesTags: ['Request'],
     }),
+    collectDeal: build.mutation<ApiRecord, { offering_id: Id; provider_id: Id; event_date: string; city: string }>({
+      query: (body) => ({ path: 'serviospot/collectDeal', body }),
+      invalidatesTags: ['Conversation', 'Request'],
+    }),
+    startConversation: build.mutation<ApiRecord, { provider_id: Id; offering_id?: Id }>({
+      query: (body) => ({ path: 'serviospot/startConversation', body }),
+      invalidatesTags: ['Conversation'],
+    }),
     getRequests: build.query<ApiList, void>({
       query: () => ({ path: 'serviospot/getRequests' }),
       providesTags: ['Request'],
@@ -87,6 +95,8 @@ export const {
   useDeleteFavoriteMutation,
   useSaveRequestDraftMutation,
   useSubmitRequestMutation,
+  useCollectDealMutation,
+  useStartConversationMutation,
   useGetRequestsQuery,
   useGetRequestDetailsQuery,
   useCancelRequestMutation,

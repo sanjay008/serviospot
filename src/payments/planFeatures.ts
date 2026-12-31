@@ -44,6 +44,33 @@ export function flagFalse(value: unknown) {
   return value === false || value === 0 || value === '0' || value === 'false';
 }
 
+function planCodeFrom(value: unknown) {
+  if (typeof value === 'string' && value.trim()) return value.trim().toLowerCase();
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const row = value as Record<string, unknown>;
+    const nested = row.code ?? row.plan ?? row.name ?? row.plan_code;
+    if (typeof nested === 'string' && nested.trim()) return nested.trim().toLowerCase();
+  }
+  return '';
+}
+
+export function planCodeOf(...payloads: unknown[]) {
+  for (const payload of payloads) {
+    for (const row of sourcesOf(payload)) {
+      const code = planCodeFrom(row.plan) || planCodeFrom(row.plan_code) || planCodeFrom(row.plan_name) || planCodeFrom(row.subscription);
+      if (code === 'gold' || code === 'platinum' || code === 'free') return code;
+    }
+  }
+  return '';
+}
+
+export function goldMemberOf(...payloads: unknown[]) {
+  const code = planCodeOf(...payloads);
+  if (code === 'gold') return true;
+  if (code === 'platinum' || code === 'free') return false;
+  return payloads.some((payload) => sourcesOf(payload).some((row) => flagTrue(row.premium_badge)));
+}
+
 function numberOrNull(value: unknown): number | null | undefined {
   if (value === null) return null;
   if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -109,6 +136,36 @@ export function planFeaturesOf(...payloads: unknown[]): PlanFeatureSet {
     leadsEnabled: present ? bool('leads_enabled', true) : true,
     publicContact: present ? bool('public_contact', true) : true,
   };
+}
+
+function flagOf(payload: unknown, ...keys: string[]) {
+  const rows = sourcesOf(payload);
+  for (const key of keys) {
+    const value = firstDefined(rows, key, (item) => flagTrue(item) ? true : flagFalse(item) ? false : undefined);
+    if (value !== undefined) return value;
+  }
+  return undefined;
+}
+
+export function canActivatePackages(...payloads: unknown[]) {
+  for (const payload of payloads) {
+    const value = flagOf(payload, 'can_activate', 'can_activate_packages', 'packages_enabled');
+    if (value !== undefined) return value;
+  }
+  return true;
+}
+
+export function canRespondRequests(...payloads: unknown[]) {
+  for (const payload of payloads) {
+    const value = flagOf(payload, 'can_respond_requests', 'can_respond');
+    if (value !== undefined) return value;
+  }
+  return true;
+}
+
+export function upgradePayloadOf(cause: unknown) {
+  if (cause && typeof cause === 'object' && 'payload' in cause && cause.payload) return cause.payload;
+  return cause;
 }
 
 export function isUpgradeRequired(value: unknown, depth = 0): boolean {

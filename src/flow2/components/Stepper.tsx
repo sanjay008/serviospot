@@ -13,6 +13,7 @@ export function Stepper({
   min = 0,
   max = 999,
   disabled = false,
+  maxLabel,
   onLabelPress,
 }: {
   label?: string;
@@ -21,6 +22,7 @@ export function Stepper({
   min?: number;
   max?: number;
   disabled?: boolean;
+  maxLabel?: string;
   onLabelPress?: (anchor: View) => void;
 }) {
   const rowRef = useRef<View>(null);
@@ -64,6 +66,7 @@ export function Stepper({
           <Text style={[styles.label, { fontSize: type.body }]}>{label}</Text>
         )
       ) : null}
+      {maxLabel ? <Text style={[styles.maxLabel, { fontSize: type.caption }]}>{maxLabel}</Text> : null}
       <View style={styles.controls}>
         <Pressable
           accessibilityRole="button"
@@ -120,6 +123,12 @@ const styles = StyleSheet.create({
   },
   label: { flex: 1, color: palette.inkSecondary, fontWeight: '600' },
   labelPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  maxLabel: {
+    color: palette.accentDark,
+    fontWeight: '800',
+    minWidth: 42,
+    textAlign: 'right',
+  },
   controls: {
     flexDirection: 'row',
     alignItems: 'center',

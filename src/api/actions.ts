@@ -129,7 +129,7 @@ function offeringBody(offering: Offering): OfferingBody {
     price_type: offering.priceType,
     cuisine: offering.cuisine || undefined,
     diet: offering.dietary,
-    photo: offering.photo.startsWith('http') ? undefined : offering.photo,
+    ...(/^data:image\/(jpeg|png|webp);base64,/i.test(offering.photo) ? { image: offering.photo } : {}),
   };
 }
 

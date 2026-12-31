@@ -1,8 +1,8 @@
 import { market, PlaceSetting } from '@/components/MarketDesign';
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/flow2/components/Icon';
+import { ProfileAvatarButton } from '@/flow2/components/ProfileAvatarButton';
 import { palette } from '@/flow2/constants/theme';
 import { b } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
@@ -26,13 +26,7 @@ export function CustomerDiscoveryBar({
       <View style={styles.brandRow}>
         <PlaceSetting />
         <Text style={[styles.wordmark, { fontSize: type.sectionTitle }]}>ServioSpot</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t(b('Profiel', 'Profile'))}
-          onPress={() => router.push('/customer/account' as never)}
-          style={styles.profileButton}>
-          <Icon name="person" color={palette.ink} size={18} />
-        </Pressable>
+        <ProfileAvatarButton />
       </View>
       <View style={styles.searchRow}>
         <View style={styles.searchBox}>
@@ -60,14 +54,6 @@ const styles = StyleSheet.create({
   discovery: { padding: 12, gap: 8, borderRadius: 20 },
   brandRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   wordmark: { flex: 1, fontWeight: '800', color: palette.white, letterSpacing: -0.7 },
-  profileButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.94)',
-  },
   searchRow: { flexDirection: 'row', gap: 10, paddingBottom: 2 },
   searchBox: {
     minHeight: 48,

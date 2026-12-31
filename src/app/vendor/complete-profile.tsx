@@ -1,9 +1,11 @@
 import { OnboardingSheet } from '@/flow2/components/OnboardingSheet';
 import { useAppOptions } from '@/flow2/data/appOptions';
 import { ProfileOfferings } from '@/flow2/components/ProfileOfferings';
-import { planCards, planPrice, subscriptionPlan } from '@/payments/planCards';
+import { goldOfferOf, planCards, planPrice, subscriptionPlan } from '@/payments/planCards';
+import { euroLabel } from '@/payments/subscription';
 import { isUpgradeRequired, planFeaturesOf } from '@/payments/planFeatures';
 import { UpgradePrompt } from '@/flow2/components/UpgradePrompt';
+import { GoldPlanOffer } from '@/flow2/components/GoldPlanOffer';
 import { SubscriptionCard } from '@/flow2/components/SubscriptionCard';
 import { market } from '@/components/MarketDesign';
 import { useUiText } from '@/localization/useUiText';
@@ -155,9 +157,9 @@ function GuestLimitInputs({ values, setValues, minKey, maxKey, tx, field, clear 
 export default function CompleteProfileScreen() {
   const ui = useUiText();
   const appOptions = useAppOptions();
-  const params = useLocalSearchParams<{ step?: string }>();
+  const params = useLocalSearchParams<{ step?: string; page?: string }>();
   const requestedParam = STEP_IDS.includes(params.step as typeof STEP_IDS[number]) ? params.step : '';
-  const { onboarding, t } = useFlow2();
+  const { onboarding, t, lang } = useFlow2();
   const tx = (en: string) => t({ en, nl: en });
   const { session, restored } = useSession();
   const type = useType();
@@ -229,13 +231,18 @@ export default function CompleteProfileScreen() {
     if (savedDelivery !== undefined) setDelivery(savedDelivery);
     if (savedPickup !== undefined) setPickup(savedPickup);
     if (savedOnsite !== undefined) setOnsite(savedOnsite);
+    const limitText = (value: unknown, fallback: string) => {
+      if (value == null || value === '') return fallback;
+      const number = Number(value);
+      return Number.isFinite(number) ? String(number) : fallback;
+    };
     setGuestLimits((current) => ({
-      min_delivery: String(saved.min_delivery ?? current.min_delivery),
-      max_delivery: String(saved.max_delivery ?? current.max_delivery),
-      min_pickup: String(saved.min_pickup ?? current.min_pickup),
-      max_pickup: String(saved.max_pickup ?? current.max_pickup),
-      min_onsite: String(saved.min_onsite ?? current.min_onsite),
-      max_onsite: String(saved.max_onsite ?? current.max_onsite),
+      min_delivery: limitText(saved.min_delivery, current.min_delivery),
+      max_delivery: limitText(saved.max_delivery, current.max_delivery),
+      min_pickup: limitText(saved.min_pickup, current.min_pickup),
+      max_pickup: limitText(saved.max_pickup, current.max_pickup),
+      min_onsite: limitText(saved.min_onsite, current.min_onsite),
+      max_onsite: limitText(saved.max_onsite, current.max_onsite),
     }));
   }, [vendorOnboardingQuery.data]);
 
@@ -265,12 +272,19 @@ export default function CompleteProfileScreen() {
   const planLabel = planCode === 'gold' ? 'Gold' : planCode === 'platinum' ? 'Platinum'
     : planCode === 'free' ? tx('Free') : subscriptionQuery.isFetching ? '…' : ui('Unknown');
   const subscription = recordOf(subscriptionQuery.data, 'subscription');
-  const currentPlan = planCards(plansQuery.data, ui).find(item => item.code === planCode);
-  const monthlyCents = [subscription, recordOf(subscription?.plan)]
-    .map(row => planPrice(row ?? undefined))
-    .find(value => Number.isFinite(value) && value >= 0);
+  const planList = planCards(plansQuery.data, ui);
+  const currentPlan = planList.find(item => item.code === planCode);
+  const offer = goldOfferOf(plansQuery.data);
+  const goldOfferUntil = offer.until;
+  const goldOffer = offer.open;
+  const goldPrice = offer.priceCents ? `${euroLabel(offer.priceCents, lang)} / ${offer.interval || '4 weeks'}` : offer.gold?.price;
+  const monthlyCents = planCode === 'gold' && offer.priceCents
+    ? offer.priceCents
+    : [subscription, recordOf(subscription?.plan)]
+      .map(row => planPrice(row ?? undefined))
+      .find(value => Number.isFinite(value) && value >= 0);
   const price = monthlyCents !== undefined && planCode !== 'free'
-    ? `€${(monthlyCents / 100).toFixed(2)} / ${textOf(subscription, 'billing_interval') || currentPlan?.billingInterval || '4 weeks'}`
+    ? `${euroLabel(monthlyCents, lang)} / ${textOf(subscription, 'billing_interval') || currentPlan?.billingInterval || '4 weeks'}`
     : currentPlan?.price;
   const paymentStatus = (textOf(subscription, 'payment_status') || textOf(subscriptionQuery.data ?? null, 'payment_status')
     || textOf(subscription, 'status'))?.trim().toLowerCase();
@@ -442,7 +456,7 @@ export default function CompleteProfileScreen() {
         </Screen>
       );
     }
-    return <ProfileOfferings initial={initial} />;
+    return <ProfileOfferings initial={initial} focus={Array.isArray(params.page) ? params.page[0] : params.page} />;
   }
 
   return (
@@ -463,11 +477,16 @@ export default function CompleteProfileScreen() {
           </View>
           <View style={styles.planDetails}>
             <Text style={[styles.stepTitle, { fontSize: type.cardTitle }]}>{planLabel}</Text>
-            {showPrice && (
+            {planCode === 'gold' && goldOffer ? (
+              <GoldPlanOffer until={goldOfferUntil} label={offer.label} price={goldPrice} lang={lang} />
+            ) : showPrice ? (
               <Text style={[styles.planPrice, { fontSize: type.small }]}>
                 {price || (plansQuery.isFetching ? '…' : ui('Price unavailable'))}
               </Text>
-            )}
+            ) : null}
+            {planCode !== 'gold' && goldOffer ? (
+              <GoldPlanOffer name="Gold" until={goldOfferUntil} label={offer.label} price={goldPrice} lang={lang} />
+            ) : null}
           </View>
           {showPrice && !!statusLabel && (
             <View style={[styles.subscriptionStatus, { backgroundColor: confirmed ? palette.accentSoft : unpaid ? palette.dangerSoft : palette.well }]}>

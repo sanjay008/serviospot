@@ -8,16 +8,17 @@ import { Card } from '@/flow2/components/Card';
 import { Header } from '@/flow2/components/Header';
 import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
-import { palette } from '@/flow2/constants/theme';
+import { UpgradeConfirmDetails } from '@/flow2/components/UpgradeConfirmDetails';
+import { palette, radius } from '@/flow2/constants/theme';
 import { b } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
-import { useType } from '@/hooks/use-type';
+import { leading, useType } from '@/hooks/use-type';
 import { applyPlanChange, previewPlanChange } from '@/payments/changePlan';
 import { planCards, subscriptionPlan } from '@/payments/planCards';
-import { changeConfirmMessage, formatDay, subscriptionOf } from '@/payments/subscription';
+import { dateLocale, euroLabel, formatDay, subscriptionOf, trialOpen, type PlanChange, type PlanChangeAction } from '@/payments/subscription';
 
 export default function UpgradePlansScreen() {
-  const { t } = useApp();
+  const { t, lang } = useApp();
   const type = useType();
   const navigation = useNavigation();
   const plans = useGetPlansQuery(undefined, { refetchOnMountOrArgChange: true });
@@ -30,7 +31,7 @@ export default function UpgradePlansScreen() {
   const [paying, setPaying] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [confirm, setConfirm] = useState<{ plan: string; name: string; message: string } | null>(null);
+  const [confirm, setConfirm] = useState<{ plan: string; name: string; action: PlanChangeAction; change: PlanChange } | null>(null);
   const current = subscriptionOf(subscription.data, profile.data, dashboard.data);
   const active = current?.planCode || subscriptionPlan(subscription.data) || 'free';
   const tx = (key: string) => t(b(key === 'month' ? 'maand' : 'Gratis', key));
@@ -49,10 +50,16 @@ export default function UpgradePlansScreen() {
     setNotice('');
     try {
       const preview = await previewPlanChange(plan, (body) => changeSubscription(body).unwrap());
+      const card = cards.find((item) => item.code === plan);
+      const change = {
+        ...preview.change,
+        trialUntil: preview.change.trialUntil || card?.trialUntil || card?.change.trialUntil || '',
+      };
       setConfirm({
         plan,
         name,
-        message: changeConfirmMessage(preview.change.action, preview.change, name),
+        action: change.action,
+        change,
       });
     } catch (cause) {
       setError(cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' ? cause.message : t(b('Abonnement wijzigen is niet gelukt.', 'Could not preview this plan change.')));
@@ -103,20 +110,42 @@ export default function UpgradePlansScreen() {
           <Button variant="secondary" label={t(b('Opnieuw proberen', 'Retry'))} onPress={refresh} />
         </View>
       ) : null}
-      {!failed && cards.map(({ code, name, price, features, summary, trialUntil, change }) => {
+      {!failed && cards.map(({ code, name, price, centsValue, features, summary, trialUntil, trialLabel, change, billingInterval }) => {
         const currentPlan = code === active;
         const action = change.action;
         const canChoose = !currentPlan && action !== 'none' && action !== 'cancel';
+        const offerUntil = trialUntil || change.trialUntil;
+        const untilText = offerUntil ? (formatDay(offerUntil, dateLocale(lang)) || offerUntil) : '';
+        const trialLine = untilText ? `${t(b('Gratis tot', 'Free until'))} ${untilText}` : trialLabel;
+        const goldOffer = code === 'gold' && (trialOpen(offerUntil) || (!offerUntil && !!trialLabel));
+        const goldPrice = Number.isFinite(centsValue) && centsValue > 0
+          ? `${euroLabel(centsValue, lang)} / ${billingInterval || '4 weeks'}`
+          : price;
         return (
           <Card key={code}>
             <View style={styles.heading}>
               <Text style={[styles.title, { fontSize: type.sectionTitle }]}>{name}</Text>
               {currentPlan ? <Text style={[styles.badge, { fontSize: type.caption }]}>{t(b('Huidig', 'Current plan'))}</Text> : null}
             </View>
-            <Text style={[styles.price, { fontSize: type.cardTitle }]}>{price || t(b('Prijs niet beschikbaar', 'Price unavailable'))}</Text>
-            {trialUntil ? <Text style={[styles.intro, { fontSize: type.secondary }]}>{t(b('Gratis tot', 'Free until'))} {formatDay(trialUntil) || trialUntil}</Text> : null}
+            {goldOffer && trialLine ? (
+              <View style={styles.trial}>
+                <Text style={[styles.trialText, { fontSize: type.caption, lineHeight: leading(type.caption, 3) }]}>{trialLine}</Text>
+              </View>
+            ) : null}
+            <Text style={[styles.price, { fontSize: type.cardTitle }]}>{(code === 'gold' ? goldPrice : price) || t(b('Prijs niet beschikbaar', 'Price unavailable'))}</Text>
+            {goldOffer ? (
+              <View style={styles.payNow}>
+                <Text style={[styles.payNowLabel, { fontSize: type.caption }]}>{t(b('Nu betalen', 'Pay now'))}</Text>
+                <Text style={[styles.payNowValue, { fontSize: type.cardTitle }]}>{euroLabel(0, lang)}</Text>
+              </View>
+            ) : null}
             {summary ? <Text style={[styles.intro, { fontSize: type.secondary }]}>{summary}</Text> : null}
-            {features.map((item, index) => <Text key={index} style={[styles.intro, { fontSize: type.secondary }]}>✓  {item}</Text>)}
+            {features.map((item, index) => (
+              <View key={index} style={styles.feature}>
+                <Text style={styles.featureMark}>✓</Text>
+                <Text style={[styles.featureText, { fontSize: type.secondary }]}>{item}</Text>
+              </View>
+            ))}
             {canChoose ? (
               <Button label={actionLabel(action, t)}
                 variant={code === 'gold' ? 'primary' : 'outline'} loading={paying === code}
@@ -130,8 +159,16 @@ export default function UpgradePlansScreen() {
         <View style={styles.backdrop}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setConfirm(null)} />
           <View style={styles.dialog}>
-            <Text style={[styles.title, { fontSize: type.sectionTitle }]}>{confirm?.name}</Text>
-            <Text style={[styles.intro, { fontSize: type.secondary }]}>{confirm?.message}</Text>
+            <Text style={[styles.title, { fontSize: type.sectionTitle }]}>{confirmTitle(confirm?.action, confirm?.name || '', t)}</Text>
+            {confirm ? (
+              <UpgradeConfirmDetails
+                action={confirm.action}
+                change={confirm.change}
+                fromPlan={current?.planName || t(b('Gratis', 'Free'))}
+                toPlan={confirm.name}
+                lang={lang}
+              />
+            ) : null}
             <Button label={t(b('Bevestigen', 'Confirm'))} loading={!!paying} onPress={() => void confirmChange()} />
             <Button label={t(b('Annuleren', 'Cancel'))} variant="secondary" onPress={() => setConfirm(null)} />
           </View>
@@ -150,13 +187,36 @@ function actionLabel(action: string, t: (value: { nl: string; en: string }) => s
   return t(b('Kiezen', 'Choose'));
 }
 
+function confirmTitle(action: PlanChangeAction | undefined, name: string, t: (value: { nl: string; en: string }) => string) {
+  if (action === 'downgrade') return `${t(b('Downgrade naar', 'Downgrade to'))} ${name}`;
+  if (action === 'free') return t(b('Naar gratis', 'Switch to Free'));
+  if (action === 'resume') return `${t(b('Hervatten', 'Resume'))} ${name}`;
+  return `${t(b('Upgrade naar', 'Upgrade to'))} ${name}`;
+}
+
 const styles = StyleSheet.create({
   list: { gap: 10 },
   intro: { color: palette.inkSecondary },
   heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  title: { fontWeight: '700', color: palette.ink },
+  title: { fontWeight: '800', color: palette.ink },
   price: { color: palette.accentDark, fontWeight: '700' },
   badge: { borderRadius: 16, paddingHorizontal: 10, paddingVertical: 5, color: palette.white, backgroundColor: palette.accentDark, fontWeight: '600' },
+  trial: {
+    alignSelf: 'stretch',
+    borderRadius: radius.md,
+    backgroundColor: '#F6C445',
+    borderWidth: 1,
+    borderColor: '#E0A825',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  trialText: { color: '#5C3B05', fontWeight: '800', textAlign: 'center' },
+  payNow: { backgroundColor: palette.accentSoft, borderRadius: 12, borderWidth: 1, borderColor: palette.accentMid, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
+  payNowLabel: { color: palette.accentDark, fontWeight: '700' },
+  payNowValue: { color: palette.accentDark, fontWeight: '800' },
+  feature: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  featureMark: { color: palette.accentDark, fontWeight: '800', marginTop: 1 },
+  featureText: { flex: 1, color: palette.ink, fontWeight: '600' },
   backdrop: { flex: 1, backgroundColor: palette.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  dialog: { width: '100%', maxWidth: 420, backgroundColor: palette.surface, borderRadius: 18, padding: 18, gap: 10 },
+  dialog: { width: '100%', maxWidth: 420, backgroundColor: palette.surface, borderRadius: 18, padding: 18, gap: 12 },
 });

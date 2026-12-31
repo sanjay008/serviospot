@@ -1,5 +1,5 @@
 import { useUiText } from '@/localization/useUiText';
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -23,8 +23,10 @@ import { useAppOptions } from '@/flow2/data/appOptions';
 import { b, labelOf } from '@/flow2/data/options';
 import type { Availability } from '@/flow2/data/types';
 import { useApp } from '@/flow2/state/app';
-import { API_ENABLED, useGetLeadQuery, useSaveAvailabilityMutation, useSaveProposalMutation, type ApiRecord } from '@/api';
+import { API_ENABLED, useGetLeadQuery, useGetVendorDashboardQuery, useSaveAvailabilityMutation, useSaveProposalMutation, type ApiRecord } from '@/api';
 import { leadResponseAccess, recordOf, textOf } from '@/api/mappers';
+import { canRespondRequests, isUpgradeRequired, upgradePayloadOf } from '@/payments/planFeatures';
+import { UpgradePrompt } from '@/flow2/components/UpgradePrompt';
 import { useApp as useSession } from '@/state/store';
 
 export default function VendorProposalBuilderScreen() {
@@ -35,6 +37,7 @@ export default function VendorProposalBuilderScreen() {
   const { session } = useSession();
   const enabled = API_ENABLED && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
   const leadQuery = useGetLeadQuery(id, { skip: !enabled || !id });
+  const dashboardQuery = useGetVendorDashboardQuery(undefined, { skip: !enabled });
   const [saveAvailability] = useSaveAvailabilityMutation();
   const [saveProposal, saveProposalState] = useSaveProposalMutation();
   const type = useType();
@@ -47,6 +50,8 @@ export default function VendorProposalBuilderScreen() {
   const [validUntil, setValidUntil] = useState('');
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [upgradeSource, setUpgradeSource] = useState<unknown>(null);
   const lead = recordOf(leadQuery.data, 'lead') as ApiRecord | null;
   const request = lead?.request && typeof lead.request === 'object' ? lead.request as ApiRecord : lead;
   const leadId = String(lead?.lead_id ?? lead?.id ?? id);
@@ -64,8 +69,17 @@ export default function VendorProposalBuilderScreen() {
     );
   }
 
-  if (!sent && !leadResponseAccess(lead).allowed) {
-    return <Redirect href={{ pathname: '/vendor/lead/[id]', params: { id } }} />;
+  const canRespond = leadResponseAccess(lead).allowed && canRespondRequests(lead, leadQuery.data, dashboardQuery.data);
+  if (!sent && !canRespond) {
+    return (
+      <Screen header={<Header title={t(b('Voorstel', 'Proposal'))} back />}>
+        <UpgradePrompt
+          title={t(b('Aanvragen', 'Requests'))}
+          body={t(b('Upgrade je abonnement om een voorstel te sturen.', 'Upgrade your plan to send a proposal.'))}
+          source={lead}
+        />
+      </Screen>
+    );
   }
 
   const depositCents = parseEuro(deposit);
@@ -94,7 +108,13 @@ export default function VendorProposalBuilderScreen() {
             details: { deposit_cents: depositCents, availability },
           }).unwrap();
         }
-      } catch {
+      } catch (cause) {
+        if (isUpgradeRequired(cause) || isUpgradeRequired(upgradePayloadOf(cause))) {
+          setUpgradeSource(upgradePayloadOf(cause));
+          setUpgradeOpen(true);
+          setError('');
+          return;
+        }
         setError(ui('Could not save your proposal. Please review the details and try again.'));
         return;
       }
@@ -167,7 +187,22 @@ export default function VendorProposalBuilderScreen() {
       </Card>
 
       {error ? <Notice tone="error" body={error} /> : null}
-      <Button label={t(b('Voorstel versturen', 'Send proposal'))} loading={saveProposalState.isLoading} onPress={send} />
+      <Button label={t(b('Voorstel versturen', 'Send proposal'))} loading={saveProposalState.isLoading} onPress={() => {
+        if (!canRespond) {
+          setUpgradeSource(lead);
+          setUpgradeOpen(true);
+          return;
+        }
+        void send();
+      }} />
+      <UpgradePrompt
+        modalOnly
+        visible={upgradeOpen}
+        title={t(b('Aanvragen', 'Requests'))}
+        body={t(b('Upgrade je abonnement om een voorstel te sturen.', 'Upgrade your plan to send a proposal.'))}
+        source={upgradeSource ?? lead}
+        onClose={() => setUpgradeOpen(false)}
+      />
     </Screen>
   );
 }

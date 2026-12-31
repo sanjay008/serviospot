@@ -1,7 +1,7 @@
 import { Card } from '@/flow2/components/Card';
 import { VendorGallery } from '@/flow2/components/VendorGallery';
 import { parseVendorImages } from '@/api/vendorImages';
-import { packageMoney } from '@/flow2/data/packages';
+import { packageImageUrl, packageMoney } from '@/flow2/data/packages';
 import { usePackageOptions } from '@/flow2/data/usePackageOptions';
 import { currentLanguage } from '@/localization/i18n';
 import { useUiText } from '@/localization/useUiText';
@@ -9,29 +9,33 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
     API_ENABLED,
     useDeleteFavoriteMutation,
+    useGetConversationsQuery,
     useGetFavoritesQuery,
     useGetOfferingQuery,
     useGetProviderDetailsQuery,
     useGetProviderOfferingsQuery,
     useGetProviderReviewsQuery,
     useSaveFavoriteMutation,
+    useStartConversationMutation,
 } from '@/api';
 import { recordOf, rowsOf, textOf } from '@/api/mappers';
-import { flagTrue, planFeaturesOf, SERVICE_GROUP_LABELS, stringList } from '@/payments/planFeatures';
+import { flagTrue, goldMemberOf, planFeaturesOf, SERVICE_GROUP_LABELS, stringList } from '@/payments/planFeatures';
 import { apiMediaUri } from '@/api/media';
 import type { ApiRecord } from '@/api/types';
 import { Button } from '@/flow2/components/Button';
 import { EmptyState } from '@/flow2/components/EmptyState';
 import { Header } from '@/flow2/components/Header';
 import { Icon } from '@/flow2/components/Icon';
+import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
 import { palette, radius } from '@/flow2/constants/theme';
 import { currentAppOptions, useAppOptions } from '@/flow2/data/appOptions';
-import { cuisineOfferSummary, providerOfferOf } from '@/flow2/data/providerOffer';
+import { cuisineOfferLabels, cuisineOfferSummary, providerOfferOf } from '@/flow2/data/providerOffer';
 import { dishLabel, enabledItems, foodCategories, profileDishGroups } from '@/flow2/data/vendorDishes';
 import { dateLong, money } from '@/flow2/data/format';
 import { optionText } from '@/flow2/data/options';
@@ -42,8 +46,8 @@ import { useResponsive } from '@/hooks/use-responsive';
 import { useType } from '@/hooks/use-type';
 import { useApp as useSession } from '@/state/store';
 
-const COVER_KEYS = ['header_image'];
-const LOGO_KEYS = ['logo', 'profile_photo'];
+const COVER_KEYS = ['header_image', 'header'];
+const LOGO_KEYS = ['logo', 'photo', 'profile_photo', 'profile_image'];
 const FOOD_FALLBACK = require('../../../../assets/images/welcome-scene.png');
 
 type Fact = { label: string; value: string };
@@ -57,6 +61,7 @@ export default function ProviderDetailScreen() {
   const { session, restored } = useSession();
   const { requireLogin, gate } = useLoginGate();
   const type = useType();
+  const insets = useSafeAreaInsets();
   const { gutter, width, isCompact, isTablet } = useResponsive();
   const frameWidth = Math.min(width, 960);
   const signedIn = API_ENABLED && restored && session.signedIn && session.mode === 'customer';
@@ -67,7 +72,10 @@ export default function ProviderDetailScreen() {
   const offeringsQuery = useGetProviderOfferingsQuery(id, { skip: !API_ENABLED || !id || (loadedFeatures.present && !loadedFeatures.packagesEnabled) });
   const reviewsQuery = useGetProviderReviewsQuery(id, { skip: !API_ENABLED || !id || !detailsReady || profileHidden || (loadedFeatures.present && !loadedFeatures.reviewsEnabled) });
   const favoritesQuery = useGetFavoritesQuery(undefined, { skip: !signedIn || !detailsReady || profileHidden });
+  const conversationsQuery = useGetConversationsQuery(undefined, { skip: !signedIn });
   const [saveFavorite, saveFavoriteState] = useSaveFavoriteMutation();
+  const [startConversation, startChatState] = useStartConversationMutation();
+  const [chatError, setChatError] = useState('');
   const [deleteFavorite, deleteFavoriteState] = useDeleteFavoriteMutation();
   const provider = recordOf(detailsQuery.currentData, 'provider', 'vendor', 'provider_details', 'details');
   const offerings = rowsOf(offeringsQuery.data).filter((item) => item.is_active !== false && item.active !== false);
@@ -86,7 +94,7 @@ export default function ProviderDetailScreen() {
   const name = present(textOf(provider, 'business_name', 'provider_name', 'vendor_name', 'name', 'title'));
   const loading = detailsQuery.isLoading || offeringsQuery.isLoading || reviewsQuery.isLoading;
   const refreshing = (detailsQuery.isFetching || offeringsQuery.isFetching || reviewsQuery.isFetching || favoritesQuery.isFetching) && !loading;
-  const heroHeight = isCompact ? 210 : isTablet ? 320 : 252;
+  const heroHeight = (isCompact ? 128 : isTablet ? 168 : 144) + insets.top;
   const city = present(textOf(provider, 'city', 'service_city'));
   const offer = provider ? providerOfferOf(provider, lists.cuisineRegions) : null;
   const dishGroups = provider ? profileDishGroups(provider).filter((group) => enabledItems(group).length) : [];
@@ -112,6 +120,42 @@ export default function ProviderDetailScreen() {
       router.push({ pathname: '/customer/request', params: { providerId: id, fresh: String(Date.now()) } });
     });
   };
+
+  const openChat = () => {
+    if (!detailsReady || !loadedFeatures.chatEnabled || !id) return;
+    requireLogin(`/customer/provider/${id}`, () => {
+      void (async () => {
+        setChatError('');
+        const existing = rowsOf(conversationsQuery.data).find((row) => String(row.provider_id ?? row.vendor_id ?? '') === id);
+        const existingId = existing ? String(existing.conversation_id ?? existing.id ?? '') : '';
+        if (existingId) {
+          router.push(`/customer/(tabs)/chat?conversation=${encodeURIComponent(existingId)}` as never);
+          return;
+        }
+        try {
+          const reply = await startConversation({ provider_id: id }).unwrap();
+          const conversationId = String(reply.conversation_id ?? reply.id ?? recordOf(reply, 'conversation')?.conversation_id ?? recordOf(reply, 'conversation')?.id ?? '');
+          if (!conversationId) throw new Error(ui('Could not open chat. Try again.'));
+          router.push(`/customer/(tabs)/chat?conversation=${encodeURIComponent(conversationId)}` as never);
+        } catch (cause) {
+          const message = cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' && cause.message.trim()
+            ? cause.message
+            : ui('Could not open chat. Try again.');
+          setChatError(message);
+        }
+      })();
+    });
+  };
+
+  const footer = (
+    <View style={styles.footerActions}>
+      <Button label={tx('Request a proposal')} onPress={requestProposal} />
+      {detailsReady && loadedFeatures.chatEnabled ? (
+        <Button label={ui('CHAT')} variant="outline" onPress={openChat} loading={startChatState.isLoading} />
+      ) : null}
+      {chatError ? <Notice tone="error" body={chatError} /> : null}
+    </View>
+  );
 
   if (!API_ENABLED) {
     return (
@@ -157,7 +201,7 @@ export default function ProviderDetailScreen() {
         refreshing={offeringsQuery.isFetching && !offeringsQuery.isLoading}
         onRefresh={() => { void detailsQuery.refetch(); void offeringsQuery.refetch(); }}
         header={<Header title={name || tx('Caterer')} back />}
-        footer={<Button label={tx('Request a proposal')} onPress={requestProposal} />}>
+        footer={footer}>
         {gate}
         <Card>
           {name ? <Text style={[styles.providerName, { fontSize: type.pageTitle }]}>{name}</Text> : null}
@@ -166,27 +210,20 @@ export default function ProviderDetailScreen() {
         </Card>
         {deliveryLabel ? <FactList title={tx('Service')} facts={[{ label: ui('Delivery'), value: deliveryLabel }]} /> : null}
         {offer?.offersFood ? (
-          <ReadList
+          <CuisineCard
             title={tx('Cuisine')}
-            items={[cuisineOfferSummary(offer, lists.cuisineRegions, (label) => optionText(label, lang))].filter(Boolean)}
+            items={cuisineOfferLabels(offer, lists.cuisineRegions, (label) => optionText(label, lang))}
             empty={tx('Cuisine')}
           />
         ) : null}
         {offer?.offersFood ? (
-          <View style={styles.readCard}>
-            <Text style={[styles.factHeading, { fontSize: type.small }]}>{tx('Dishes')}</Text>
-            {dishGroups.length ? dishGroups.map((group) => {
-              const setup = dishTypes.find((item) => item.code === group.type_code);
-              return (
-                <View key={group.type_code} style={styles.dishGroup}>
-                  <Text style={[styles.dishGroupTitle, { fontSize: type.secondary }]}>{setup ? dishLabel(setup.label, lang) : prettyLabel(group.type_code)}</Text>
-                  {enabledItems(group).map((item) => (
-                    <Text key={item.name} style={[styles.readItem, { fontSize: type.secondary }]}>{item.name}</Text>
-                  ))}
-                </View>
-              );
-            }) : <Text style={[styles.readEmpty, { fontSize: type.small }]}>{ui('This caterer has not published dishes yet.')}</Text>}
-          </View>
+          <DishMenu
+            title={tx('Dishes')}
+            groups={dishGroups}
+            types={dishTypes}
+            lang={lang}
+            empty={ui('This caterer has not published dishes yet.')}
+          />
         ) : null}
         {offer?.offersDrinks ? (
           <ReadList title={tx('Drinks')} items={offer.drinkOfferings.map((code) => labelFrom(code, lists.drinkOfferings))} empty={tx('Drinks')} />
@@ -212,14 +249,15 @@ export default function ProviderDetailScreen() {
 
   const details = detailsQuery.currentData;
   const planFeatures = planFeaturesOf(provider, details);
-  const gallery = parseVendorImages(provider).gallery ?? [];
-  const header = provider ? imagesOf(provider, COVER_KEYS)[0] : undefined;
+  const brandImages = parseVendorImages(provider, details);
+  const gallery = brandImages.gallery ?? [];
+  const header = brandImages.header_image || (provider ? imagesOf(provider, COVER_KEYS)[0] : undefined);
   const covers = header ? [header] : [];
-  const logo = provider ? imagesOf(provider, LOGO_KEYS)[0] : undefined;
-  const showLogo = !!logo && failedLogoId !== id;
+  const logo = brandImages.logo || brandImages.photo || (provider ? imagesOf(provider, LOGO_KEYS)[0] : undefined);
+  const showLogoImage = !!logo && failedLogoId !== id;
   const description = present(textOf(provider, 'description', 'story', 'about', 'short_description', 'intro'));
   const serviceGroups = stringList(provider?.services).map((code) => SERVICE_GROUP_LABELS[code] ? ui(SERVICE_GROUP_LABELS[code]) : code.replaceAll('_', ' '));
-  const premium = flagTrue(provider?.premium_badge) || planFeatures.premiumBadge;
+  const premium = goldMemberOf(provider, details);
   const reviewsOn = planFeatures.present ? planFeatures.reviewsEnabled : provider != null && ('rating' in provider || 'average_rating' in provider || 'review_count' in provider);
   const packagesOn = planFeatures.present ? planFeatures.packagesEnabled : true;
   const reviewCount = reviewsOn ? (numberOf(provider, 'review_count', 'reviews_count', 'total_reviews') ?? 0) : 0;
@@ -255,14 +293,15 @@ export default function ProviderDetailScreen() {
         void reviewsQuery.refetch();
       }}
       style={styles.canvas}
-      footer={<Button label={tx('Request a proposal')} onPress={requestProposal} />}>
+      safeTop={false}
+      footer={footer}>
       {gate}
       {provider ? (
         <View style={styles.page}>
           <View style={[styles.hero, { height: heroHeight }]}>
             <HeroMedia uris={covers} width={frameWidth} height={heroHeight} label={name ? `${name} catering` : ui('Catering photo')} />
-            <View pointerEvents="none" style={styles.heroScrim} />
-            <View style={styles.heroActions}>
+            <View pointerEvents="none" style={[styles.heroScrim, { height: insets.top + 56 }]} />
+            <View style={[styles.heroActions, { top: insets.top + 8 }]}>
               <Pressable accessibilityRole="button" accessibilityLabel={ui('Back')} onPress={() => router.back()} style={styles.heroButton}>
                 <Icon name="back" color={palette.ink} size={18} />
               </Pressable>
@@ -279,10 +318,12 @@ export default function ProviderDetailScreen() {
             </View>
           </View>
 
-          <View style={[styles.sheet, { marginHorizontal: gutter, marginTop: showLogo ? -46 : -28, paddingTop: showLogo ? (isCompact ? 58 : 66) : 18 }]}>
-            {showLogo ? <LogoMark uri={logo} compact={isCompact} onError={() => setFailedLogoId(id)} /> : null}
-            {name ? <Text style={[styles.providerName, { fontSize: type.pageTitle }]}>{name}</Text> : null}
-            {premium ? <Text style={[styles.premiumBadge, { fontSize: type.small }]}>{ui('Premium')}</Text> : null}
+          <View style={[styles.sheet, premium && styles.goldSheet, { marginHorizontal: gutter, marginTop: -42, paddingTop: isCompact ? 52 : 58 }]}>
+            <LogoMark uri={showLogoImage ? logo : undefined} compact={isCompact} onError={() => setFailedLogoId(id)} />
+            <View style={styles.nameRow}>
+              {name ? <Text style={[styles.providerName, { fontSize: type.pageTitle }]}>{name}</Text> : <View />}
+              {premium ? <Text style={[styles.premiumBadge, { fontSize: type.small }]}>{ui('Gold Member')}</Text> : null}
+            </View>
             <View style={styles.identityRow}>
               {city ? (
                 <View style={styles.metaLine}>
@@ -318,27 +359,20 @@ export default function ProviderDetailScreen() {
             {serviceFacts.length ? <FactList title={tx('Service')} facts={serviceFacts} /> : null}
             {serviceGroups.length ? <FactList title={tx('Services')} facts={serviceGroups.map((value) => ({ label: tx('Service'), value }))} /> : null}
             {offer?.offersFood ? (
-              <ReadList
+              <CuisineCard
                 title={tx('Cuisine')}
-                items={[cuisineOfferSummary(offer, lists.cuisineRegions, (label) => optionText(label, lang))].filter(Boolean)}
+                items={cuisineOfferLabels(offer, lists.cuisineRegions, (label) => optionText(label, lang))}
                 empty={tx('Cuisine')}
               />
             ) : null}
             {offer?.offersFood ? (
-              <View style={styles.readCard}>
-                <Text style={[styles.factHeading, { fontSize: type.small }]}>{tx('Dishes')}</Text>
-                {dishGroups.length ? dishGroups.map((group) => {
-                  const setup = dishTypes.find((item) => item.code === group.type_code);
-                  return (
-                    <View key={group.type_code} style={styles.dishGroup}>
-                      <Text style={[styles.dishGroupTitle, { fontSize: type.secondary }]}>{setup ? dishLabel(setup.label, lang) : prettyLabel(group.type_code)}</Text>
-                      {enabledItems(group).map((item) => (
-                        <Text key={item.name} style={[styles.readItem, { fontSize: type.secondary }]}>{item.name}</Text>
-                      ))}
-                    </View>
-                  );
-                }) : <Text style={[styles.readEmpty, { fontSize: type.small }]}>{ui('This caterer has not published dishes yet.')}</Text>}
-              </View>
+              <DishMenu
+                title={tx('Dishes')}
+                groups={dishGroups}
+                types={dishTypes}
+                lang={lang}
+                empty={ui('This caterer has not published dishes yet.')}
+              />
             ) : null}
             {offer?.offersDrinks ? (
               <ReadList title={tx('Drinks')} items={offer.drinkOfferings.map((code) => labelFrom(code, lists.drinkOfferings))} empty={tx('Drinks')} />
@@ -430,12 +464,78 @@ function HeroMedia({ uris, width, height, label }: { uris: string[]; width: numb
   );
 }
 
-function LogoMark({ uri, compact, onError }: { uri: string; compact: boolean; onError: () => void }) {
+function LogoMark({ uri, compact, onError }: { uri?: string; compact: boolean; onError: () => void }) {
   const ui = useUiText();
   const size = compact ? 72 : 84;
   return (
     <View style={[styles.logoWrap, { width: size, height: size, borderRadius: size / 2, top: -size / 2 }]}>
-      <Image source={{ uri }} style={{ width: size - 6, height: size - 6, borderRadius: size }} contentFit="cover" accessibilityLabel={ui('Caterer logo')} onError={onError} />
+      {uri ? (
+        <Image source={{ uri }} style={{ width: size - 8, height: size - 8, borderRadius: size }} contentFit="contain" accessibilityLabel={ui('Caterer logo')} onError={onError} />
+      ) : (
+        <Icon name="food" color={palette.accentDark} size={28} />
+      )}
+    </View>
+  );
+}
+
+function SectionTitle({ title }: { title: string }) {
+  const type = useType();
+  return <Text style={[styles.sectionCardTitle, { fontSize: type.cardTitle, lineHeight: type.cardTitle + 4 }]}>{title}</Text>;
+}
+
+function CuisineCard({ title, items, empty }: { title: string; items: string[]; empty: string }) {
+  const type = useType();
+  return (
+    <View style={styles.readCard}>
+      <SectionTitle title={title} />
+      {items.length ? (
+        <View style={styles.cuisineChips}>
+          {items.map((item) => (
+            <View key={item} style={styles.cuisineChip}>
+              <Text style={[styles.cuisineChipText, { fontSize: type.caption, lineHeight: type.caption + 4 }]}>{item}</Text>
+            </View>
+          ))}
+        </View>
+      ) : <Text style={[styles.readEmpty, { fontSize: type.small }]}>{empty}</Text>}
+    </View>
+  );
+}
+
+function DishMenu({
+  title,
+  groups,
+  types,
+  lang,
+  empty,
+}: {
+  title: string;
+  groups: ReturnType<typeof profileDishGroups>;
+  types: ReturnType<typeof foodCategories>;
+  lang: Lang;
+  empty: string;
+}) {
+  const type = useType();
+  return (
+    <View style={styles.readCard}>
+      <SectionTitle title={title} />
+      {groups.length ? groups.map((group) => {
+        const setup = types.find((item) => item.code === group.type_code);
+        const items = enabledItems(group);
+        return (
+          <View key={group.type_code} style={styles.dishGroup}>
+            <View style={styles.dishGroupHead}>
+              <Text style={[styles.dishGroupTitle, { fontSize: type.secondary, lineHeight: type.secondary + 4 }]}>{setup ? dishLabel(setup.label, lang) : prettyLabel(group.type_code)}</Text>
+              <Text style={[styles.dishGroupCount, { fontSize: type.micro }]}>{items.length}</Text>
+            </View>
+            {items.map((item) => (
+              <View key={item.name} style={styles.dishRow}>
+                <View style={styles.dishBullet} />
+                <Text style={[styles.dishName, { fontSize: type.secondary, lineHeight: type.secondary + 5 }]}>{item.name}</Text>
+              </View>
+            ))}
+          </View>
+        );
+      }) : <Text style={[styles.readEmpty, { fontSize: type.small }]}>{empty}</Text>}
     </View>
   );
 }
@@ -444,9 +544,12 @@ function ReadList({ title, items, empty }: { title: string; items: string[]; emp
   const type = useType();
   return (
     <View style={styles.readCard}>
-      <Text style={[styles.factHeading, { fontSize: type.small }]}>{title}</Text>
+      <SectionTitle title={title} />
       {items.length ? items.map((item) => (
-        <Text key={item} style={[styles.readItem, { fontSize: type.secondary }]}>{item}</Text>
+        <View key={item} style={styles.dishRow}>
+          <View style={styles.dishBullet} />
+          <Text style={[styles.dishName, { fontSize: type.secondary, lineHeight: type.secondary + 5 }]}>{item}</Text>
+        </View>
       )) : <Text style={[styles.readEmpty, { fontSize: type.small }]}>{empty}</Text>}
     </View>
   );
@@ -457,9 +560,9 @@ function FactList({ title, facts }: { title: string; facts: Fact[] }) {
   const type = useType();
   return (
     <View style={styles.factCard}>
-      <Text style={[styles.factHeading, { fontSize: type.small }]}>{title}</Text>
+      <SectionTitle title={title} />
       {facts.map((fact, index) => (
-        <View key={fact.label} style={[styles.factRow, index > 0 && styles.factDivider]}>
+        <View key={`${fact.label}-${fact.value}-${index}`} style={[styles.factRow, index > 0 && styles.factDivider]}>
           <Text style={[styles.factLabel, { fontSize: type.small }]}>{ui(fact.label)}</Text>
           <Text style={[styles.factValue, { fontSize: type.small, lineHeight: type.small + 5 }]}>{fact.value}</Text>
         </View>
@@ -478,7 +581,7 @@ function OfferingCard({ offering, lang, wide }: { offering: ApiRecord; lang: Lan
   const detail = recordOf(detailQuery.currentData, 'offering') ?? {};
   const row = { ...offering, ...detail };
   const title = present(textOf(row, 'title', 'name', 'offering_name', 'package_name'));
-  const image = imagesOf(row)[0];
+  const image = packageImageUrl({ image: textOf(row, 'image'), photo: textOf(row, 'photo') });
   const showImage = !!image && !imageFailed;
   const amount = priceValue(row);
   const unit = prettyUnit(textOf(row, 'price_type', 'price_unit', 'unit'));
@@ -497,7 +600,7 @@ function OfferingCard({ offering, lang, wide }: { offering: ApiRecord; lang: Lan
   if (row.is_active === false || (!title && !parsed.body && !amount)) return null;
 
   return (
-    <View style={[styles.offeringCard, wide && showImage && styles.offeringCardWide]}>
+    <View style={[styles.offeringCard, wide && styles.offeringCardWide]}>
       {showImage ? (
         <Image
           source={{ uri: image }}
@@ -507,7 +610,11 @@ function OfferingCard({ offering, lang, wide }: { offering: ApiRecord; lang: Lan
           accessibilityLabel={title ?? ui('Package image')}
           onError={() => setImageFailed(true)}
         />
-      ) : null}
+      ) : (
+        <View style={[wide ? styles.offeringImageWide : styles.offeringImage, styles.offeringImageFallback]}>
+          <Icon name="box" color={palette.accentDark} size={28} />
+        </View>
+      )}
       <View style={styles.offeringContent}>
         <View style={styles.offeringTitleRow}>
           <View style={styles.offeringHeading}>
@@ -745,6 +852,12 @@ function imagesOf(record: ApiRecord, keys = [...COVER_KEYS, ...LOGO_KEYS]) {
     if (typeof value === 'string' && value.trim()) {
       const normalized = apiMediaUri(value);
       if (normalized && displayable(normalized)) images.push(normalized);
+    } else if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const uri = textOf(value as ApiRecord, 'url', 'photo', 'photo_url', 'image', 'image_url', 'path');
+      if (uri) {
+        const normalized = apiMediaUri(uri);
+        if (normalized && displayable(normalized)) images.push(normalized);
+      }
     } else if (Array.isArray(value)) {
       for (const entry of value) {
         if (typeof entry === 'string' && entry.trim()) {
@@ -813,19 +926,27 @@ const styles = StyleSheet.create({
   canvas: { paddingHorizontal: 0, paddingTop: 0, backgroundColor: palette.bg, flexGrow: 1 },
   page: { gap: 16, paddingBottom: 8 },
   sections: { gap: 14 },
-  readCard: { gap: 8, padding: 14, borderRadius: 16, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
-  readItem: { color: palette.ink, fontWeight: '600' },
+  readCard: { gap: 12, padding: 16, borderRadius: 18, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
   readEmpty: { color: palette.muted, fontWeight: '600' },
-  dishGroup: { gap: 4, paddingTop: 4 },
-  dishGroupTitle: { color: palette.accentDark, fontWeight: '800' },
+  sectionCardTitle: { color: palette.ink, fontWeight: '800' },
+  cuisineChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  cuisineChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentMid },
+  cuisineChipText: { color: palette.accentDark, fontWeight: '700' },
+  dishGroup: { gap: 8, padding: 12, borderRadius: 14, backgroundColor: palette.well },
+  dishGroupHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  dishGroupTitle: { flex: 1, color: palette.accentDark, fontWeight: '800' },
+  dishGroupCount: { minWidth: 24, textAlign: 'center', paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden', borderRadius: 999, backgroundColor: palette.surface, color: palette.accentDark, fontWeight: '800' },
+  dishRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  dishBullet: { width: 7, height: 7, borderRadius: 4, marginTop: 6, backgroundColor: palette.accent },
+  dishName: { flex: 1, color: palette.ink, fontWeight: '600' },
   block: { gap: 12 },
   hero: { backgroundColor: palette.well, overflow: 'hidden' },
-  heroScrim: { position: 'absolute', top: 0, left: 0, right: 0, height: 92, backgroundColor: 'rgba(31, 26, 51, 0.28)' },
-  heroActions: { position: 'absolute', top: 14, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between' },
+  heroScrim: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: 'rgba(31, 26, 51, 0.28)' },
+  heroActions: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between' },
   heroButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.94)',
@@ -833,11 +954,13 @@ const styles = StyleSheet.create({
   logoWrap: {
     position: 'absolute',
     left: 16,
+    zIndex: 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: palette.white,
     borderWidth: 3,
-    borderColor: palette.white,
+    borderColor: palette.accent,
+    overflow: 'hidden',
   },
   sheet: {
     gap: 12,
@@ -847,9 +970,14 @@ const styles = StyleSheet.create({
     backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.line,
+    overflow: 'visible',
+    zIndex: 1,
   },
-  providerName: { letterSpacing: -0.7, color: palette.ink, fontWeight: '700' },
-  premiumBadge: { alignSelf: 'flex-start', color: palette.gold, fontWeight: '700' },
+  goldSheet: { borderWidth: 2, borderColor: palette.goldMember },
+  footerActions: { gap: 8 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  providerName: { flex: 1, letterSpacing: -0.7, color: palette.ink, fontWeight: '700' },
+  premiumBadge: { color: palette.ink, fontWeight: '800', backgroundColor: palette.goldMemberSoft, overflow: 'hidden', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 },
   identityRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   metaLine: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   metaText: { color: palette.inkSecondary, fontWeight: '600' },
@@ -860,8 +988,7 @@ const styles = StyleSheet.create({
   verifyText: { fontWeight: '700' },
   description: { color: palette.inkSecondary },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  factCard: { gap: 2, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4, borderRadius: 16, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
-  factHeading: { color: palette.muted, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase', marginBottom: 2 },
+  factCard: { gap: 8, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6, borderRadius: 18, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
   factRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, paddingVertical: 9 },
   factDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line },
   factLabel: { flex: 0.9, color: palette.muted, fontWeight: '600' },
@@ -873,6 +1000,7 @@ const styles = StyleSheet.create({
   offeringCardWide: { flexDirection: 'row' },
   offeringImage: { width: '100%', height: 176, backgroundColor: palette.well },
   offeringImageWide: { width: 230, height: '100%', minHeight: 180, backgroundColor: palette.well },
+  offeringImageFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accentSoft },
   offeringContent: { flex: 1, padding: 14, gap: 10 },
   offeringTitleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 },
   offeringHeading: { flex: 1, gap: 4 },

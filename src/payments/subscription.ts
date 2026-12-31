@@ -53,6 +53,56 @@ function text(value: unknown) {
   return typeof value === 'string' && value.trim() ? value.trim() : typeof value === 'number' ? String(value) : '';
 }
 
+export function dayValue(value: string) {
+  const raw = value.trim();
+  const iso = raw.slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const dotted = raw.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+  if (dotted) return `${dotted[3]}-${dotted[2].padStart(2, '0')}-${dotted[1].padStart(2, '0')}`;
+  const parsed = Date.parse(raw);
+  if (!Number.isNaN(parsed)) {
+    const date = new Date(parsed);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+  return '';
+}
+
+export function trialOpen(until: string, today = new Date()) {
+  const iso = dayValue(until);
+  if (!iso) return false;
+  const stamp = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  return iso >= stamp;
+}
+
+export function trialUntilOf(...payloads: unknown[]) {
+  for (const payload of payloads) {
+    const root = recordOf(payload);
+    if (!root) continue;
+    const change = recordOf(root, 'change');
+    const plan = recordOf(root, 'plan');
+    const found = text(change?.trial_until)
+      || text(root.trial_until)
+      || text(root.trial_ends_at)
+      || text(root.free_until)
+      || text(root.free_until_date)
+      || text(plan?.trial_until)
+      || text(plan?.trial_ends_at);
+    if (found) return found;
+  }
+  return '';
+}
+
+export function withPlanTrial(change: PlanChange, ...payloads: unknown[]): PlanChange {
+  const trialUntil = change.trialUntil || trialUntilOf(...payloads);
+  return trialUntil && trialUntil !== change.trialUntil ? { ...change, trialUntil } : change;
+}
+
+export function payNowCents(change: PlanChange) {
+  const until = change.trialUntil || (change.action === 'trial' ? change.nextPaymentAt : '');
+  if (trialOpen(until) || change.action === 'trial' && trialOpen(change.nextPaymentAt)) return 0;
+  return change.chargeNowCents;
+}
+
 function cents(value: unknown) {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (typeof value === 'string' && value.trim() && Number.isFinite(Number(value))) return Number(value);
@@ -68,12 +118,24 @@ function namedPlan(value: unknown): NamedPlan | null {
   return { code, name, priceCents: cents(row.price_cents), startsAt: text(row.starts_at) };
 }
 
-export function formatDay(value: string) {
+export function formatDay(value: string, locale = 'en-GB') {
   if (!value) return '';
-  const iso = value.slice(0, 10);
+  const iso = dayValue(value) || value.slice(0, 10);
   const date = new Date(`${iso}T00:00:00`);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  return date.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+export function dateLocale(lang: string) {
+  if (lang === 'nl') return 'nl-NL';
+  if (lang === 'ar') return 'ar';
+  return 'en-GB';
+}
+
+export function euroLabel(value: number | null | undefined, lang = 'en') {
+  const cents = value == null || !Number.isFinite(value) ? 0 : value;
+  const amount = (cents / 100).toFixed(2);
+  return lang === 'nl' || lang === 'ar' ? `€${amount.replace('.', ',')}` : `€${amount}`;
 }
 
 export function euroFromCents(value: number | null | undefined) {
@@ -82,14 +144,15 @@ export function euroFromCents(value: number | null | undefined) {
 }
 
 export function planChangeOf(row: unknown): PlanChange {
-  const change = recordOf(row, 'change') ?? recordOf(row) ?? {};
+  const root = recordOf(row) ?? {};
+  const change = recordOf(root, 'change') ?? root;
   const action = text(change.action).toLowerCase() as PlanChangeAction;
   return {
     action: ['trial', 'start', 'upgrade', 'downgrade', 'cancel', 'resume', 'free', 'none'].includes(action) ? action : '',
     chargeNowCents: cents(change.charge_now_cents),
     startsAt: text(change.starts_at),
     nextPaymentAt: text(change.next_payment_at),
-    trialUntil: text(change.trial_until),
+    trialUntil: text(change.trial_until) || trialUntilOf(root),
     bonusDays: cents(change.bonus_days),
     bonusWeeks: cents(change.bonus_weeks),
     checkoutRequired: flagTrue(change.checkout_required),
@@ -97,7 +160,7 @@ export function planChangeOf(row: unknown): PlanChange {
 }
 
 export function changeConfirmMessage(action: PlanChangeAction, change: PlanChange, planName: string) {
-  if (action === 'trial') return `Approve payment now. First charge on ${formatDay(change.nextPaymentAt) || change.nextPaymentAt}.`;
+  if (action === 'trial') return `Approve your subscription and pay ${euroFromCents(change.chargeNowCents) || '€0.00'} until ${formatDay(change.trialUntil || change.nextPaymentAt) || change.trialUntil || change.nextPaymentAt}.`;
   if (action === 'start') return `Pay ${euroFromCents(change.chargeNowCents) || 'now'} now. Next payment on ${formatDay(change.nextPaymentAt) || change.nextPaymentAt}.`;
   if (action === 'upgrade') {
     const bonus = change.bonusDays != null ? ` ${change.bonusDays} bonus days from your current plan.` : '';
@@ -108,6 +171,35 @@ export function changeConfirmMessage(action: PlanChangeAction, change: PlanChang
   if (action === 'free') return 'Switch to the Free plan.';
   if (action === 'resume') return 'Resume this subscription.';
   return `Change to ${planName}.`;
+}
+
+export function upgradeConfirmCopy({
+  action,
+  change,
+  fromPlan,
+  toPlan,
+  lang,
+  t,
+}: {
+  action: PlanChangeAction;
+  change: PlanChange;
+  fromPlan: string;
+  toPlan: string;
+  lang: string;
+  t: (text: string, values?: Record<string, string | number>) => string;
+}) {
+  const locale = dateLocale(lang);
+  const until = formatDay(change.trialUntil || change.nextPaymentAt || change.startsAt, locale)
+    || change.trialUntil || change.nextPaymentAt || change.startsAt;
+  const amount = euroLabel(change.chargeNowCents, lang);
+  const lines = [t('Upgrade from {from} to {to} until {date}.', { from: fromPlan, to: toPlan, date: until })];
+  if (action === 'trial' || action === 'start' || action === 'upgrade' || !action) {
+    lines.push(t('Approve your subscription and pay {amount} until {date}.', { amount, date: until }));
+  } else {
+    lines.push(t(changeConfirmMessage(action, change, toPlan)));
+  }
+  lines.push(t('You can cancel at any time.'));
+  return lines;
 }
 
 export function subscriptionOf(...payloads: unknown[]): VendorSubscription | null {
