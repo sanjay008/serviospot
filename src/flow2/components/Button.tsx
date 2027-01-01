@@ -1,7 +1,7 @@
 import { MotionPressable } from '@/components/MotionPressable';
 import { ActivityIndicator, StyleSheet, Text, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
-import { control, palette, radius } from '@/flow2/constants/theme';
+import { control, fontWeight, palette, radius, spacing } from '@/flow2/constants/theme';
 import { useType } from '@/hooks/use-type';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline';
@@ -59,17 +59,17 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
-  primary: { backgroundColor: palette.accent, borderBottomWidth: 3, borderBottomColor: palette.accentDark },
+  primary: { backgroundColor: palette.accent },
   secondary: {
     backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.lineStrong,
   },
   outline: {
-    backgroundColor: 'transparent',
+    backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.accent,
   },
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.42 },
   label: {
     flexShrink: 1,
-    fontWeight: '700',
+    fontWeight: fontWeight.bold,
     textAlign: 'center',
     textAlignVertical: 'center',
     includeFontPadding: false,

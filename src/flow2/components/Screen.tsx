@@ -104,7 +104,7 @@ export function Screen({
   const tabHeight = useContext(FloatingBarHeight);
   const bottom = footer ? spacing.xl : tabHeight ? tabHeight + spacing.sm : insets.bottom + spacing.xxl;
   const frame = { width: '100%' as const, maxWidth, alignSelf: 'center' as const };
-  const contentGap = width < 360 ? spacing.md : width >= 768 ? spacing.lg : 14;
+  const contentGap = width < 360 ? spacing.md : spacing.lg;
   const topSpace = width < 360 ? spacing.md : width >= 768 ? spacing.xl : spacing.lg;
 
   const body = loading ? (

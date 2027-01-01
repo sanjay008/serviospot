@@ -10,7 +10,11 @@ type AnalyticsModule = typeof import('@react-native-firebase/analytics');
 let modulePromise: Promise<AnalyticsModule | null> | null = null;
 
 function firebaseNativeReady() {
-  return TurboModuleRegistry.get('NativeRNFBTurboApp') != null;
+  try {
+    return TurboModuleRegistry.get('NativeRNFBTurboApp') != null;
+  } catch {
+    return false;
+  }
 }
 
 function loadAnalytics() {

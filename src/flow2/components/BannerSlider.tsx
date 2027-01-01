@@ -17,13 +17,13 @@ export function BannerSlider({
   size?: { width: number; height: number };
   onPressProvider: (providerId: string) => void;
 }) {
-  const { contentWidth } = useResponsive();
+  const { contentWidth, isTablet } = useResponsive();
   const [track, setTrack] = useState(contentWidth);
   const [index, setIndex] = useState(0);
   const listRef = useRef<FlatList<BannerSlide>>(null);
   const indexRef = useRef(0);
   const width = Math.max(1, track);
-  const height = Math.round(width * (size.height / size.width));
+  const height = Math.min(Math.round(width * (size.height / size.width)), isTablet ? 280 : 420);
 
   useEffect(() => {
     indexRef.current = index;
@@ -104,7 +104,7 @@ export function BannerSlider({
 const styles = StyleSheet.create({
   wrap: {
     overflow: 'hidden',
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     backgroundColor: palette.well,
     marginBottom: spacing.sm,
   },

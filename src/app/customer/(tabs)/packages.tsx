@@ -15,7 +15,7 @@ import { EmptyState } from '@/flow2/components/EmptyState';
 import { Icon } from '@/flow2/components/Icon';
 import { ProfileAvatarButton } from '@/flow2/components/ProfileAvatarButton';
 import { Screen } from '@/flow2/components/Screen';
-import { palette, spacing } from '@/flow2/constants/theme';
+import { palette, radius, spacing } from '@/flow2/constants/theme';
 import { bannerSizeOf, bannerSlidesOf } from '@/flow2/data/banners';
 import { packageGroup, packagePriceType, packageImageUrl, packageMoney } from '@/flow2/data/packages';
 import { useCustomerDiscovery } from '@/flow2/data/useCustomerDiscovery';
@@ -160,7 +160,7 @@ function PackageOfferCard({ item, onPress }: { item: PackageCard; onPress: () =>
         <View style={styles.titleRow}>
           <Text style={[styles.title, { fontSize: type.secondary, lineHeight: type.secondary + 4 }]} numberOfLines={1}>{item.title}</Text>
           {item.price ? (
-            <Text style={[styles.price, { fontSize: type.caption, lineHeight: type.caption + 3 }]} numberOfLines={1}>
+            <Text style={[styles.price, { fontSize: type.caption, lineHeight: type.caption + 3 }]} numberOfLines={2}>
               {item.price}{item.priceUnit ? ` ${item.priceUnit}` : ''}
             </Text>
           ) : null}
@@ -220,7 +220,7 @@ function centsOf(row: ApiRecord, key: string) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, paddingTop: spacing.sm, gap: spacing.sm },
-  header: { padding: 14, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  header: { padding: spacing.lg, borderRadius: radius.xl, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   headerCopy: { flex: 1, gap: 4 },
   headerTitle: { color: palette.white, fontWeight: '800', letterSpacing: -0.4 },
   headerSub: { color: palette.accentSoft, fontWeight: '600' },
@@ -229,26 +229,26 @@ const styles = StyleSheet.create({
   loadError: { gap: 12 },
   resultsHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
   resultsTitle: { color: palette.ink, fontWeight: '700', flex: 1, paddingRight: 10 },
-  count: { color: palette.accentDark, fontWeight: '700', backgroundColor: palette.accentSoft, overflow: 'hidden', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  count: { color: palette.accentDark, fontWeight: '700', backgroundColor: palette.accentSoft, overflow: 'hidden', borderRadius: radius.full, paddingHorizontal: 10, paddingVertical: 4 },
   card: {
     minHeight: 92,
     overflow: 'hidden',
-    borderRadius: 16,
+    borderRadius: radius.lg,
     backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.line,
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 10,
-    gap: 10,
+    padding: spacing.sm,
+    gap: spacing.sm,
   },
   cardPressed: { borderColor: palette.accentMid, backgroundColor: palette.surfaceRaised },
-  image: { width: 72, height: 72, borderRadius: 12, backgroundColor: palette.well },
-  imageFallback: { width: 72, height: 72, borderRadius: 12, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  image: { width: 72, height: 72, borderRadius: radius.md, backgroundColor: palette.well },
+  imageFallback: { width: 72, height: 72, borderRadius: radius.md, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, minWidth: 0, gap: 2 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { flex: 1, color: palette.ink, fontWeight: '800' },
-  price: { flexShrink: 0, maxWidth: '42%', color: palette.accentDark, fontWeight: '800', textAlign: 'right' },
+  price: { flexShrink: 1, maxWidth: '46%', color: palette.accentDark, fontWeight: '800', textAlign: 'right' },
   caterer: { color: palette.accentDark, fontWeight: '700' },
   meta: { color: palette.muted, fontWeight: '600' },
   action: { width: 22, alignItems: 'center', justifyContent: 'center' },

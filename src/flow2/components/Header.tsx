@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/flow2/components/Icon';
-import { control, palette, radius, spacing } from '@/flow2/constants/theme';
+import { control, fontWeight, icon, palette, radius, spacing } from '@/flow2/constants/theme';
 import { useResponsive } from '@/hooks/use-responsive';
 import { leading, useType } from '@/hooks/use-type';
 
@@ -37,7 +37,7 @@ export function Header({
           onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))}
           hitSlop={control.hitSlop}
           style={styles.back}>
-          <Icon name="back" color={palette.accentDark} size={18} />
+          <Icon name="back" color={palette.accentDark} size={icon.md} />
         </Pressable>
       ) : <PlaceSetting />}
       <View style={styles.titles}>
@@ -87,10 +87,10 @@ const styles = StyleSheet.create({
     borderColor: palette.line,
   },
   titles: { flex: 1, gap: 2, minWidth: 0 },
-  title: { fontWeight: '800', color: palette.ink, letterSpacing: -0.65 },
-  subtitle: { color: palette.muted, fontWeight: '500' },
+  title: { fontWeight: fontWeight.heavy, color: palette.ink, letterSpacing: -0.3 },
+  subtitle: { color: palette.muted, fontWeight: fontWeight.medium },
   right: { flexShrink: 1, alignItems: 'flex-end', maxWidth: '46%' },
   page: { gap: spacing.xs, paddingTop: spacing.sm },
-  pageTitle: { fontWeight: '800', color: palette.ink, letterSpacing: -0.3 },
-  pageSub: { color: palette.muted, fontWeight: '500' },
+  pageTitle: { fontWeight: fontWeight.heavy, color: palette.ink, letterSpacing: -0.3 },
+  pageSub: { color: palette.muted, fontWeight: fontWeight.medium },
 });

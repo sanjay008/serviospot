@@ -6,7 +6,7 @@ import { useCancelSubscriptionMutation, useGetMolliePaymentMutation, useGetPlans
 import { Button } from '@/flow2/components/Button';
 import { Card } from '@/flow2/components/Card';
 import { Notice } from '@/flow2/components/Notice';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { applyResume } from '@/payments/changePlan';
 import { GoldPlanOffer } from '@/flow2/components/GoldPlanOffer';
 import { goldOfferOf } from '@/payments/planCards';
@@ -136,5 +136,5 @@ const styles = StyleSheet.create({
   meta: { color: palette.inkSecondary },
   actions: { gap: 8, marginTop: 8 },
   backdrop: { flex: 1, backgroundColor: palette.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  dialog: { width: '100%', maxWidth: 420, backgroundColor: palette.surface, borderRadius: 18, padding: 18, gap: 10 },
+  dialog: { width: '100%', maxWidth: 420, backgroundColor: palette.surface, borderRadius: radius.xl, padding: 18, gap: 10 },
 });

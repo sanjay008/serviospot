@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/flow2/components/Icon';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius, spacing } from '@/flow2/constants/theme';
 import { b } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
 import { useType } from '@/hooks/use-type';
@@ -111,12 +111,12 @@ export function CatererCard({
 }
 
 const styles = StyleSheet.create({
-  card: { ...market.panel, padding: 12, gap: 10, borderRadius: 18 },
+  card: { ...market.panel, padding: spacing.md, gap: spacing.sm },
   goldCard: { borderWidth: 2, borderColor: palette.goldMember },
   pressed: { borderColor: palette.accentMid, backgroundColor: palette.surfaceRaised },
   goldPressed: { borderColor: palette.goldMember, backgroundColor: palette.surfaceRaised },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  art: { width: '25%', maxWidth: 104, aspectRatio: 1, borderRadius: 13, borderWidth: 1, borderColor: palette.line, overflow: 'hidden', backgroundColor: palette.well, alignItems: 'center', justifyContent: 'center' },
+  art: { width: '25%', maxWidth: 104, aspectRatio: 1, borderRadius: radius.md, borderWidth: 1, borderColor: palette.line, overflow: 'hidden', backgroundColor: palette.well, alignItems: 'center', justifyContent: 'center' },
   logo: { width: '100%', height: '100%', backgroundColor: palette.surfaceRaised },
   copy: { flex: 1, minWidth: 0, alignSelf: 'center', gap: 3 },
   heading: { flexDirection: 'row', gap: 4, alignItems: 'center' },
@@ -126,9 +126,9 @@ const styles = StyleSheet.create({
   facts: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 10, rowGap: 3 },
   detail: { flexShrink: 1, color: palette.muted, fontWeight: '400' },
   rating: { color: palette.ink, fontWeight: '700' },
-  heart: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surfaceRaised, borderRadius: 16 },
+  heart: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surfaceRaised, borderRadius: radius.full },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, paddingTop: 9, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line },
-  priceBadge: { backgroundColor: palette.accentSoft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, maxWidth: '100%' },
+  priceBadge: { backgroundColor: palette.accentSoft, borderRadius: radius.md, paddingHorizontal: 10, paddingVertical: 6, maxWidth: '100%' },
   price: { color: palette.accentDark, fontWeight: '800' },
   from: { fontWeight: '500' },
   link: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 'auto' },

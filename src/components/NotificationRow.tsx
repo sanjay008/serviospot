@@ -6,7 +6,7 @@ import { useNotificationPreferences } from '@/components/NotificationSetup';
 import type { NotifyPrefs } from '@/data/types';
 import { Button } from '@/flow2/components/Button';
 import { Icon } from '@/flow2/components/Icon';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
 import { useUiText } from '@/localization/useUiText';
 
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: palette.overlay },
   dialog: { width: '100%', maxWidth: 420, flexGrow: 0, backgroundColor: palette.surface },
   content: { padding: 24, gap: 12 },
-  icon: { alignSelf: 'center', backgroundColor: palette.accentSoft, padding: 14, borderRadius: 28 },
+  icon: { alignSelf: 'center', backgroundColor: palette.accentSoft, padding: 14, borderRadius: radius.full },
   title: { textAlign: 'center', fontWeight: '800', color: palette.ink },
   body: { textAlign: 'center', color: palette.muted, marginBottom: 8 },
 });

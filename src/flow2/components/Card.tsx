@@ -12,6 +12,5 @@ const styles = StyleSheet.create({
     ...market.panel,
     padding: spacing.lg,
     gap: spacing.md,
-
   },
 });

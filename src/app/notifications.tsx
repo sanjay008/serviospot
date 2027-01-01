@@ -7,7 +7,7 @@ import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { Header } from '@/components/Header';
 import { Screen } from '@/components/Screen';
-import { palette } from '@/constants/theme';
+import { palette, radius } from '@/constants/theme';
 import { formatDate } from '@/data/format';
 import { leading, useType } from '@/hooks/use-type';
 import { useNotificationsSync } from '@/state/apiSync';
@@ -49,7 +49,7 @@ export default function NotificationsScreen() {
 }
 
 const styles = StyleSheet.create({
-  row: { backgroundColor: palette.surface, borderRadius: 16, borderWidth: 1, borderColor: palette.line, padding: 14 },
+  row: { backgroundColor: palette.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: palette.line, padding: 14 },
   unread: { borderStartWidth: 5, backgroundColor: palette.accentSoft, borderStartColor: palette.accent },
   text: { gap: 4 },
   title: { fontWeight: '700', color: palette.ink },

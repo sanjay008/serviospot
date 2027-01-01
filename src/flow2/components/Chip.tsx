@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: palette.surface,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: palette.line,
   },
   on: {

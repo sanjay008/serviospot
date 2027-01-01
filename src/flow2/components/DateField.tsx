@@ -113,9 +113,9 @@ export function DateField({
       </Pressable>
 
       {error ? (
-        <Text style={[styles.error, { fontSize: type.caption, lineHeight: leading(type.caption, 5) }]}>{error}</Text>
+        <Text style={[styles.error, { fontSize: type.helper, lineHeight: leading(type.helper, 4) }]}>{error}</Text>
       ) : hint ? (
-        <Text style={[styles.hint, { fontSize: type.caption, lineHeight: leading(type.caption, 5) }]}>{hint}</Text>
+        <Text style={[styles.hint, { fontSize: type.helper, lineHeight: leading(type.helper, 4) }]}>{hint}</Text>
       ) : null}
 
       {/* Keep picker outside the form flow so opening it never shifts fields below. */}

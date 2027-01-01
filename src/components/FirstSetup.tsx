@@ -6,7 +6,7 @@ import { market, PlaceSetting } from '@/components/MarketDesign';
 import { Button } from '@/flow2/components/Button';
 import { Icon } from '@/flow2/components/Icon';
 import { Screen } from '@/flow2/components/Screen';
-import { palette, spacing } from '@/flow2/constants/theme';
+import { palette, radius, spacing } from '@/flow2/constants/theme';
 import { useAppOptions } from '@/flow2/data/appOptions';
 import { isPostcode, loadFirstSetupDone, saveFirstSetupDone } from '@/flow2/data/firstSetup';
 import { emptyHomeFilter, FILTER_COPY, saveHomeFilter } from '@/flow2/data/homeFilters';
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   stack: { gap: 10, paddingBottom: 12 },
   choice: {
     minHeight: 56,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     borderWidth: 1.5,
     borderColor: palette.line,
     backgroundColor: palette.surface,
@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
     height: 48,
     borderWidth: 1,
     borderColor: palette.line,
-    borderRadius: 12,
+    borderRadius: radius.md,
     paddingHorizontal: 14,
     color: palette.ink,
     backgroundColor: palette.surfaceRaised,
@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
   gpsBtn: {
     height: 48,
     paddingHorizontal: 12,
-    borderRadius: 12,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: palette.accentMid,
     backgroundColor: palette.accentSoft,
@@ -326,10 +326,10 @@ const styles = StyleSheet.create({
   gpsText: { color: palette.accentDark, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: radius.full,
     borderWidth: 1,
     borderColor: palette.line,
     backgroundColor: palette.surface,

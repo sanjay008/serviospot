@@ -6,17 +6,17 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { Screen } from '@/components/Screen';
-import { palette } from '@/constants/theme';
+import { control, fontWeight, icon, palette, radius, spacing } from '@/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
 
-export const authButton = { borderRadius: 28 };
+export const authButton = { borderRadius: radius.full };
 
 export function AuthScreen({ children, back, scroll = true }: { children: React.ReactNode; back?: boolean; scroll?: boolean }) {
   const ui = useUiText();
   return (
     <Screen canvas={palette.bg} scroll={scroll} style={[styles.surface, !scroll && styles.center]}>
       <View style={styles.topbar}>
-        {back ? <Pressable accessibilityRole="button" accessibilityLabel={ui('Go back')} onPress={() => router.canGoBack() ? router.back() : router.replace('/')} style={styles.back}><Icon name="back" color={palette.ink} size={18} /></Pressable> : <View style={styles.backSpacer} />}
+        {back ? <Pressable accessibilityRole="button" accessibilityLabel={ui('Go back')} onPress={() => router.canGoBack() ? router.back() : router.replace('/')} style={styles.back}><Icon name="back" color={palette.accentDark} size={icon.md} /></Pressable> : <View style={styles.backSpacer} />}
         <View style={[styles.brandInline, { marginLeft: 'auto' }]}><PlaceSetting /><Text style={styles.brandInlineText}>ServioSpot</Text></View>
         <AuthLanguageMenu />
       </View>
@@ -63,26 +63,26 @@ export function AuthLink({ before, action, onPress }: { before: string; action: 
 }
 
 const styles = StyleSheet.create({
-  surface: { backgroundColor: palette.bg, width: '100%', maxWidth: 560, alignSelf: 'center', gap: 16 },
+  surface: { backgroundColor: palette.bg, width: '100%', maxWidth: 560, alignSelf: 'center', gap: spacing.lg },
   center: { flex: 1, justifyContent: 'center' },
-  topbar: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  back: { width: 56, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.bg },
-  backSpacer: { width: 56, height: 36 },
-  brandInline: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brandIcon: { width: 28, height: 28, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accent },
-  brandInlineText: { flexShrink: 1, color: palette.ink, fontSize: 16, fontWeight: '800' },
-  legalLinks: { flexWrap: 'wrap', minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
-  legalLink: { minHeight: 44, justifyContent: 'center' },
+  topbar: { minHeight: control.icon, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  back: { width: control.icon, height: control.icon, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
+  backSpacer: { width: control.icon, height: control.icon },
+  brandInline: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  brandIcon: { width: 28, height: 28, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accent },
+  brandInlineText: { flexShrink: 1, color: palette.ink, fontSize: 16, fontWeight: fontWeight.heavy },
+  legalLinks: { flexWrap: 'wrap', minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  legalLink: { minHeight: control.heightSm, justifyContent: 'center' },
   legalPressed: { opacity: 0.65 },
-  legalText: { color: palette.accent, textDecorationLine: 'underline', fontSize: 12, fontWeight: '700' },
+  legalText: { color: palette.accent, textDecorationLine: 'underline', fontSize: 12, fontWeight: fontWeight.bold },
   legalDot: { color: palette.mutedSoft },
-  brand: { alignItems: 'center', gap: 8, paddingTop: 36, paddingBottom: 12 },
-  word: { fontWeight: '700', color: palette.ink },
-  titles: { gap: 4, paddingTop: 12, paddingBottom: 8 },
-  title: { fontWeight: '800', color: palette.white, letterSpacing: -0.8 },
+  brand: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.xxxl, paddingBottom: spacing.md },
+  word: { fontWeight: fontWeight.bold, color: palette.ink },
+  titles: { gap: spacing.xxs, paddingTop: spacing.md, paddingBottom: spacing.sm },
+  title: { fontWeight: fontWeight.heavy, color: palette.white, letterSpacing: -0.4 },
   tag: { color: palette.muted, textAlign: 'center' },
   tagLeft: { textAlign: 'left', color: palette.mint },
-  linkHit: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  linkHit: { minHeight: control.heightSm, alignItems: 'center', justifyContent: 'center' },
   link: { color: palette.muted, textAlign: 'center' },
-  linkStrong: { color: palette.accentDark, fontWeight: '700' },
+  linkStrong: { color: palette.accentDark, fontWeight: fontWeight.bold },
 });

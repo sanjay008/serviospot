@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ReactNode } from 'react';
 
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
 
 export function ProgressSteps({
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.line,
-    borderRadius: 18,
+    borderRadius: radius.xl,
     paddingHorizontal: 12,
     paddingTop: 14,
     paddingBottom: 14,
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   circle: {
     width: 28,
     height: 28,
-    borderRadius: 14,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: palette.surface,

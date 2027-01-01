@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', backgroundColor: palette.well },
   activeCount: { backgroundColor: palette.mint },
   countText: { fontWeight: '700', color: palette.accentDark },
-  expandButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: palette.saffron, alignItems: 'center', justifyContent: 'center' },
+  expandButton: { width: 36, height: 36, borderRadius: radius.full, backgroundColor: palette.saffron, alignItems: 'center', justifyContent: 'center' },
   savedRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: palette.accentSoft, borderRadius: radius.md, padding: spacing.xs },
   savedName: { flex: 1, color: palette.ink, fontWeight: '700' },
   iconButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },

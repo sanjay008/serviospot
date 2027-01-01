@@ -7,7 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useReducedMotion } from 'react-native-reanimated';
 import { Icon } from '@/flow2/components/Icon';
 import { Notice } from '@/flow2/components/Notice';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { useApp as useSession } from '@/state/store';
 import { useAccountSwitch } from '@/hooks/use-account-switch';
 import { useApp as useFlow } from '@/flow2/state/app';
@@ -129,11 +129,11 @@ export function RoleSwitch() {
 
 const styles = StyleSheet.create({
   card: { gap: 6 },
-  track: { flexDirection: 'row', borderRadius: 16, backgroundColor: palette.surface, paddingVertical: 3 },
-  arrows: { position: 'absolute', left: '50%', marginLeft: -14, top: '50%', marginTop: -14, zIndex: 2, width: 28, height: 28, borderRadius: 14, backgroundColor: palette.surface, alignItems: 'center', justifyContent: 'center' },
-  thumb: { position: 'absolute', top: 3, bottom: 3, left: 0, width: '50%', borderRadius: 13, backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentMid },
+  track: { flexDirection: 'row', borderRadius: radius.lg, backgroundColor: palette.surface, paddingVertical: 3 },
+  arrows: { position: 'absolute', left: '50%', marginLeft: -14, top: '50%', marginTop: -14, zIndex: 2, width: 28, height: 28, borderRadius: radius.full, backgroundColor: palette.surface, alignItems: 'center', justifyContent: 'center' },
+  thumb: { position: 'absolute', top: 3, bottom: 3, left: 0, width: '50%', borderRadius: radius.md, backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentMid },
   segment: { flex: 1, minHeight: 44, paddingHorizontal: 14, paddingVertical: 4, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
-  badge: { width: 26, height: 26, borderRadius: 9, backgroundColor: palette.well, alignItems: 'center', justifyContent: 'center' },
+  badge: { width: 26, height: 26, borderRadius: radius.sm, backgroundColor: palette.well, alignItems: 'center', justifyContent: 'center' },
   activeBadge: { backgroundColor: palette.accent },
   label: { flexShrink: 1, color: palette.muted, fontWeight: '600' },
   selected: { color: palette.accentDark, fontWeight: '800' },

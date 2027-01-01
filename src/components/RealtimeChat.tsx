@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, FlatList, Pressable, StyleSheet, Text, TextInput, View, type ListRenderItem } from 'react-native';
 
 import { Icon } from '@/flow2/components/Icon';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import type { FlowChatMessage } from '@/flow2/data/types';
 
 import { API_ENABLED, useGetMeQuery, useGetMessagesQuery, useSendMessageMutation } from '@/api';
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   messageRow: { width: '100%', marginVertical: 4 },
   mineRow: { alignItems: 'flex-end' },
   theirsRow: { alignItems: 'flex-start' },
-  bubble: { maxWidth: '84%', borderRadius: 20, paddingHorizontal: 15, paddingVertical: 11 },
+  bubble: { maxWidth: '84%', borderRadius: radius.xl, paddingHorizontal: 15, paddingVertical: 11 },
   mineBubble: { backgroundColor: palette.accentDark, borderBottomRightRadius: 5 },
   theirsBubble: { backgroundColor: '#FFFFFF', borderBottomLeftRadius: 5 },
   messageText: { color: palette.ink },
@@ -188,9 +188,9 @@ const styles = StyleSheet.create({
   theirsTime: { color: palette.muted },
   blocked: { color: palette.muted, backgroundColor: '#FFFFFF', paddingHorizontal: 14, paddingTop: 8 },
   error: { color: palette.danger, backgroundColor: '#FFFFFF', paddingHorizontal: 14, paddingTop: 6 },
-  toolbar: { borderTopLeftRadius: 22, borderTopRightRadius: 22, flexDirection: 'row', alignItems: 'flex-end', gap: 8, borderTopColor: palette.line, borderTopWidth: 1, backgroundColor: '#FFFFFF', paddingHorizontal: 10, paddingVertical: 8 },
-  photoButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accentSoft },
-  composer: { flex: 1, minHeight: 42, maxHeight: 110, borderRadius: 22, backgroundColor: palette.well, paddingHorizontal: 15, paddingTop: 10, paddingBottom: 8, color: palette.ink },
-  sendButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center' },
+  toolbar: { borderTopLeftRadius: radius.xxl, borderTopRightRadius: radius.xxl, flexDirection: 'row', alignItems: 'flex-end', gap: 8, borderTopColor: palette.line, borderTopWidth: 1, backgroundColor: '#FFFFFF', paddingHorizontal: 10, paddingVertical: 8 },
+  photoButton: { width: 40, height: 40, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accentSoft },
+  composer: { flex: 1, minHeight: 42, maxHeight: 110, borderRadius: radius.xxl, backgroundColor: palette.well, paddingHorizontal: 15, paddingTop: 10, paddingBottom: 8, color: palette.ink },
+  sendButton: { width: 40, height: 40, borderRadius: radius.full, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center' },
   sendDisabled: { opacity: 0.55 },
 });

@@ -16,7 +16,7 @@ import { Input } from '@/flow2/components/Input';
 import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
 import { SectionTitle } from '@/flow2/components/SectionTitle';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
 import { money } from '@/flow2/data/format';
 import { useAppOptions } from '@/flow2/data/appOptions';
@@ -208,11 +208,11 @@ export default function VendorProposalBuilderScreen() {
 }
 
 const styles = StyleSheet.create({
-  totalRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', alignItems: 'center', padding: 16, borderRadius: 18, backgroundColor: palette.ink },
+  totalRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', alignItems: 'center', padding: 16, borderRadius: radius.xl, backgroundColor: palette.ink },
   totalLabel: { fontWeight: '700', color: palette.white },
   totalValue: { fontWeight: '800', color: palette.saffron },
   doneHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  doneIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  doneIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
   doneTitle: { fontWeight: '800', color: palette.ink },
   doneText: { color: palette.ink },
 });

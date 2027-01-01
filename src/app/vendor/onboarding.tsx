@@ -35,7 +35,7 @@ import { ProgressSteps } from '@/flow2/components/ProgressSteps';
 import { Screen } from '@/flow2/components/Screen';
 import { SectionTitle } from '@/flow2/components/SectionTitle';
 import { Stepper } from '@/flow2/components/Stepper';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { mergeAppOptions, useAppOptions, type AppChoice } from '@/flow2/data/appOptions';
 import { catalogChoices, catalogErrorOf, catalogGroupOf, catalogLang, catalogNameIssue, catalogOptionOf, type CatalogGroup } from '@/flow2/data/catalogOption';
 import { CatalogAddDialog } from '@/flow2/components/CatalogAddDialog';
@@ -1251,12 +1251,12 @@ const styles = StyleSheet.create({
   fulfilmentSubtitle: { color: palette.muted },
   optionCards: { gap: 16 },
   foodHeader: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
-  foodArrow: { width: 34, height: 34, borderRadius: 17, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  foodArrow: { width: 34, height: 34, borderRadius: radius.full, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
   foodArrowOpen: { transform: [{ rotate: '90deg' }] },
   menuSummary: { gap: 9, paddingVertical: 12, paddingHorizontal: 14 },
   selectionGroup: { gap: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line, paddingTop: 9 },
   regionTitle: { fontWeight: '700', color: palette.ink },
-  selectionTag: { maxWidth: '100%', paddingVertical: 6, paddingHorizontal: 10, borderRadius: 14,
+  selectionTag: { maxWidth: '100%', paddingVertical: 6, paddingHorizontal: 10, borderRadius: radius.lg,
     color: palette.accentDark, backgroundColor: palette.accentSoft, fontWeight: '600' },
   summaryChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   menuCardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -1265,11 +1265,11 @@ const styles = StyleSheet.create({
   footerBtn: { flex: 1 },
   planReview: { borderWidth: 1, gap: 12 },
   planRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  planBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 18, maxWidth: '100%' },
+  planBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: radius.xl, maxWidth: '100%' },
   planName: { flexShrink: 1, color: palette.white, fontWeight: '700' },
   planPrice: { color: palette.ink, fontWeight: '800', flexShrink: 1 },
   trialHighlight: { alignSelf: 'flex-start', backgroundColor: '#FFE8A3', color: '#5C3B05', fontWeight: '800',
-    paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8 },
+    paddingHorizontal: 10, paddingVertical: 7, borderRadius: radius.sm },
   paragraph: { color: palette.ink },
   requiredMark: { color: palette.danger, fontWeight: '800' },
   fieldError: { color: palette.danger, fontWeight: '600' },

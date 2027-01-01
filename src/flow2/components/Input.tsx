@@ -47,11 +47,13 @@ export function Input({
   rightIcon?: IconName;
 }) {
   const [focused, setFocused] = useState(false);
+  const [hidden, setHidden] = useState(true);
   const ui = useUiText();
   const type = useType();
+  const showToggle = !!secure;
   return (
     <View ref={containerRef} collapsable={!containerRef} style={styles.wrap}>
-      {label || rightAction ? (
+      {label || rightAction || showToggle ? (
         <View style={styles.labelRow}>
           {label ? (
             <Text numberOfLines={1} style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>
@@ -62,7 +64,11 @@ export function Input({
           ) : (
             <View />
           )}
-          {rightAction ? (
+          {showToggle ? (
+            <Pressable accessibilityRole="button" onPress={() => setHidden((value) => !value)} hitSlop={control.hitSlop}>
+              <Text style={[styles.actionText, { fontSize: type.caption }]}>{hidden ? ui('Show') : ui('Hide')}</Text>
+            </Pressable>
+          ) : rightAction ? (
             <Pressable accessibilityRole="button" disabled={rightAction.disabled} onPress={rightAction.onPress} hitSlop={control.hitSlop}>
               <Text style={[styles.actionText, { fontSize: type.secondary }, rightAction.disabled && styles.actionDisabled]}>
                 {rightAction.label}
@@ -81,7 +87,7 @@ export function Input({
           keyboardType={keyboardType}
           inputMode={inputMode}
           maxLength={maxLength}
-          secureTextEntry={secure}
+          secureTextEntry={secure ? hidden : false}
           autoCapitalize={autoCapitalize}
           editable={editable}
           autoCorrect={autoCapitalize === 'none' ? false : undefined}
@@ -140,7 +146,7 @@ const styles = StyleSheet.create({
     borderColor: palette.accent,
     backgroundColor: palette.accentSoft,
   },
-  multi: { minHeight: 112, paddingTop: 14, paddingBottom: 14 },
+  multi: { minHeight: 112, paddingTop: spacing.md, paddingBottom: spacing.md },
   bad: { borderColor: palette.danger, backgroundColor: '#FFF8F8' },
   readonly: { backgroundColor: palette.well, color: palette.inkSecondary },
   error: { color: palette.danger, fontWeight: '600' },

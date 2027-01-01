@@ -21,7 +21,7 @@ export function EmptyState({
   const type = useType();
   return (
     <View style={[styles.wrap, { alignSelf: 'center', width: '100%', maxWidth: 480 }]}>
-      <View style={[styles.icon, { borderRadius: 40, borderWidth: 4, borderColor: palette.accentSoft }]}>
+      <View style={styles.icon}>
         <Icon name={icon} color={palette.accent} size={26} />
       </View>
       <Text style={[styles.title, { fontSize: type.sectionTitle, lineHeight: leading(type.sectionTitle, 6) }]}>{title}</Text>

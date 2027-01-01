@@ -161,7 +161,7 @@ function value(row: ApiRecord, ...keys: string[]) { for (const key of keys) { co
 
 const styles = StyleSheet.create({
   switcher: { flexDirection: 'row', gap: 8 },
-  switchButton: { flex: 1, minHeight: 40, paddingHorizontal: 8 },
+  switchButton: { flex: 1, minHeight: 44, paddingHorizontal: 8 },
   loadError: { gap: spacing.md },
   meta: { color: palette.muted, fontWeight: '600' },
 });

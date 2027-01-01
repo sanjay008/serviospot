@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactElement } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { useType } from '@/hooks/use-type';
 import { useUiText } from '@/localization/useUiText';
 import { Icon } from './Icon';
@@ -74,8 +74,8 @@ export function VendorProfileTabs({ children }: { children: [ReactElement, React
 
 const styles = StyleSheet.create({
   wrap: { gap: 14 },
-  track: { flexDirection: 'row', padding: 4, borderRadius: 16, backgroundColor: palette.line },
-  indicator: { position: 'absolute', top: 4, bottom: 4, left: 4, borderRadius: 12, backgroundColor: palette.surface },
+  track: { flexDirection: 'row', padding: 4, borderRadius: radius.lg, backgroundColor: palette.line },
+  indicator: { position: 'absolute', top: 4, bottom: 4, left: 4, borderRadius: radius.md, backgroundColor: palette.surface },
   tab: { flex: 1, minHeight: 44, paddingVertical: 5, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   label: { flexShrink: 1, textAlign: 'center', fontWeight: '600', color: palette.muted },
   selected: { color: palette.accentDark, fontWeight: '800' },

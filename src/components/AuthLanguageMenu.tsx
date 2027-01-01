@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { palette } from '@/constants/theme';
+import { palette, radius } from '@/constants/theme';
 import { Icon } from '@/flow2/components/Icon';
 import { useApp } from '@/flow2/state/app';
 import { getSelectableLanguages, resolveLanguage } from '@/localization/i18n';
@@ -46,11 +46,11 @@ export function AuthLanguageMenu() {
 
 const styles = StyleSheet.create({
   wrap: { marginLeft: 'auto' },
-  trigger: { minWidth: 56, minHeight: 36, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 12, borderWidth: 1, borderColor: palette.lineStrong, backgroundColor: palette.surface },
+  trigger: { minWidth: 56, minHeight: 44, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: radius.md, borderWidth: 1, borderColor: palette.lineStrong, backgroundColor: palette.surface },
   arrow: { transform: [{ rotate: '90deg' }] },
   code: { color: palette.accentDark, fontSize: 13, fontWeight: '800' },
-  menu: { position: 'absolute', minWidth: 174, padding: 4, borderRadius: 12, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line, boxShadow: '0 6px 20px rgba(17,47,45,0.14)' },
-  row: { minHeight: 44, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 8 },
+  menu: { position: 'absolute', minWidth: 174, padding: 4, borderRadius: radius.md, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line, boxShadow: '0 6px 20px rgba(17,47,45,0.14)' },
+  row: { minHeight: 44, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.sm },
   active: { backgroundColor: palette.accentSoft },
   name: { flexGrow: 1, fontSize: 14, color: palette.ink, fontWeight: '600' },
 });

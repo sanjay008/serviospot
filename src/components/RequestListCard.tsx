@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Badge } from '@/flow2/components/Badge';
 import { Icon } from '@/flow2/components/Icon';
-import { palette } from '@/flow2/constants/theme';
+import { fontWeight, palette, radius, spacing } from '@/flow2/constants/theme';
 import { useType } from '@/hooks/use-type';
 
 type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'gold' | 'accent';
@@ -61,11 +61,11 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 14,
-    paddingRight: 14,
-    paddingLeft: 12,
-    borderRadius: 16,
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingRight: spacing.md,
+    paddingLeft: spacing.md,
+    borderRadius: radius.lg,
     backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.line,
@@ -73,12 +73,12 @@ const styles = StyleSheet.create({
   pressed: { borderColor: palette.accentMid, backgroundColor: palette.surfaceRaised },
   rail: { width: 3, alignSelf: 'stretch', borderRadius: 2, backgroundColor: palette.line },
   railUnread: { backgroundColor: palette.accent },
-  body: { flex: 1, minWidth: 0, gap: 4 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { flex: 1, color: palette.ink, fontWeight: '700' },
-  trailing: { color: palette.accentDark, fontWeight: '700', flexShrink: 0 },
-  subtitle: { color: palette.accentDark, fontWeight: '600' },
-  meta: { color: palette.muted, fontWeight: '500' },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
+  body: { flex: 1, minWidth: 0, gap: spacing.xxs },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  title: { flex: 1, color: palette.ink, fontWeight: fontWeight.bold },
+  trailing: { color: palette.accentDark, fontWeight: fontWeight.bold, flexShrink: 0 },
+  subtitle: { color: palette.accentDark, fontWeight: fontWeight.semibold },
+  meta: { color: palette.muted, fontWeight: fontWeight.medium },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 2 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: palette.accent },
 });

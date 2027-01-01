@@ -6,7 +6,7 @@ import { type ApiRecord } from '@/api/types';
 import { EmptyState } from '@/flow2/components/EmptyState';
 import { Header } from '@/flow2/components/Header';
 import { Screen } from '@/flow2/components/Screen';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -25,4 +25,4 @@ export default function CompareScreen() {
   </Screen>;
 }
 function ApiRows({ data }: { data: ApiRecord }) { const fields = Object.entries(data).filter(([, v]) => v == null || ['string', 'number', 'boolean'].includes(typeof v)); return <View style={[styles.card, market.panel]}>{fields.map(([k, v]) => <View key={k} style={styles.row}><Text style={styles.key}>{k.replaceAll('_', ' ')}</Text><Text style={styles.value}>{v == null ? '' : String(v)}</Text></View>)}</View>; }
-const styles = StyleSheet.create({ card: { padding: 14, gap: 12, borderRadius: 16, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line }, row: { gap: 3 }, key: { color: palette.muted, textTransform: 'capitalize' }, value: { color: palette.ink, fontWeight: '700' } });
+const styles = StyleSheet.create({ card: { padding: 14, gap: 12, borderRadius: radius.lg, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line }, row: { gap: 3 }, key: { color: palette.muted, textTransform: 'capitalize' }, value: { color: palette.ink, fontWeight: '700' } });

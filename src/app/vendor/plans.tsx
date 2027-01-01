@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { fontWeight: '800', color: palette.ink },
   price: { color: palette.accentDark, fontWeight: '700' },
-  badge: { borderRadius: 16, paddingHorizontal: 10, paddingVertical: 5, color: palette.white, backgroundColor: palette.accentDark, fontWeight: '600' },
+  badge: { borderRadius: radius.lg, paddingHorizontal: 10, paddingVertical: 5, color: palette.white, backgroundColor: palette.accentDark, fontWeight: '600' },
   trial: {
     alignSelf: 'stretch',
     borderRadius: radius.md,
@@ -211,12 +211,12 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   trialText: { color: '#5C3B05', fontWeight: '800', textAlign: 'center' },
-  payNow: { backgroundColor: palette.accentSoft, borderRadius: 12, borderWidth: 1, borderColor: palette.accentMid, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
+  payNow: { backgroundColor: palette.accentSoft, borderRadius: radius.md, borderWidth: 1, borderColor: palette.accentMid, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
   payNowLabel: { color: palette.accentDark, fontWeight: '700' },
   payNowValue: { color: palette.accentDark, fontWeight: '800' },
   feature: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   featureMark: { color: palette.accentDark, fontWeight: '800', marginTop: 1 },
   featureText: { flex: 1, color: palette.ink, fontWeight: '600' },
   backdrop: { flex: 1, backgroundColor: palette.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  dialog: { width: '100%', maxWidth: 420, backgroundColor: palette.surface, borderRadius: 18, padding: 18, gap: 12 },
+  dialog: { width: '100%', maxWidth: 420, backgroundColor: palette.surface, borderRadius: radius.xl, padding: 18, gap: 12 },
 });

@@ -8,7 +8,7 @@ import { EmptyState } from '@/flow2/components/EmptyState';
 import { Header } from '@/flow2/components/Header';
 import { Screen } from '@/flow2/components/Screen';
 import { SubscriptionCard } from '@/flow2/components/SubscriptionCard';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { dateLong, money } from '@/flow2/data/format';
 import { useType } from '@/hooks/use-type';
 import { useApp as useFlow } from '@/flow2/state/app';
@@ -95,6 +95,6 @@ const styles = StyleSheet.create({
   link: { color: palette.accentDark, fontWeight: '700' },
   metaCol: { alignItems: 'flex-end', gap: 6 },
   amount: { color: palette.accentDark, fontWeight: '800' },
-  status: { overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: palette.well, color: palette.muted, fontWeight: '800', textTransform: 'capitalize' },
+  status: { overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.full, backgroundColor: palette.well, color: palette.muted, fontWeight: '800', textTransform: 'capitalize' },
   statusPaid: { backgroundColor: palette.accentSoft, color: palette.accentDark },
 });

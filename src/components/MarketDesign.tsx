@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { palette, radius, shadowSoft, control } from '@/constants/theme';
+import { control, layout, palette, radius, shadowSoft, spacing } from '@/constants/theme';
 
 // Concentric rims and a citrus garnish echo a place setting.
 export function PlaceSetting() {
@@ -16,19 +16,19 @@ export function PlaceSetting() {
 }
 
 export const market = StyleSheet.create({
-  hero: { backgroundColor: palette.ink, borderRadius: radius.xxl, overflow: 'hidden', padding: 20, gap: 8 },
-  panel: { elevation: 0, shadowOpacity: 0, backgroundColor: palette.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: palette.line },
-  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  profileDetails: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#395854' },
-  section: { gap: 8 },
-  sectionTitle: { color: palette.inkSecondary, fontWeight: '700', paddingHorizontal: 4 },
+  hero: { backgroundColor: palette.ink, borderRadius: radius.xl, overflow: 'hidden', padding: spacing.xl, gap: spacing.sm },
+  panel: { elevation: 0, shadowOpacity: 0, backgroundColor: palette.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: palette.line },
+  profileRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  profileDetails: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: '#395854' },
+  section: { gap: spacing.sm },
+  sectionTitle: { color: palette.inkSecondary, fontWeight: '700', paddingHorizontal: spacing.xxs },
   field: { minHeight: control.height, borderRadius: radius.md, borderWidth: 1, borderColor: palette.lineStrong, backgroundColor: palette.surfaceRaised },
-  sheet: { width: '100%', maxWidth: 600, alignSelf: 'center', borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: palette.surface },
-  dialog: { alignSelf: 'center', borderRadius: 28, borderTopWidth: 5, borderTopColor: palette.accentMid, ...shadowSoft },
+  sheet: { width: '100%', maxWidth: 600, alignSelf: 'center', borderTopLeftRadius: radius.xxl, borderTopRightRadius: radius.xxl, backgroundColor: palette.surface },
+  dialog: { alignSelf: 'center', borderRadius: radius.xxl, borderTopWidth: 5, borderTopColor: palette.accentMid, ...shadowSoft },
   backAction: { flex: 0.65, paddingHorizontal: 10 },
-  grip: { width: 38, height: 4, borderRadius: 4, backgroundColor: palette.lineStrong, alignSelf: 'center', marginVertical: 8 },
-  dock: { backgroundColor: palette.surface, borderTopWidth: 1, borderTopColor: palette.line, paddingTop: 12, borderTopLeftRadius: 22, borderTopRightRadius: 22 },
-  tab: { width: 44, height: 30, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  grip: { width: 38, height: 4, borderRadius: radius.full, backgroundColor: palette.lineStrong, alignSelf: 'center', marginVertical: spacing.sm },
+  dock: { backgroundColor: palette.surface, borderTopWidth: 1, borderTopColor: palette.line, paddingTop: spacing.md, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl },
+  tab: { width: layout.touch, height: 30, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
   tabSelected: { backgroundColor: palette.accentSoft },
 });
 

@@ -1,1 +1,1 @@
-export { control, palette, radius, shadow, shadowSoft, spacing } from '@/constants/theme';
+export { control, fontWeight, icon, layout, palette, radius, shadow, shadowSoft, spacing } from '@/constants/theme';

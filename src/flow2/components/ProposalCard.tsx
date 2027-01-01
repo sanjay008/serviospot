@@ -2,7 +2,7 @@ import { market } from '@/components/MarketDesign';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/flow2/components/Icon';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { money } from '@/flow2/data/format';
 import { b } from '@/flow2/data/options';
 import type { Proposal, ProposalStatus } from '@/flow2/data/types';
@@ -59,7 +59,7 @@ export function ProposalCard({ proposal, onPress }: { proposal: Proposal; onPres
 const styles = StyleSheet.create({
   card: {
     backgroundColor: palette.surface,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: palette.line,
     padding: 16,
@@ -69,14 +69,14 @@ const styles = StyleSheet.create({
   name: { flex: 1, fontWeight: '800', color: palette.ink },
   status: {
     backgroundColor: palette.accentSoft,
-    borderRadius: 999,
+    borderRadius: radius.full,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderWidth: 1,
     borderColor: palette.accentMid,
   },
   statusText: { fontWeight: '700', color: palette.accentDark },
-  metrics: { padding: 12, borderRadius: 16, backgroundColor: palette.accentSoft, flexWrap: 'wrap', gap: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  metrics: { padding: 12, borderRadius: radius.lg, backgroundColor: palette.accentSoft, flexWrap: 'wrap', gap: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   metric: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   metricText: { color: palette.muted, fontWeight: '500' },
   price: { fontWeight: '800', color: palette.ink },

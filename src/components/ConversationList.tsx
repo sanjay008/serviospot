@@ -7,10 +7,11 @@ import { useMemo, useState } from 'react';
 import { Image } from 'expo-image';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { EmptyState } from '@/flow2/components/EmptyState';
 import { Header } from '@/flow2/components/Header';
 import { Icon } from '@/flow2/components/Icon';
 import { Screen } from '@/flow2/components/Screen';
-import { palette } from '@/flow2/constants/theme';
+import { control, palette, radius, spacing } from '@/flow2/constants/theme';
 import { useType } from '@/hooks/use-type';
 import type { FlowChatMessage } from '@/flow2/data/types';
 
@@ -72,7 +73,7 @@ export function ConversationList<T extends ConversationItem>({
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
-          style={[styles.searchInput, { fontSize: type.secondary }]}
+          style={[styles.searchInput, { fontSize: type.input }]}
         />
         {search.length > 0 ? (
           <Pressable accessibilityRole="button" accessibilityLabel={ui('Clear search')} onPress={() => setSearch('')} hitSlop={8} style={styles.clearButton}>
@@ -85,9 +86,11 @@ export function ConversationList<T extends ConversationItem>({
           <ActivityIndicator size="small" color={palette.accent} accessibilityLabel={ui('Loading conversations')} />
         </View>
       ) : visibleItems.length === 0 ? (
-        <View style={styles.emptyState}>
-          <Text style={[styles.emptyText, { fontSize: type.secondary }]}>{search ? ui('No conversations match your search.') : emptyMessage ?? ui('No conversations available yet.')}</Text>
-        </View>
+        <EmptyState
+          icon="chat"
+          title={ui('Conversations')}
+          body={search ? ui('No conversations match your search.') : emptyMessage ?? ui('No conversations available yet.')}
+        />
       ) : visibleItems.map((item, index) => {
         const isUnread = unread.has(item.id);
         return (
@@ -121,12 +124,11 @@ export function ConversationList<T extends ConversationItem>({
 const styles = StyleSheet.create({
   content: { flexGrow: 1 },
   loadingState: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  searchBox: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 9, borderRadius: 14, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface, paddingHorizontal: 12 },
+  searchBox: { minHeight: control.search, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.lg, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface, paddingHorizontal: spacing.md },
   searchInput: { flex: 1, paddingVertical: 8, color: palette.ink },
   clearButton: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12 },
-  avatar: { width: 46, height: 46, overflow: 'hidden', borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 46, height: 46, overflow: 'hidden', borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: palette.ink, fontWeight: '700' },
   details: { flex: 1, minWidth: 0, gap: 0 },
   unreadRow: { backgroundColor: palette.accentSoft, borderColor: palette.accentMid },
@@ -138,5 +140,4 @@ const styles = StyleSheet.create({
   time: { color: palette.muted },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   preview: { flex: 1, color: palette.muted },
-  emptyText: { paddingVertical: 24, color: palette.muted, textAlign: 'center' },
 });

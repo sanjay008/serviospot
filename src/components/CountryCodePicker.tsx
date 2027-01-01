@@ -5,7 +5,7 @@ import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, useWindowDimen
 import { Flag, FlagType, getAllCountries, type CountryCode } from 'react-native-country-picker-modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { palette } from '@/constants/theme';
+import { palette, radius } from '@/constants/theme';
 import { useType } from '@/hooks/use-type';
 
 type PickerCountry = {
@@ -125,14 +125,14 @@ export function CountryCodePicker({ value, countryName, onChange }: { value: str
 }
 
 const styles = StyleSheet.create({
-  trigger: { height: 48, minWidth: 100, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: palette.line, borderRadius: 12, backgroundColor: palette.surface },
+  trigger: { height: 48, minWidth: 100, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: palette.line, borderRadius: radius.md, backgroundColor: palette.surface },
   code: { fontWeight: '700', color: palette.ink },
   chevron: { color: palette.muted, marginTop: -4 },
   overlay: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: palette.overlay },
   sheet: { backgroundColor: palette.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingHorizontal: 16, gap: 12 },
   handle: { alignSelf: 'center', width: 42, height: 4, borderRadius: 2, backgroundColor: palette.lineStrong },
-  search: { height: 48, borderWidth: 1, borderColor: palette.line, borderRadius: 12, paddingHorizontal: 14, color: palette.ink, backgroundColor: palette.well },
+  search: { height: 48, borderWidth: 1, borderColor: palette.line, borderRadius: radius.md, paddingHorizontal: 14, color: palette.ink, backgroundColor: palette.well },
   list: { flex: 1 },
   row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line },
   rowSelected: { backgroundColor: palette.accentSoft, marginHorizontal: -16, paddingHorizontal: 16 },

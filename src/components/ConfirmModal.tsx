@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { Icon, type IconName } from '@/components/Icon';
-import { palette } from '@/constants/theme';
+import { palette, radius } from '@/constants/theme';
 import { useResponsive } from '@/hooks/use-responsive';
 import { leading, useType } from '@/hooks/use-type';
 
@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 360,
     backgroundColor: palette.surface,
-    borderRadius: 24,
+    borderRadius: radius.xxl,
     borderWidth: 1,
     borderColor: palette.line,
     padding: 22,
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   icon: {
     width: 52,
     height: 52,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     backgroundColor: palette.accentSoft,
     borderWidth: 1,
     borderColor: palette.accentMid,

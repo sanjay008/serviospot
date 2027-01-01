@@ -12,7 +12,7 @@ import { Icon } from '@/flow2/components/Icon';
 import { Input } from '@/flow2/components/Input';
 import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { useAppOptions } from '@/flow2/data/appOptions';
 import { optionText } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   ratingLabel: { flex: 1, color: palette.ink, fontWeight: '600' },
   stars: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   requestChoice: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 },
-  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: palette.line },
+  radio: { width: 18, height: 18, borderRadius: radius.full, borderWidth: 1.5, borderColor: palette.line },
   radioSelected: { borderColor: palette.accent, backgroundColor: palette.accent },
   requestLabel: { flex: 1, color: palette.ink },
   confirmRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },

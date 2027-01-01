@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
   headerCheck: {
     width: 22,
     height: 22,
-    borderRadius: 11,
+    borderRadius: radius.full,
     backgroundColor: palette.white,
     alignItems: 'center',
     justifyContent: 'center',
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   compactCheck: {
     width: 18,
     height: 18,
-    borderRadius: 9,
+    borderRadius: radius.full,
   },
   headerCheckIdle: {
     backgroundColor: 'transparent',
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
   featureIcon: {
     width: 18,
     height: 18,
-    borderRadius: 9,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 1,
@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
   compactIcon: {
     width: 15,
     height: 15,
-    borderRadius: 8,
+    borderRadius: radius.sm,
   },
   feature: {
     flex: 1,

@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
 import { useUiText } from '@/localization/useUiText';
 import { dateLocale, euroLabel, formatDay, trialOpen } from '@/payments/subscription';
@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
   offer: {
     alignSelf: 'stretch',
     backgroundColor: '#F6C445',
-    borderRadius: 12,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: '#E0A825',
     paddingHorizontal: 12,
@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
   offerLine: { color: '#5C3B05', fontWeight: '800', textAlign: 'center' },
   pay: {
     backgroundColor: palette.accentSoft,
-    borderRadius: 12,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: palette.accentMid,
     paddingHorizontal: 12,

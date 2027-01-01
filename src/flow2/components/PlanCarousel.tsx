@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
     color: palette.muted,
     fontWeight: '500',
   },
-  terms: { borderStartWidth: 3, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10 },
+  terms: { borderStartWidth: 3, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10 },
   termsText: { color: palette.ink, fontWeight: '600' },
   wrap: {
     gap: 8,

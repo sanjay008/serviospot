@@ -3,7 +3,7 @@ import { useUiText } from '@/localization/useUiText';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { palette } from '@/constants/theme';
+import { palette, spacing } from '@/constants/theme';
 import { useResponsive } from '@/hooks/use-responsive';
 
 export function Screen({
@@ -33,9 +33,9 @@ export function Screen({
   const ui = useUiText();
   const insets = useSafeAreaInsets();
   const { gutter, maxWidth, width } = useResponsive();
-  const bottom = footer ? 20 : insets.bottom + 24;
+  const bottom = footer ? spacing.xl : insets.bottom + spacing.xxl;
   const frame = { width: '100%' as const, maxWidth, alignSelf: 'center' as const };
-  const topSpace = width < 360 ? 12 : width >= 768 ? 20 : 16;
+  const topSpace = width < 360 ? spacing.md : width >= 768 ? spacing.xl : spacing.lg;
   const body = loading ? (
     <View style={[styles.flex, styles.body, styles.loader, { paddingHorizontal: gutter }]}>
       <ActivityIndicator size="large" color={palette.accent} accessibilityLabel={ui('Loading')} />
@@ -66,7 +66,7 @@ export function Screen({
         {header ? <View style={frame}>{header}</View> : null}
         {body}
         {footer ? (
-          <View style={[market.dock, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+          <View style={[market.dock, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
             <View style={[frame, { paddingHorizontal: gutter }]}>{footer}</View>
           </View>
         ) : null}
@@ -78,7 +78,7 @@ export function Screen({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   body: { backgroundColor: palette.bg },
-  content: { gap: 16 },
+  content: { gap: spacing.lg },
   loader: { alignItems: 'center', justifyContent: 'center' },
   footer: { paddingTop: 12, backgroundColor: palette.surface, borderTopWidth: 1, borderTopColor: palette.line },
 });

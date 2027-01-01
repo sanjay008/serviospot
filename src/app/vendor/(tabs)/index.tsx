@@ -11,7 +11,7 @@ import { Icon } from '@/flow2/components/Icon';
 import { Screen } from '@/flow2/components/Screen';
 import { OfferingSummaryCard } from '@/flow2/components/OfferingSummaryCard';
 import { EmptyState } from '@/flow2/components/EmptyState';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { b } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
 import { useResponsive } from '@/hooks/use-responsive';
@@ -147,9 +147,9 @@ function MetricCard({ label, value, icon, type, onPress }: { label: string; valu
 
 const styles = StyleSheet.create({
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  metric: { flexGrow: 1, flexShrink: 1, flexBasis: 138, minWidth: 0, padding: 15, gap: 12, borderRadius: 22 },
+  metric: { flexGrow: 1, flexShrink: 1, flexBasis: 138, minWidth: 0, padding: 16, gap: 12, borderRadius: radius.xl },
   metricTop: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', justifyContent: 'space-between' },
-  metricIcon: { width: 32, height: 32, borderRadius: 11, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  metricIcon: { width: 32, height: 32, borderRadius: radius.md, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
   metricValue: { fontVariant: ['tabular-nums'], flexShrink: 1, color: palette.white, fontWeight: '800' },
   metricLabel: { flexGrow: 1, color: palette.white, fontWeight: '600' },
   metricAction: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, borderTopWidth: 1, borderTopColor: '#486561' },
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   sectionTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { flex: 1, marginEnd: 12, color: palette.ink, fontWeight: '700' },
   sectionSub: { color: palette.muted },
-  addPackageButton: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: palette.accentDark, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center' },
+  addPackageButton: { width: 40, height: 40, borderRadius: radius.full, borderWidth: 2, borderColor: palette.accentDark, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center' },
   addPackageButtonPressed: { opacity: 0.82, transform: [{ scale: 0.96 }] },
   emptyText: { color: palette.muted, width: '100%', textAlign: 'center', paddingVertical: 24, alignSelf: 'center' },
 });

@@ -23,7 +23,7 @@ import { useType } from '@/hooks/use-type';
 import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
 import { SectionTitle } from '@/flow2/components/SectionTitle';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { useAppOptions } from '@/flow2/data/appOptions';
 import { b, labelOf } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
@@ -192,7 +192,7 @@ export default function VendorLeadDetailScreen() {
 const styles = StyleSheet.create({
   customer: { gap: 4 },
   identity: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: palette.well, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 44, height: 44, borderRadius: radius.full, backgroundColor: palette.well, alignItems: 'center', justifyContent: 'center' },
   copy: { flex: 1, gap: 3 },
   caption: { flex: 1, color: palette.muted },
   name: { color: palette.ink, fontWeight: '700' },

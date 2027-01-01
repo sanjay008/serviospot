@@ -9,7 +9,7 @@ import { Header } from '@/flow2/components/Header';
 import { Icon, type IconName } from '@/flow2/components/Icon';
 import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { useType } from '@/hooks/use-type';
 import { useUiText } from '@/localization/useUiText';
 
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line },
   label: { flex: 1, fontWeight: '600', color: palette.ink },
-  icon: { width: 38, height: 38, borderRadius: 13, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 38, height: 38, borderRadius: radius.md, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
   smallIcon: { width: 26, alignItems: 'center' },
   inactive: { opacity: 0.5 },
   topics: { marginTop: 8 },

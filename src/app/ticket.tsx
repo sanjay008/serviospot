@@ -8,7 +8,7 @@ import { Header } from '@/flow2/components/Header';
 import { Input } from '@/flow2/components/Input';
 import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { useApp } from '@/flow2/state/app';
 import { useType } from '@/hooks/use-type';
 import { useApp as useSession } from '@/state/store';
@@ -128,10 +128,10 @@ const styles = StyleSheet.create({
   required: { color: palette.danger, fontWeight: '800' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
-    minHeight: 34,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 17,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radius.full,
     borderWidth: 1,
     borderColor: palette.line,
     backgroundColor: palette.surface,

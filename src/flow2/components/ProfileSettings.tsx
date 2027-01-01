@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/flow2/components/Button';
 import { Icon, type IconName } from '@/flow2/components/Icon';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { useAppOptions } from '@/flow2/data/appOptions';
 import type { Lang } from '@/flow2/data/types';
 import { useApp } from '@/flow2/state/app';
@@ -141,13 +141,13 @@ function SettingsRow({ icon, label, onPress, trailing, first }: { first?: boolea
 const styles = StyleSheet.create({
   rows: { ...market.panel, overflow: 'hidden', paddingHorizontal: 14, paddingVertical: 3 },
   settingRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line },
-  rowIcon: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accentSoft },
+  rowIcon: { width: 32, height: 32, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accentSoft },
   rowLabel: { color: palette.ink, flex: 1, fontWeight: '600' },
   languageValue: { maxWidth: '46%', flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 3 },
   valueText: { flexShrink: 1, color: palette.inkSecondary, fontWeight: '600' },
   options: { paddingStart: 43, paddingBottom: 8 },
   option: { minHeight: 42, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  optionSelected: { backgroundColor: palette.accentSoft, borderRadius: 10 },
+  optionSelected: { backgroundColor: palette.accentSoft, borderRadius: radius.md },
   optionText: { flexShrink: 1, color: palette.ink },
   optionTextSelected: { color: palette.accentDark, fontWeight: '700' },
   accountActions: { gap: 0 },
@@ -156,9 +156,9 @@ const styles = StyleSheet.create({
   deleteLabel: { color: palette.danger },
   modalRoot: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: palette.overlay },
-  dialog: { width: '100%', maxWidth: 420, flexGrow: 0, borderRadius: 22, backgroundColor: palette.surface },
+  dialog: { width: '100%', maxWidth: 420, flexGrow: 0, borderRadius: radius.xxl, backgroundColor: palette.surface },
   dialogContent: { alignItems: 'center', padding: 22, gap: 12 },
-  dialogIcon: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accentSoft },
+  dialogIcon: { width: 52, height: 52, borderRadius: radius.xl, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accentSoft },
   deleteIcon: { backgroundColor: palette.dangerSoft },
   dialogTitle: { color: palette.ink, fontWeight: '800', textAlign: 'center' },
   dialogBody: { color: palette.muted, textAlign: 'center' },

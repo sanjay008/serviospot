@@ -280,7 +280,7 @@ function initials(name: string) {
 
 const styles = StyleSheet.create({
   provider: { flexDirection: 'row', gap: spacing.md, alignItems: 'center', padding: spacing.lg, borderRadius: radius.lg, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
-  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: palette.well, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 52, height: 52, borderRadius: radius.full, backgroundColor: palette.well, alignItems: 'center', justifyContent: 'center' },
   initials: { color: palette.accentDark, fontWeight: '700', fontSize: 16 },
   providerCopy: { flex: 1, minWidth: 0, gap: 3 },
   name: { color: palette.ink, fontWeight: '600' },

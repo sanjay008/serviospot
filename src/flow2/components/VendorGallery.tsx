@@ -4,7 +4,7 @@ import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWind
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { VendorGalleryImage } from '@/api/types';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { useType } from '@/hooks/use-type';
 import { useUiText } from '@/localization/useUiText';
 import { Icon } from './Icon';
@@ -78,12 +78,12 @@ const styles = StyleSheet.create({
   section: { gap: 12 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: { flex: 1, color: palette.ink, fontWeight: '800' },
-  count: { color: palette.accentDark, backgroundColor: palette.accentSoft, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 16, fontWeight: '700' },
+  count: { color: palette.accentDark, backgroundColor: palette.accentSoft, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.lg, fontWeight: '700' },
   strip: { gap: 10 },
-  tile: { width: 108, aspectRatio: 9 / 16, borderRadius: 16, overflow: 'hidden', backgroundColor: palette.well },
+  tile: { width: 108, aspectRatio: 9 / 16, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: palette.well },
   outlined: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
   viewer: { flex: 1, backgroundColor: '#000' },
   toolbar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  position: { color: palette.white, fontWeight: '700', fontSize: 15, backgroundColor: '#0009', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8 },
-  close: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#0009', justifyContent: 'center', alignItems: 'center' },
+  position: { color: palette.white, fontWeight: '700', fontSize: 15, backgroundColor: '#0009', borderRadius: radius.xl, paddingHorizontal: 14, paddingVertical: 8 },
+  close: { width: 46, height: 46, borderRadius: radius.full, backgroundColor: '#0009', justifyContent: 'center', alignItems: 'center' },
 });

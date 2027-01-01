@@ -17,7 +17,7 @@ import { CustomerDiscoveryBar } from '@/flow2/components/CustomerDiscoveryBar';
 import { EmptyState } from '@/flow2/components/EmptyState';
 import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
-import { palette, spacing } from '@/flow2/constants/theme';
+import { palette, radius, spacing } from '@/flow2/constants/theme';
 import { useAppOptions } from '@/flow2/data/appOptions';
 import { bannerSizeOf, bannerSlidesOf } from '@/flow2/data/banners';
 import { HomeFilterSheet } from '@/flow2/components/HomeFilterSheet';
@@ -289,5 +289,5 @@ const styles = StyleSheet.create({
   loadError: { gap: 12 },
   resultsHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
   resultsTitle: { color: palette.ink, fontWeight: '700', flex: 1, paddingRight: 10 },
-  count: { color: palette.accentDark, fontWeight: '700', backgroundColor: palette.accentSoft, overflow: 'hidden', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  count: { color: palette.accentDark, fontWeight: '700', backgroundColor: palette.accentSoft, overflow: 'hidden', borderRadius: radius.full, paddingHorizontal: 10, paddingVertical: 4 },
 });

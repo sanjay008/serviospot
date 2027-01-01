@@ -37,7 +37,7 @@ import { Card } from "@/flow2/components/Card";
 import { Input } from "@/flow2/components/Input";
 import { Notice } from "@/flow2/components/Notice";
 import { Screen } from "@/flow2/components/Screen";
-import { palette } from "@/flow2/constants/theme";
+import { palette, radius } from "@/flow2/constants/theme";
 import { useApp as useFlowApp } from "@/flow2/state/app";
 import { logAuth, setAnalyticsUser } from "@/analytics";
 import { continueAfterLogin } from "@/hooks/use-login-gate";
@@ -604,26 +604,26 @@ function MethodOption({ icon, label, selected, onPress }: { icon: 'whatsapp' | '
 
 const styles = StyleSheet.create({
   authBar: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 9 },
-  backButton: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.well },
-  brandMark: { width: 29, height: 29, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accent },
+  backButton: { width: 40, height: 40, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
+  brandMark: { width: 29, height: 29, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accent },
   brandName: { flexShrink: 1, color: palette.ink, fontWeight: '800' },
   intro: { gap: 5, marginTop: 4, marginBottom: 2 },
   title: { color: palette.white, letterSpacing: -0.7, fontWeight: "800" },
   subtitle: { color: palette.mint, maxWidth: 360 },
   accountChoice: { gap: 6 },
   choiceLabel: { color: palette.muted, fontWeight: '700', letterSpacing: 0.6, paddingHorizontal: 2 },
-  form: { gap: 12, padding: 14, borderRadius: 16, shadowOpacity: 0, elevation: 0 },
+  form: { gap: 12, padding: 16, borderRadius: radius.lg, shadowOpacity: 0, elevation: 0 },
   methodOptions: { flexDirection: 'row', gap: 8 },
-  methodOption: { flex: 1, minHeight: 43, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 12, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface },
+  methodOption: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: radius.md, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface },
   methodOptionSelected: { borderColor: palette.accent, backgroundColor: palette.accentSoft },
   methodLabel: { color: palette.inkSecondary, fontWeight: '700' },
   methodLabelSelected: { color: palette.accentDark },
-  selectedDot: { width: 15, height: 15, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accent },
+  selectedDot: { width: 15, height: 15, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accent },
   otpField: { gap: 8 },
   otpInput: {
     width: "100%",
-    height: 54,
-    borderRadius: 11,
+    height: 52,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: palette.line,
     backgroundColor: palette.surface,
@@ -634,13 +634,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   whatsappLabel: { flexDirection: "row", alignItems: "center", gap: 7 },
-  whatsappIconBadge: { width: 24, height: 24, borderRadius: 12, backgroundColor: "#E9F8EF", alignItems: "center", justifyContent: "center" },
+  whatsappIconBadge: { width: 24, height: 24, borderRadius: radius.full, backgroundColor: "#E9F8EF", alignItems: "center", justifyContent: "center" },
   phoneField: { gap: 6 },
   fieldLabel: { color: palette.ink, fontWeight: "700" },
   required: { color: palette.danger, fontWeight: "800" },
   phoneRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   phoneInput: { flex: 1 },
-  submit: { marginTop: 2, minHeight: 50, borderRadius: 13 },
+  submit: { marginTop: 2 },
   resendRow: {
     flexDirection: "row",
     justifyContent: "center",

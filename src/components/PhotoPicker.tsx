@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { palette } from '@/constants/theme';
+import { palette, radius } from '@/constants/theme';
 import { useType } from '@/hooks/use-type';
 
 type Shape = 'logo' | 'wide';
@@ -118,22 +118,22 @@ const styles = StyleSheet.create({
   column: { flexDirection: 'column', alignItems: 'stretch', gap: 10 },
   fill: { width: '100%' },
   avatarWrap: { width: 120, height: 120 },
-  logo: { width: 96, height: 96, borderRadius: 48, overflow: 'hidden', backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.line },
-  logoLarge: { width: 120, height: 120, borderRadius: 60 },
+  logo: { width: 96, height: 96, borderRadius: radius.full, overflow: 'hidden', backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.line },
+  logoLarge: { width: 120, height: 120, borderRadius: radius.full },
   badge: {
     position: 'absolute',
     right: 0,
     bottom: 0,
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: palette.accent,
     borderWidth: 3,
     borderColor: palette.bg,
   },
-  wide: { width: '100%', aspectRatio: 4 / 3, borderRadius: 16, overflow: 'hidden', backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.line },
+  wide: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.line },
   pressed: { opacity: 0.85 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 },
   hint: { color: palette.muted },

@@ -45,7 +45,7 @@ import { Icon, type IconName } from '@/flow2/components/Icon';
 import { Input } from '@/flow2/components/Input';
 import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
-import { palette, shadowSoft } from '@/flow2/constants/theme';
+import { palette, radius, shadowSoft } from '@/flow2/constants/theme';
 import { useApp as useFlow2 } from '@/flow2/state/app';
 import { useType } from '@/hooks/use-type';
 import { clearMollieSuccess, currentMollieSuccess, subscribeMollieSuccess } from '@/payments/mollie';
@@ -733,37 +733,37 @@ const styles = StyleSheet.create({
   fieldError: { color: palette.danger, fontWeight: '600', paddingHorizontal: 10, paddingVertical: 6 },
   fulfilmentBlock: {
     marginHorizontal: -6, paddingHorizontal: 10, paddingTop: 4, paddingBottom: 12, gap: 8,
-    borderRadius: 16, borderWidth: 1, borderColor: palette.lineStrong, backgroundColor: palette.surface,
+    borderRadius: radius.lg, borderWidth: 1, borderColor: palette.lineStrong, backgroundColor: palette.surface,
   },
   fulfilmentRow: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 10 },
   visibilityBlock: { gap: 4 },
   limitRow: { flexDirection: 'row', gap: 10 },
   limitColumn: { flex: 1 },
   subscriptionCard: { ...market.profileRow, flexWrap: 'wrap', padding: 14 },
-  planSeal: { width: 46, height: 46, borderRadius: 23, padding: 4, backgroundColor: palette.accentSoft },
+  planSeal: { width: 46, height: 46, borderRadius: radius.full, padding: 4, backgroundColor: palette.accentSoft },
   goldSeal: { backgroundColor: palette.goldSoft },
-  sealRing: { flex: 1, borderRadius: 19, borderWidth: 1, borderColor: palette.accentMid, alignItems: 'center', justifyContent: 'center' },
+  sealRing: { flex: 1, borderRadius: radius.xl, borderWidth: 1, borderColor: palette.accentMid, alignItems: 'center', justifyContent: 'center' },
   goldRing: { borderColor: palette.saffron },
   planDetails: { flexGrow: 1, flexBasis: 104, gap: 2 },
   planPrice: { color: palette.muted, fontWeight: '500', fontVariant: ['tabular-nums'] },
-  subscriptionStatus: { marginStart: 'auto', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
+  subscriptionStatus: { marginStart: 'auto', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.full, paddingHorizontal: 10, paddingVertical: 6 },
   statusText: { flexShrink: 1, fontWeight: '700' },
   stepCard: { padding: 0, overflow: 'hidden', gap: 0 },
   stepCardExpanded: { borderColor: palette.accentMid, borderWidth: 1.5 },
   stepHeader: { minHeight: 72, paddingHorizontal: 12, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  stepIcon: { width: 40, alignItems: 'center', gap: 2, paddingVertical: 6, borderRadius: 12, backgroundColor: palette.well },
+  stepIcon: { width: 40, alignItems: 'center', gap: 2, paddingVertical: 6, borderRadius: radius.md, backgroundColor: palette.well },
   stepIconDone: { backgroundColor: palette.accentSoft },
   stepIndex: { color: palette.accentDark, fontWeight: '800' },
   stepCopy: { flex: 1, gap: 2 },
   stepTitle: { color: palette.ink, fontWeight: '800' },
   stepSubtitle: { color: palette.muted },
-  status: { overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, fontWeight: '800' },
+  status: { overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.full, fontWeight: '800' },
   statusDone: { backgroundColor: palette.accentSoft, color: palette.accentDark },
   statusPending: { backgroundColor: palette.well, color: palette.muted },
   stepBody: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14, borderTopWidth: 1, borderTopColor: palette.line, gap: 12 },
   popupBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: palette.overlay },
-  popupCard: { width: '100%', maxWidth: 420, alignItems: 'center', gap: 12, paddingHorizontal: 22, paddingVertical: 28, borderRadius: 24, backgroundColor: palette.surface, ...shadowSoft },
-  checkWrap: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.mint, marginBottom: 4 },
+  popupCard: { width: '100%', maxWidth: 420, alignItems: 'center', gap: 12, paddingHorizontal: 22, paddingVertical: 28, borderRadius: radius.xxl, backgroundColor: palette.surface, ...shadowSoft },
+  checkWrap: { width: 84, height: 84, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.mint, marginBottom: 4 },
   popupTitle: { color: palette.ink, fontWeight: '800', textAlign: 'center' },
   popupPlan: { color: palette.accentDark, fontWeight: '800', textAlign: 'center' },
   popupButton: { alignSelf: 'stretch' },

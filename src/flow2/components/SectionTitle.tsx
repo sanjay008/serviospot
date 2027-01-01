@@ -38,7 +38,7 @@ export function Pill({
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xxs, marginTop: spacing.xxs },
-  title: { fontWeight: '800', color: palette.ink, letterSpacing: -0.45 },
+  title: { fontWeight: '800', color: palette.ink, letterSpacing: -0.2 },
   required: { color: palette.danger, fontWeight: '800' },
   subtitle: { color: palette.muted, fontWeight: '500' },
   pill: {

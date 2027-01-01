@@ -6,7 +6,7 @@ import { recordOf } from '@/api/mappers';
 import { Button } from '@/flow2/components/Button';
 import { Card } from '@/flow2/components/Card';
 import { Notice } from '@/flow2/components/Notice';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { useAppOptions } from '@/flow2/data/appOptions';
 import { optionText } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   row: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 10 },
   label: { color: palette.ink, fontWeight: '700', flex: 1 },
   hint: { color: palette.muted, fontWeight: '600' },
-  choice: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface },
+  choice: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface },
   choiceOn: { backgroundColor: palette.accentSoft, borderColor: palette.accent },
   choiceText: { color: palette.inkSecondary, fontWeight: '600' },
   choiceTextOn: { color: palette.accentDark, fontWeight: '700' },

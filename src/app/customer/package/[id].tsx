@@ -19,7 +19,7 @@ import { Notice } from '@/flow2/components/Notice';
 import { OfferingSummaryCard } from '@/flow2/components/OfferingSummaryCard';
 import { Screen } from '@/flow2/components/Screen';
 import { packageImageUrl } from '@/flow2/data/packages';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { FILTER_COPY } from '@/flow2/data/homeFilters';
 import { useApp } from '@/flow2/state/app';
 import { useLoginGate } from '@/hooks/use-login-gate';
@@ -285,8 +285,8 @@ export default function CustomerPackageScreen() {
 }
 
 const styles = StyleSheet.create({
-  image: { width: '100%', height: 180, borderRadius: 18, backgroundColor: palette.well },
-  imageFallback: { width: '100%', height: 180, borderRadius: 18, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  image: { width: '100%', height: 180, borderRadius: radius.xl, backgroundColor: palette.well },
+  imageFallback: { width: '100%', height: 180, borderRadius: radius.xl, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
   caterer: { gap: 2 },
   catererName: { color: palette.ink, fontWeight: '800' },
   city: { color: palette.muted, fontWeight: '600' },
@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
   gpsBtn: {
     minHeight: 52,
     paddingHorizontal: 10,
-    borderRadius: 12,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: palette.accentMid,
     backgroundColor: palette.accentSoft,
@@ -308,6 +308,6 @@ const styles = StyleSheet.create({
   },
   gpsText: { color: palette.accentDark, fontSize: 12, fontWeight: '700' },
   backdrop: { flex: 1, backgroundColor: palette.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  dialog: { width: '100%', maxWidth: 420, backgroundColor: palette.surface, borderRadius: 18, padding: 18, gap: 12 },
+  dialog: { width: '100%', maxWidth: 420, backgroundColor: palette.surface, borderRadius: radius.xl, padding: 18, gap: 12 },
   success: { color: palette.mintDark, fontWeight: '800', textAlign: 'center' },
 });

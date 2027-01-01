@@ -109,7 +109,7 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   modeChoice: { gap: 6 },
-  modeLabel: { color: palette.muted, fontSize: 11, fontWeight: '700', letterSpacing: 0.6, paddingHorizontal: 2 },
-  forgot: { minHeight: 36, alignItems: 'center', justifyContent: 'center' },
+  modeLabel: { color: palette.muted, fontSize: 12, fontWeight: '700', letterSpacing: 0.4, paddingHorizontal: 2 },
+  forgot: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   forgotText: { color: palette.accentDark, fontWeight: '700' },
 });

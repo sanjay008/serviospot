@@ -1,6 +1,6 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { useType } from '@/hooks/use-type';
 import { Button } from './Button';
 import { Input } from './Input';
@@ -62,7 +62,7 @@ export function CatalogAddDialog({
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: palette.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  dialog: { width: '100%', maxWidth: 420, gap: 12, backgroundColor: palette.surface, borderRadius: 18, padding: 18, borderWidth: 1.5, borderColor: palette.lineStrong },
+  dialog: { width: '100%', maxWidth: 420, gap: 12, backgroundColor: palette.surface, borderRadius: radius.xl, padding: 18, borderWidth: 1.5, borderColor: palette.lineStrong },
   heading: { fontWeight: '800', color: palette.ink },
   hint: { color: palette.muted, lineHeight: 21 },
 });

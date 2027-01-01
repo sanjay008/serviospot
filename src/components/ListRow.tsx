@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
-import { palette } from '@/constants/theme';
+import { palette, radius, spacing } from '@/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
 
 export function ListRow({ title, subtitle, onPress, icon, trailing }: { title: string; subtitle?: string; onPress?: () => void; icon?: IconName; trailing?: string }) {
@@ -9,7 +9,7 @@ export function ListRow({ title, subtitle, onPress, icon, trailing }: { title: s
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.row}>
       {icon ? (
-        <View style={[styles.well, { borderRadius: 22 }]}>
+        <View style={styles.well}>
           <Icon name={icon} color={palette.accent} size={18} />
         </View>
       ) : null}
@@ -37,8 +37,8 @@ export function ToggleRow({ title, subtitle, value, onChange, disabled = false }
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
-  well: { width: 36, height: 36, borderRadius: 10, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
+  well: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentMid, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, gap: 2, minWidth: 0 },
   title: { color: palette.ink, fontWeight: '600' },
   subtitle: { color: palette.muted },

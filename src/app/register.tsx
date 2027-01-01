@@ -12,7 +12,7 @@ import { CountryCodePicker } from '@/components/CountryCodePicker';
 import { Icon } from '@/flow2/components/Icon';
 import { Input } from '@/components/Input';
 import { Notice } from '@/components/Notice';
-import { palette } from '@/constants/theme';
+import { palette, radius } from '@/constants/theme';
 import { continueAfterLogin } from '@/hooks/use-login-gate';
 import { useType } from '@/hooks/use-type';
 import { homeFor, useApp } from '@/state/store';
@@ -119,10 +119,10 @@ export default function RegisterScreen() {
 
 const styles = StyleSheet.create({
   modeChoice: { gap: 6 },
-  modeLabel: { color: palette.muted, fontSize: 11, fontWeight: '700', letterSpacing: 0.6, paddingHorizontal: 2 },
+  modeLabel: { color: palette.muted, fontSize: 12, fontWeight: '700', letterSpacing: 0.4, paddingHorizontal: 2 },
   phoneField: { gap: 6 },
   whatsappLabel: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  whatsappIconBadge: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#E9F8EF', alignItems: 'center', justifyContent: 'center' },
+  whatsappIconBadge: { width: 24, height: 24, borderRadius: radius.full, backgroundColor: '#E9F8EF', alignItems: 'center', justifyContent: 'center' },
   phoneLabel: { fontWeight: '700', color: palette.ink },
   required: { color: palette.danger, fontWeight: '800' },
   phoneRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },

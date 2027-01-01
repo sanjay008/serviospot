@@ -9,7 +9,7 @@ import type { VendorOffering } from '@/api/vendorApi';
 import { currentLanguage } from '@/localization/i18n';
 import { Card } from '@/flow2/components/Card';
 import { Icon } from '@/flow2/components/Icon';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { useType } from '@/hooks/use-type';
 
 export function OfferingSummaryCard({ item, footer, showImage = true }: { item: VendorOffering; footer?: ReactNode; showImage?: boolean }) {
@@ -70,15 +70,15 @@ export function OfferingSummaryCard({ item, footer, showImage = true }: { item: 
 
 const styles = StyleSheet.create({
   card: { gap: 10 },
-  image: { width: '100%', height: 160, borderRadius: 14, backgroundColor: palette.well },
-  imageFallback: { width: '100%', height: 160, borderRadius: 14, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  image: { width: '100%', height: 160, borderRadius: radius.lg, backgroundColor: palette.well },
+  imageFallback: { width: '100%', height: 160, borderRadius: radius.lg, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  tag: { color: palette.accentDark, backgroundColor: palette.well, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 },
+  tag: { color: palette.accentDark, backgroundColor: palette.well, borderRadius: radius.md, paddingHorizontal: 10, paddingVertical: 5 },
   heading: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   title: { flex: 1, color: palette.ink, fontWeight: '800' },
   priceGroup: { maxWidth: '48%', alignItems: 'flex-end', gap: 4 },
   priceUnit: { color: palette.inkSecondary, fontWeight: '600', textAlign: 'right' },
-  price: { paddingVertical: 5, paddingHorizontal: 10, overflow: 'hidden', borderRadius: 14, backgroundColor: palette.accentSoft, color: palette.accentDark, fontWeight: '800', textAlign: 'right' },
+  price: { paddingVertical: 5, paddingHorizontal: 10, overflow: 'hidden', borderRadius: radius.lg, backgroundColor: palette.accentSoft, color: palette.accentDark, fontWeight: '800', textAlign: 'right' },
   meta: { color: palette.muted, fontWeight: '600' },
   dishList: { gap: 4 },
   dishRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },

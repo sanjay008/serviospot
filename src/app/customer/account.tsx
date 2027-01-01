@@ -14,7 +14,7 @@ import { Header } from '@/flow2/components/Header';
 import { Icon } from '@/flow2/components/Icon';
 import { ProfileSettings } from '@/flow2/components/ProfileSettings';
 import { Screen } from '@/flow2/components/Screen';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { useApp } from '@/flow2/state/app';
 import { useType } from '@/hooks/use-type';
 import { useApp as useSession } from '@/state/store';
@@ -89,22 +89,22 @@ export default function CustomerAccountScreen() {
 }
 
 const styles = StyleSheet.create({
-  canvas: { backgroundColor: palette.bg, paddingTop: 8, gap: 14 },
-  guestWelcome: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
-  guestIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  canvas: { backgroundColor: palette.bg, paddingTop: 8, gap: 16 },
+  guestWelcome: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
+  guestIcon: { width: 44, height: 44, borderRadius: radius.full, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
   guestCopy: { flex: 1, gap: 3 },
   guestTitle: { color: palette.ink, fontWeight: '700' },
   guestSubtitle: { color: palette.muted },
-  profile: { padding: 14, gap: 10, borderRadius: 18 },
-  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  profile: { padding: 16, gap: 10, borderRadius: radius.lg },
+  avatar: { width: 46, height: 46, borderRadius: radius.full, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarImage: { width: 46, height: 46 },
   avatarInitial: { color: palette.accentDark, fontWeight: '800' },
   profileCopy: { flex: 1, minWidth: 0, gap: 5 },
   name: { color: palette.white, fontWeight: '800', flexShrink: 1 },
   email: { color: palette.accentSoft },
-  editIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
-  personalRow: { ...market.panel, minHeight: 58, paddingHorizontal: 14, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 11 },
-  rowIcon: { width: 34, height: 34, borderRadius: 12, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  editIcon: { width: 40, height: 40, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
+  personalRow: { ...market.panel, minHeight: 58, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
   personalCopy: { flex: 1, gap: 2 },
   personalLabel: { color: palette.ink, fontWeight: '700' },
   personalValue: { color: palette.muted },

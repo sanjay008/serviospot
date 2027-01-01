@@ -5,7 +5,7 @@ import { RequestListCard } from '@/components/RequestListCard';
 import { readableStatus, requestDate } from '@/components/RequestBrief';
 import { EmptyState } from '@/flow2/components/EmptyState';
 import { Notice } from '@/flow2/components/Notice';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { b } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
 import { useType } from '@/hooks/use-type';
@@ -91,5 +91,5 @@ const styles = StyleSheet.create({
   active: { borderColor: palette.accent },
   label: { flexShrink: 1, textAlign: 'center', color: palette.muted, fontWeight: '700' },
   green: { color: palette.accentDark },
-  count: { color: palette.surface, backgroundColor: palette.accent, borderRadius: 12, paddingHorizontal: 6, paddingVertical: 2, fontSize: 12, fontWeight: '800', overflow: 'hidden' },
+  count: { color: palette.surface, backgroundColor: palette.accent, borderRadius: radius.md, paddingHorizontal: 6, paddingVertical: 2, fontSize: 12, fontWeight: '800', overflow: 'hidden' },
 });

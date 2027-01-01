@@ -5,7 +5,7 @@ import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'reac
 import { useAddCatalogOptionMutation, useGetAppOptionsQuery, useGetVendorOnboardingQuery, useSaveVendorOnboardingMutation } from '@/api';
 import { fieldErrorsOf } from '@/api/fieldErrors';
 import { isUpgradeRequired, planFeaturesOf, serviceGroupsOf } from '@/payments/planFeatures';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { mergeAppOptions, useAppOptions, type AppChoice } from '@/flow2/data/appOptions';
 import { catalogChoices, catalogErrorOf, catalogLang, catalogNameIssue, catalogOptionOf, isCatalogGroup, type CatalogGroup } from '@/flow2/data/catalogOption';
 import { profileErrors } from '@/flow2/data/profileErrors';
@@ -368,12 +368,12 @@ const styles = StyleSheet.create({
   heading: { fontWeight: '800', color: palette.ink },
   hint: { color: palette.muted, lineHeight: 21 },
   label: { flex: 1, fontWeight: '700', color: palette.ink },
-  choice: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 13, minHeight: 52, borderRadius: 14, borderWidth: 1, borderColor: palette.line },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 13, minHeight: 52, borderRadius: radius.lg, borderWidth: 1, borderColor: palette.line },
   checked: { backgroundColor: palette.accentSoft, borderColor: palette.accent },
   box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1, borderColor: palette.muted, alignItems: 'center', justifyContent: 'center' },
   filled: { backgroundColor: palette.accentDark, borderColor: palette.accentDark },
   edit: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   editText: { color: palette.accentDark, fontWeight: '700' },
-  addButton: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: palette.accentDark, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center' },
+  addButton: { width: 40, height: 40, borderRadius: radius.full, borderWidth: 2, borderColor: palette.accentDark, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center' },
   addButtonPressed: { opacity: 0.82, transform: [{ scale: 0.96 }] },
 });

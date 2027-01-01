@@ -24,7 +24,7 @@ import { Icon } from '@/flow2/components/Icon';
 import { Input } from '@/flow2/components/Input';
 import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { useType } from '@/hooks/use-type';
 
 export default function AddPackageScreen() {
@@ -467,12 +467,12 @@ const styles = StyleSheet.create({
   optionLabel: { flex: 1, color: palette.inkSecondary, fontWeight: '500' },
   save: { minHeight: 52 },
   helper: { color: palette.muted, fontSize: 12 },
-  dropdown: { minHeight: 42, borderRadius: 10, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  dropdown: { minHeight: 52, borderRadius: radius.md, borderWidth: 1, borderColor: palette.lineStrong, backgroundColor: palette.surfaceRaised, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   dropdownOpen: { borderColor: palette.accent },
   dropdownText: { flex: 1, color: palette.ink, fontWeight: '600' },
   placeholder: { color: palette.muted, fontWeight: '400' },
   priceOption: { minHeight: 46, paddingVertical: 8 },
-  priceField: { minHeight: 52, borderRadius: 15, borderWidth: 1, borderColor: palette.lineStrong, backgroundColor: palette.surfaceRaised, flexDirection: 'row', alignItems: 'center', overflow: 'hidden' },
+  priceField: { minHeight: 52, borderRadius: radius.md, borderWidth: 1, borderColor: palette.lineStrong, backgroundColor: palette.surfaceRaised, flexDirection: 'row', alignItems: 'center', overflow: 'hidden' },
   priceFieldBad: { borderColor: palette.danger, backgroundColor: '#FFF8F8' },
   priceTypeBtn: { width: '35%', minHeight: 52, paddingLeft: 12, paddingRight: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
   priceTypeText: { flex: 1, color: palette.inkSecondary, fontWeight: '600' },
@@ -482,29 +482,29 @@ const styles = StyleSheet.create({
   priceValue: { width: '65%', minHeight: 52, flexDirection: 'row', alignItems: 'center' },
   priceInput: { flex: 1, minHeight: 52, paddingHorizontal: 12, color: palette.ink },
   priceCurrency: { paddingRight: 12, color: palette.muted, fontWeight: '700' },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: palette.muted, alignItems: 'center', justifyContent: 'center' },
+  radio: { width: 20, height: 20, borderRadius: radius.full, borderWidth: 1.5, borderColor: palette.muted, alignItems: 'center', justifyContent: 'center' },
   radioChecked: { borderColor: palette.accent },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: palette.accent },
-  dropdownOptions: { borderWidth: 1, borderColor: palette.line, borderRadius: 10, backgroundColor: palette.surface, overflow: 'hidden' },
+  dropdownOptions: { borderWidth: 1, borderColor: palette.line, borderRadius: radius.md, backgroundColor: palette.surface, overflow: 'hidden' },
   dropdownOption: { minHeight: 36, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line },
   dropdownOptionSelected: { backgroundColor: palette.accentSoft },
   dropdownOptionText: { flex: 1, color: palette.inkSecondary, fontWeight: '500' },
   dropdownOptionTextSelected: { color: palette.accentDark, fontWeight: '600' },
-  imagePicker: { width: '100%', aspectRatio: 4 / 3, borderRadius: 14, overflow: 'hidden', backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.line },
+  imagePicker: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.line },
   addPicker: { aspectRatio: undefined, minHeight: 104, paddingVertical: 12 },
   addPreview: { aspectRatio: undefined, height: 144 },
   imageEmpty: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  galleryButton: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: palette.accentDark, backgroundColor: palette.surface, alignItems: 'center', justifyContent: 'center' },
+  galleryButton: { width: 44, height: 44, borderRadius: radius.full, borderWidth: 1.5, borderColor: palette.accentDark, backgroundColor: palette.surface, alignItems: 'center', justifyContent: 'center' },
   dishInputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  dishInput: { flex: 1, minHeight: 42, borderRadius: 10, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface, paddingHorizontal: 11, color: palette.ink },
-  addDishButton: { width: 42, height: 42, borderRadius: 12, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center' },
+  dishInput: { flex: 1, minHeight: 42, borderRadius: radius.md, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface, paddingHorizontal: 11, color: palette.ink },
+  addDishButton: { width: 42, height: 42, borderRadius: radius.md, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center' },
   buttonPressed: { opacity: 0.8 },
   buttonDisabled: { opacity: 0.45 },
   suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  suggestion: { maxWidth: '100%', minHeight: 36, justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 6, backgroundColor: palette.accentSoft, borderRadius: 14 },
+  suggestion: { maxWidth: '100%', minHeight: 36, justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 6, backgroundColor: palette.accentSoft, borderRadius: radius.lg },
   suggestionText: { color: palette.accentDark, fontWeight: '600' },
   dishList: { gap: 8 },
-  dishItem: { minHeight: 36, paddingLeft: 10, paddingRight: 6, borderRadius: 10, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.well, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  dishItem: { minHeight: 36, paddingLeft: 10, paddingRight: 6, borderRadius: radius.md, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.well, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   dishName: { flex: 1, color: palette.ink, fontWeight: '600' },
-  removeDishButton: { width: 26, height: 26, borderRadius: 8, backgroundColor: palette.surface, alignItems: 'center', justifyContent: 'center' },
+  removeDishButton: { width: 26, height: 26, borderRadius: radius.sm, backgroundColor: palette.surface, alignItems: 'center', justifyContent: 'center' },
 });

@@ -11,7 +11,7 @@ import { canActivatePackages, isUpgradeRequired, upgradePayloadOf } from '@/paym
 import { UpgradePrompt } from '@/flow2/components/UpgradePrompt';
 import { useApp as useSession } from '@/state/store';
 import { Notice } from '@/flow2/components/Notice';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius, spacing } from '@/flow2/constants/theme';
 import { OfferingSummaryCard } from '@/flow2/components/OfferingSummaryCard';
 import { useType } from '@/hooks/use-type';
 
@@ -157,22 +157,22 @@ const styles = StyleSheet.create({
   editAction: { flexDirection: 'row', gap: 8, alignItems: 'center', minHeight: 44, marginBottom: 6 },
   emptyContent: { flexGrow: 1 },
   emptyState: { flex: 1, minHeight: 320, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, gap: 10 },
-  emptyIcon: { width: 58, height: 58, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accentSoft, marginBottom: 4 },
+  emptyIcon: { width: 64, height: 64, borderRadius: radius.xl, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.accentSoft, marginBottom: 4 },
   emptyTitle: { color: palette.ink, fontWeight: '800' },
   emptyText: { color: palette.muted, textAlign: 'center', lineHeight: 22 },
-  emptyAction: { minHeight: 46, borderRadius: 14, paddingHorizontal: 16, marginTop: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: palette.accentDark },
+  emptyAction: { minHeight: 52, borderRadius: radius.full, paddingHorizontal: spacing.lg, marginTop: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: palette.accent },
   emptyActionText: { color: '#FFFFFF', fontWeight: '800' },
   loadingText: { color: palette.muted, paddingVertical: 12 },
-  addButton: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: palette.accentDark, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center' },
+  addButton: { width: 40, height: 40, borderRadius: radius.full, borderWidth: 2, borderColor: palette.accentDark, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center' },
   addButtonPressed: { opacity: 0.82, transform: [{ scale: 0.96 }] },
   track: { height: 5, backgroundColor: palette.line, borderRadius: 5, marginTop: 6 },
   fill: { height: 5, backgroundColor: palette.accent, borderRadius: 5 },
-  summary: { minHeight: 70, borderRadius: 18, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentMid },
-  summaryIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
+  summary: { minHeight: 70, borderRadius: radius.lg, padding: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.accentMid },
+  summaryIcon: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surface },
   summaryCopy: { flex: 1, gap: 3 },
   summaryTitle: { color: palette.ink, fontWeight: '800' },
   summaryText: { color: palette.muted },
-  countBadge: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: '#FFFFFF' },
+  countBadge: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.md, backgroundColor: '#FFFFFF' },
   countText: { color: palette.accentDark, fontWeight: '800' },
   packageItem: { marginBottom: 12 },
   visibilityRow: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 10 },

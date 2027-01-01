@@ -29,7 +29,7 @@ import { Button } from '@/flow2/components/Button';
 import { Icon } from '@/flow2/components/Icon';
 import { Notice } from '@/flow2/components/Notice';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { useType } from '@/hooks/use-type';
 import { useUiText } from '@/localization/useUiText';
 
@@ -430,33 +430,33 @@ const styles = StyleSheet.create({
   wrap: { gap: 12 },
   title: { color: palette.ink, fontWeight: '800' },
   backdrop: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: palette.overlay },
-  sheet: { width: '100%', maxWidth: 560, maxHeight: '90%', backgroundColor: palette.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' },
+  sheet: { width: '100%', maxWidth: 560, maxHeight: '90%', backgroundColor: palette.surface, borderTopLeftRadius: radius.xxl, borderTopRightRadius: radius.xxl, overflow: 'hidden' },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: palette.line },
-  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.well, borderRadius: 22 },
+  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.well, borderRadius: radius.full },
   scroll: { flexShrink: 1 },
   sheetBody: { padding: 16, gap: 12 },
-  option: { borderRadius: 18, borderColor: palette.line, borderWidth: 1, backgroundColor: palette.surface },
+  option: { borderRadius: radius.xl, borderColor: palette.line, borderWidth: 1, backgroundColor: palette.surface },
   selected: { borderColor: palette.accent },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
-  preview: { width: 48, height: 42, borderRadius: 10, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  round: { height: 48, borderRadius: 24 },
+  preview: { width: 48, height: 42, borderRadius: radius.md, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  round: { height: 48, borderRadius: radius.full },
   optionTitle: { flexShrink: 1, flexGrow: 1, color: palette.ink, fontWeight: '700' },
   manage: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: palette.line },
   manageButton: { flex: 1, minHeight: 46, justifyContent: 'center', alignItems: 'center', padding: 8 },
   action: { color: palette.accentDark, fontWeight: '700', textAlign: 'center' },
   galleryOption: { backgroundColor: palette.accentSoft, borderColor: palette.accentMid },
-  galleryIcon: { width: 48, height: 48, borderRadius: 15, backgroundColor: palette.accentDark, justifyContent: 'center', alignItems: 'center' },
+  galleryIcon: { width: 48, height: 48, borderRadius: radius.lg, backgroundColor: palette.accentDark, justifyContent: 'center', alignItems: 'center' },
   copy: { flex: 1, gap: 4 },
   hint: { color: palette.inkSecondary },
-  count: { color: palette.accentDark, fontWeight: '700', backgroundColor: palette.surface, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 5 },
+  count: { color: palette.accentDark, fontWeight: '700', backgroundColor: palette.surface, borderRadius: radius.md, paddingHorizontal: 8, paddingVertical: 5 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
-  tile: { borderRadius: 10, overflow: 'hidden', backgroundColor: palette.well, borderWidth: 1, borderColor: palette.line },
+  tile: { borderRadius: radius.md, overflow: 'hidden', backgroundColor: palette.well, borderWidth: 1, borderColor: palette.line },
   tileRejected: { borderColor: palette.danger, borderWidth: 2 },
-  rejectBadge: { position: 'absolute', top: 4, left: 4, width: 18, height: 18, borderRadius: 9, backgroundColor: palette.danger, alignItems: 'center', justifyContent: 'center' },
+  rejectBadge: { position: 'absolute', top: 4, left: 4, width: 18, height: 18, borderRadius: radius.full, backgroundColor: palette.danger, alignItems: 'center', justifyContent: 'center' },
   rejectCopy: { position: 'absolute', left: 4, right: 4, bottom: 42 },
   rejectText: { color: palette.white, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.45)', textShadowRadius: 4 },
-  replaceAction: { position: 'absolute', top: 4, right: 4, width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.overlay },
+  replaceAction: { position: 'absolute', top: 4, right: 4, width: 36, height: 36, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.overlay },
   tileActions: { position: 'absolute', right: 4, bottom: 4, flexDirection: 'row', gap: 4 },
-  tileAction: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(17,47,45,0.72)', alignItems: 'center', justifyContent: 'center' },
+  tileAction: { width: 32, height: 32, borderRadius: radius.full, backgroundColor: 'rgba(17,47,45,0.72)', alignItems: 'center', justifyContent: 'center' },
   sheetTitle: { flex: 1, color: palette.ink, fontWeight: '700' },
 });

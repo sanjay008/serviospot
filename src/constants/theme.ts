@@ -46,10 +46,10 @@ export const spacing = {
 
 export const radius = {
   sm: 8,
-  md: 15,
-  lg: 19,
-  xl: 23,
-  xxl: 27,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
   full: 999,
 } as const;
 
@@ -58,6 +58,28 @@ export const control = {
   heightSm: 44,
   icon: 40,
   hitSlop: 8,
+  search: 48,
+} as const;
+
+export const icon = {
+  sm: 16,
+  md: 18,
+  lg: 20,
+  xl: 24,
+} as const;
+
+export const fontWeight = {
+  regular: '400' as const,
+  medium: '500' as const,
+  semibold: '600' as const,
+  bold: '700' as const,
+  heavy: '800' as const,
+};
+
+export const layout = {
+  cardPadding: 16,
+  listGap: 12,
+  touch: 44,
 } as const;
 
 export const shadow = Platform.select({

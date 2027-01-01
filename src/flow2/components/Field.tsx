@@ -15,7 +15,7 @@ export function Field({ label, hint, required = false, children }: { label?: str
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: spacing.sm },
+  wrap: { gap: spacing.xs },
   label: { fontWeight: '700', color: palette.ink },
   required: { color: palette.danger, fontWeight: '800' },
   hint: { color: palette.muted },

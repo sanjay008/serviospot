@@ -2,12 +2,12 @@ import { useResponsive } from '@/hooks/use-responsive';
 
 /**
  * Responsive type scale aligned to production UI targets:
- * screen 22–26 · section 17–20 · card 15–17 · body 14–16 · label 12–14 · helper 11–12
+ * screen 20–24 · section 17–20 · card 15–17 · body 14–16 · label 12–14 · helper 11–12
  */
 const compact = {
   hero: 26,
   display: 22,
-  pageTitle: 24,
+  pageTitle: 22,
   screenTitle: 20,
   prominentTitle: 22,
   sectionTitle: 17,
@@ -20,17 +20,17 @@ const compact = {
   button: 15,
   input: 16,
   label: 12,
-  tab: 10,
+  tab: 11,
   helper: 11,
 } as const;
 
 const phone = {
-  hero: 32,
+  hero: 28,
   display: 24,
-  pageTitle: 29,
+  pageTitle: 26,
   screenTitle: 22,
   prominentTitle: 24,
-  sectionTitle: 19,
+  sectionTitle: 18,
   cardTitle: 16,
   body: 15,
   secondary: 14,
@@ -40,7 +40,7 @@ const phone = {
   button: 15,
   input: 16,
   label: 13,
-  tab: 11,
+  tab: 12,
   helper: 12,
 } as const;
 
@@ -60,7 +60,7 @@ const tablet = {
   button: 16,
   input: 16,
   label: 14,
-  tab: 12,
+  tab: 13,
   helper: 12,
 } as const;
 

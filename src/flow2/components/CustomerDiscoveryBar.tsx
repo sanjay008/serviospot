@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/flow2/components/Icon';
 import { ProfileAvatarButton } from '@/flow2/components/ProfileAvatarButton';
-import { palette } from '@/flow2/constants/theme';
+import { control, palette, radius, spacing } from '@/flow2/constants/theme';
 import { b } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
 import { useType } from '@/hooks/use-type';
@@ -36,7 +36,7 @@ export function CustomerDiscoveryBar({
             onChangeText={onQuery}
             placeholder={t(b('Zoek cateraar, keuken of stad', 'Search caterer, cuisine or city'))}
             placeholderTextColor={palette.muted}
-            style={[styles.searchInput, { fontSize: type.label, lineHeight: type.label + 5 }]}
+            style={[styles.searchInput, { fontSize: type.input, lineHeight: type.input + 4 }]}
             returnKeyType="search"
             autoCorrect={false}
           />
@@ -51,29 +51,29 @@ export function CustomerDiscoveryBar({
 }
 
 const styles = StyleSheet.create({
-  discovery: { padding: 12, gap: 8, borderRadius: 20 },
-  brandRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
-  wordmark: { flex: 1, fontWeight: '800', color: palette.white, letterSpacing: -0.7 },
-  searchRow: { flexDirection: 'row', gap: 10, paddingBottom: 2 },
+  discovery: { padding: spacing.md, gap: spacing.sm },
+  brandRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
+  wordmark: { flex: 1, fontWeight: '800', color: palette.white, letterSpacing: -0.3 },
+  searchRow: { flexDirection: 'row', gap: spacing.sm, paddingBottom: 2 },
   searchBox: {
-    minHeight: 48,
+    minHeight: control.search,
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    borderRadius: 16,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.lg,
     backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.line,
   },
   searchInput: { flex: 1, minWidth: 0, padding: 0, color: palette.ink, fontWeight: '500' },
   filterButton: {
-    width: 48,
-    height: 48,
+    width: control.search,
+    height: control.search,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 16,
+    borderRadius: radius.lg,
     backgroundColor: palette.surface,
     borderWidth: 1,
     borderColor: palette.line,

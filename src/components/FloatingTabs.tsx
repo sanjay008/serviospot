@@ -6,7 +6,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from 'react-
 import Svg, { Path } from 'react-native-svg';
 
 import { MotionPressable } from '@/components/MotionPressable';
-import { palette } from '@/constants/theme';
+import { palette, radius } from '@/constants/theme';
 import { Icon, type IconName } from '@/flow2/components/Icon';
 import { useType } from '@/hooks/use-type';
 import { FloatingBarHeight, barHeight, useTabBarStyle } from '@/hooks/use-tab-bar-style';
@@ -127,10 +127,10 @@ const styles = StyleSheet.create({
   button: { alignItems: 'center', height: barHeight },
   side: { paddingTop: 33 },
   raised: { paddingTop: 2 },
-  badge: { position: 'absolute', top: -5, right: -1, minWidth: 19, height: 19, paddingHorizontal: 3, borderRadius: 10, borderWidth: 1.5, borderColor: palette.surface, backgroundColor: palette.danger, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: -5, right: -1, minWidth: 19, height: 19, paddingHorizontal: 3, borderRadius: radius.md, borderWidth: 1.5, borderColor: palette.surface, backgroundColor: palette.danger, alignItems: 'center', justifyContent: 'center' },
   count: { color: palette.white, fontSize: 10, lineHeight: 13, fontWeight: '800', includeFontPadding: false },
   glyph: { width: 44, height: 30, alignItems: 'center', justifyContent: 'center' },
-  circle: { width: 52, height: 52, borderRadius: 26, backgroundColor: palette.accent },
+  circle: { width: 52, height: 52, borderRadius: radius.full, backgroundColor: palette.accent },
   activeCircle: { backgroundColor: palette.accentDark },
   label: { position: 'absolute', bottom: 7, width: '100%', textAlign: 'center', lineHeight: 15, fontWeight: '600', color: palette.muted },
   activeLabel: { color: palette.accent, fontWeight: '700' },

@@ -21,7 +21,7 @@ import { Icon } from '@/flow2/components/Icon';
 import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
 import { FloatingBarHeight } from '@/hooks/use-tab-bar-style';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { useAppOptions } from '@/flow2/data/appOptions';
 import { b } from '@/flow2/data/options';
 import type { Lang } from '@/flow2/data/types';
@@ -337,12 +337,12 @@ function SentProposalCard({ row, withdrawing, onWithdraw }: { row: ApiRecord; wi
 
 const styles = StyleSheet.create({
   list: { flex: 1 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, backgroundColor: palette.surface, borderRadius: 14, borderWidth: 1, borderColor: palette.line },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, backgroundColor: palette.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: palette.line },
   searchInput: { flex: 1, minHeight: 44, color: palette.ink },
   meta: { color: palette.muted, fontWeight: '600' },
   proposalCard: { gap: 6 },
   withdrawBtn: { alignSelf: 'flex-end', minHeight: 32, justifyContent: 'center', paddingHorizontal: 4 },
   withdraw: { color: palette.danger, fontWeight: '600' },
   switcher: { flexDirection: 'row', gap: 8 },
-  switchButton: { flex: 1, minHeight: 40, paddingHorizontal: 8 },
+  switchButton: { flex: 1, minHeight: 44, paddingHorizontal: 8 },
 });

@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { recordOf, textOf } from '@/api/mappers';
 import { normalizeVendorPhone } from '@/data/format';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { useApp } from '@/flow2/state/app';
 import { useType } from '@/hooks/use-type';
 import { useApp as useSession } from '@/state/store';
@@ -55,11 +55,11 @@ export function VendorContact(props: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: palette.surface, borderColor: palette.line, borderWidth: 1, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 6 },
+  card: { backgroundColor: palette.surface, borderColor: palette.line, borderWidth: 1, borderRadius: radius.xl, paddingHorizontal: 16, paddingVertical: 6 },
   title: { paddingTop: 10, paddingBottom: 4, fontWeight: '800', color: palette.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 },
   divider: { borderTopWidth: 1, borderTopColor: palette.line },
-  icon: { backgroundColor: palette.accentSoft, width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  icon: { backgroundColor: palette.accentSoft, width: 38, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   copy: { flex: 1, gap: 3 },
   value: { color: palette.ink, fontWeight: '600', writingDirection: 'ltr' },
 });

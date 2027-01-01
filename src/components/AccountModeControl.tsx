@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/flow2/components/Icon';
-import { palette } from '@/flow2/constants/theme';
+import { palette, radius } from '@/flow2/constants/theme';
 import { useType } from '@/hooks/use-type';
 
 export type AccountMode = 'customer' | 'vendor';
@@ -27,8 +27,8 @@ export function AccountModeControl({ value, onChange, customerLabel, providerLab
   return (
     <View onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)} style={styles.track}>
       <Animated.View pointerEvents="none" style={[styles.thumb, { width: Math.max(0, (trackWidth - 8) / 2), transform: [{ translateX: indicator.interpolate({ inputRange: [0, 1], outputRange: [0, Math.max((trackWidth - 8) / 2, 0)] }) }] }]} />
-      <Segment mode="customer" label={customerLabel} selected={value === 'customer'} loading={loadingRole === 'customer'} fontSize={type.small} onPress={() => onChange('customer')} />
-      <Segment mode="vendor" label={providerLabel} selected={value === 'vendor'} loading={loadingRole === 'vendor'} fontSize={type.small} onPress={() => onChange('vendor')} />
+      <Segment mode="customer" label={customerLabel} selected={value === 'customer'} loading={loadingRole === 'customer'} fontSize={type.secondary} onPress={() => onChange('customer')} />
+      <Segment mode="vendor" label={providerLabel} selected={value === 'vendor'} loading={loadingRole === 'vendor'} fontSize={type.secondary} onPress={() => onChange('vendor')} />
     </View>
   );
 }
@@ -46,8 +46,8 @@ function Segment({ mode, label, selected, loading, fontSize, onPress }: { mode: 
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', position: 'relative', padding: 4, borderRadius: 30, backgroundColor: palette.well },
-  thumb: { position: 'absolute', left: 4, top: 4, bottom: 4, borderRadius: 26, backgroundColor: palette.accent },
+  track: { flexDirection: 'row', position: 'relative', padding: 4, borderRadius: radius.full, backgroundColor: palette.well },
+  thumb: { position: 'absolute', left: 4, top: 4, bottom: 4, borderRadius: radius.full, backgroundColor: palette.accent },
   segment: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, zIndex: 1 },
   segmentInner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
   segmentLabel: { flexShrink: 1, color: palette.inkSecondary, fontWeight: '700' },

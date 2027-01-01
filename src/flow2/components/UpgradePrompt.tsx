@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
   iconWrap: {
     width: 28,
     height: 28,
-    borderRadius: 9,
+    borderRadius: radius.sm,
     backgroundColor: '#FDE68A',
     alignItems: 'center',
     justifyContent: 'center',
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   upgradeBusy: { opacity: 0.7 },
   upgradeLabel: { color: palette.white, fontWeight: '700' },
   backdrop: { flex: 1, backgroundColor: palette.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  dialog: { width: '100%', maxWidth: 420, backgroundColor: palette.surface, borderRadius: 18, padding: 18, gap: 12 },
+  dialog: { width: '100%', maxWidth: 420, backgroundColor: palette.surface, borderRadius: radius.xl, padding: 18, gap: 12 },
   dialogTitle: { color: palette.ink, fontWeight: '800' },
   dialogBody: { color: palette.inkSecondary, fontWeight: '500' },
 });
