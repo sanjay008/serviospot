@@ -51,6 +51,8 @@ export function notificationDataOf(note: { request?: { content?: { data?: unknow
 }
 
 export function isChatNotification(data: Record<string, unknown>, title = '', body = '') {
+  const destination = data.url ?? data.href ?? data.link;
+  if (typeof destination === 'string' && /^\/(vendor\/leads|customer\/requests)\?view=packages(?:&|$)/.test(destination)) return false;
   const chatUrl = typeof data.url === 'string' && /\/chat\/?\?/i.test(data.url);
   const kind = [data.type, data.notification_type, data.screen, data.ref_type, data.url, title, body]
     .filter((value) => typeof value === 'string').join(' ');
@@ -82,4 +84,17 @@ export function isActiveChatNotification(
 
 export function isChatScreenOpen() {
   return chatScreenFocused || !!focusedChat?.id;
+}
+
+/** Count each unread message notification once, even across overlapping pages. */
+export function unreadChatNotifications(rows: Record<string, unknown>[]) {
+  const unread = new Map<string, string>();
+  for (const row of rows) {
+    const id = textOf(row, 'notification_id', 'id');
+    const read = row.read ?? row.is_read;
+    if (!id || row.read_at || /^(1|true|yes)$/i.test(String(read))) continue;
+    const data = { ...row, ...recordOf(row.data), url: row.url ?? row.href ?? row.link ?? recordOf(row.data).url };
+    if (isChatNotification(data)) unread.set(id, conversationIdOf(data));
+  }
+  return unread;
 }

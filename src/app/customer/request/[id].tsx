@@ -16,15 +16,18 @@ import {
 import { euro } from '@/data/format';
 import { proposalDepositCents, recordOf, rowsOf } from '@/api/mappers';
 import type { ApiRecord } from '@/api/types';
-import { RequestBrief, readableStatus, requestGuestLabel, requestReference, requestStatus } from '@/components/RequestBrief';
+import { RequestBrief, canUpdateRequest, readableStatus, requestGuestLabel, requestReference, requestStatus } from '@/components/RequestBrief';
+import { RequestListCard } from '@/components/RequestListCard';
 import { Badge } from '@/flow2/components/Badge';
 import { Button } from '@/flow2/components/Button';
+import { Card } from '@/flow2/components/Card';
 import { EmptyState } from '@/flow2/components/EmptyState';
 import { Header } from '@/flow2/components/Header';
 import { Icon, type IconName } from '@/flow2/components/Icon';
 import { Input } from '@/flow2/components/Input';
 import { Notice } from '@/flow2/components/Notice';
 import { Screen } from '@/flow2/components/Screen';
+import { SectionTitle } from '@/flow2/components/SectionTitle';
 import { palette, radius, spacing } from '@/flow2/constants/theme';
 import { b } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
@@ -36,7 +39,8 @@ type Sheet = 'update' | 'cancel' | null;
 const TERMINAL = new Set(['cancelled', 'canceled', 'closed', 'completed']);
 
 export default function RequestDetailScreen() {
-  const { id = '' } = useLocalSearchParams<{ id: string }>();
+  const { id = '', view } = useLocalSearchParams<{ id: string; view?: string | string[] }>();
+  const proposalsOnly = (Array.isArray(view) ? view[0] : view) === 'proposals';
   const { t, lang } = useApp();
   const type = useType();
   const query = useGetRequestDetailsQuery(id, { skip: !API_ENABLED || !id });
@@ -58,9 +62,11 @@ export default function RequestDetailScreen() {
   const statusKey = String(request?.status ?? '').toLowerCase();
   const status = requestStatus(statusKey);
   const locked = TERMINAL.has(statusKey);
+  const canUpdate = canUpdateRequest(statusKey);
   const reference = request ? requestReference(request, id) : '';
 
   const openUpdate = () => {
+    if (!canUpdate) return;
     setFormError('');
     setGuestCount(String(request?.guest_count ?? ''));
     setUpdateNote('');
@@ -68,19 +74,54 @@ export default function RequestDetailScreen() {
   };
 
   const saveUpdate = async () => {
+    if (!canUpdate) {
+      setSheet(null);
+      setFormError('');
+      setError(t(b('Deze aanvraag kan niet meer worden bijgewerkt.', 'This request can no longer be updated.')));
+      return;
+    }
     const guests = Number(guestCount);
     if (!Number.isFinite(guests) || guests <= 0) {
       setFormError(t(b('Vul een geldig aantal gasten in.', 'Enter a valid guest count.')));
       return;
     }
     try {
+      const details = (() => {
+        const value = request?.details;
+        if (value && typeof value === 'object' && !Array.isArray(value)) return value as ApiRecord;
+        if (typeof value === 'string' && value.trim()) {
+          try {
+            const parsed = JSON.parse(value) as unknown;
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed as ApiRecord;
+          } catch {
+            return {};
+          }
+        }
+        return {};
+      })();
+      const fulfilment = String(details.fulfilment ?? request?.fulfilment ?? '');
+      const onsite = fulfilment === 'onsite';
       await updateRequest({
         request_id: id,
+        event_name: String(request?.event_name ?? details.event_name ?? ''),
         event_type: String(request?.event_type ?? 'event'),
         event_date: String(request?.event_date ?? ''),
+        address: String(request?.address ?? details.address ?? ''),
         city: String(request?.city ?? ''),
+        postcode: String(request?.postcode ?? ''),
         guest_count: guests,
-        needs: Array.isArray(request?.needs) ? (request.needs as string[]) : ['food'],
+        cuisines: Array.isArray(request?.cuisines) ? request.cuisines : [],
+        ...(onsite && request?.start_time ? { start_time: request.start_time } : {}),
+        ...(onsite && request?.end_time ? { end_time: request.end_time } : {}),
+        ...(onsite && Array.isArray(request?.services) ? { services: request.services } : {}),
+        details: {
+          ...details,
+          fulfilment,
+          drink_offerings: Array.isArray(details.drink_offerings) ? details.drink_offerings : Array.isArray(request?.drink_offerings) ? request.drink_offerings : [],
+          service_offerings: Array.isArray(details.service_offerings) ? details.service_offerings : Array.isArray(request?.service_offerings) ? request.service_offerings : [],
+          rental_items: Array.isArray(details.rental_items) ? details.rental_items : Array.isArray(request?.rental_items) ? request.rental_items : [],
+        },
+        needs: Array.isArray(request?.needs) ? (request.needs as string[]) : [],
         description: updateNote.trim() || undefined,
       }).unwrap();
       setSheet(null);
@@ -137,7 +178,7 @@ export default function RequestDetailScreen() {
       </Screen>
     );
   }
-  if (!query.isLoading && !request) {
+  if (!proposalsOnly && !query.isLoading && !request) {
     return (
       <Screen header={<Header title={t(b('Aanvraagdetails', 'Request Details'))} back />} canvas={palette.bg}>
         <EmptyState icon="doc" title={t(b('Aanvraag niet gevonden', 'Request not found'))} body={t(b('De server gaf geen aanvraagdetails terug.', 'The server returned no request details.'))} action={t(b('Terug', 'Back'))} onAction={() => router.back()} />
@@ -147,22 +188,36 @@ export default function RequestDetailScreen() {
 
   return (
     <Screen
-      loading={query.isLoading}
-      refreshing={(query.isFetching || proposalsQuery.isFetching) && !query.isLoading}
+      loading={proposalsOnly ? proposalsQuery.isLoading && proposals.length === 0 : query.isLoading}
+      refreshing={(query.isFetching || proposalsQuery.isFetching) && !(proposalsOnly ? proposalsQuery.isLoading : query.isLoading)}
       onRefresh={() => { void query.refetch(); void proposalsQuery.refetch(); }}
       canvas={palette.bg}
       header={
         <Header
-          title={t(b('Aanvraagdetails', 'Request Details'))}
+          title={proposalsOnly ? t(b('Voorstellen', 'Proposals')) : t(b('Aanvraagdetails', 'Request Details'))}
           subtitle={reference}
           back
           right={status ? <Badge label={t(status)} tone={status.tone} /> : statusKey ? <Badge label={readableStatus(statusKey)} /> : undefined}
         />
       }>
-      {request ? (
+      {request || proposalsOnly ? (
         <>
-          <RequestBrief request={request} />
+          {proposalsOnly ? null : request ? <RequestBrief request={request} /> : null}
 
+          {proposalsOnly ? (
+            <>
+              {proposalsQuery.isError ? (
+                <Notice tone="error" body={t(b('Voorstellen konden niet worden geladen. Trek omlaag om opnieuw te proberen.', 'Proposals could not be loaded. Pull down to retry.'))} />
+              ) : null}
+              {proposalsQuery.isLoading && proposals.length === 0 ? (
+                <Text style={[styles.note, { fontSize: type.secondary }]}>{t(b('Voorstellen laden…', 'Loading proposals…'))}</Text>
+              ) : !proposalsQuery.isError && proposals.length === 0 ? (
+                <EmptyState icon="doc" title={t(b('Nog geen voorstellen', 'No proposals yet'))} body={t(b('Nog geen voorstellen ontvangen.', 'No proposals received yet.'))} />
+              ) : proposals.map((proposal, index) => (
+                <ProposalOfferCard key={proposalIdOf(proposal) || String(index)} proposal={proposal} />
+              ))}
+            </>
+          ) : (
           <Section title={t(b('Voorstellen', 'Proposals'))}>
             <Text style={[styles.note, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>
               {proposalsQuery.isLoading
@@ -174,9 +229,10 @@ export default function RequestDetailScreen() {
                     : t(b(`${proposals.length} voorstellen ontvangen.`, `${proposals.length} proposals received.`))}
             </Text>
             {proposals.map((proposal, index) => {
-              const proposalId = String(proposal.proposal_id ?? proposal.id ?? '');
-              const deposit = proposalDepositCents(proposal);
-              const name = proposalText(proposal, 'provider_name', 'business_name', 'name');
+              const source = proposalSource(proposal);
+              const proposalId = proposalIdOf(proposal);
+              const deposit = proposalDepositCents(source) ?? proposalDepositCents(proposal);
+              const name = proposalName(proposal);
               return (
                 <Pressable
                   key={proposalId || index}
@@ -185,7 +241,7 @@ export default function RequestDetailScreen() {
                   onPress={() => router.push(`/customer/proposal/${proposalId}` as never)}
                   style={({ pressed }) => [styles.proposalRow, pressed && styles.proposalPressed]}>
                   <View style={styles.proposalCopy}>
-                    <Text style={[styles.proposalName, { fontSize: type.body }]}>{name || t(b('Voorstel', 'Proposal'))}</Text>
+                    <Text style={[styles.proposalName, { fontSize: type.secondary }]}>{name || t(b('Voorstel', 'Proposal'))}</Text>
                     {deposit != null ? (
                       <Text style={[styles.note, { fontSize: type.caption }]}>{t(b('Terugbetaalbare borg', 'Refundable deposit'))} · {euro(deposit)}</Text>
                     ) : null}
@@ -195,12 +251,14 @@ export default function RequestDetailScreen() {
               );
             })}
           </Section>
+          )}
 
           {notice ? <Notice tone="success" body={notice} /> : null}
           {error ? <Notice tone="error" body={error} /> : null}
 
+          {proposalsOnly ? null : (
           <Section title={t(b('Aanvraag beheren', 'Manage request'))}>
-            {!locked ? (
+            {canUpdate ? (
               <ActionRow icon="edit" label={t(b('Aanvraag bijwerken', 'Update request'))} primary onPress={openUpdate} />
             ) : null}
             {/* <ActionRow icon="copy" label={t(b('Aanvraag dupliceren', 'Duplicate request'))} loading={duplicateState.isLoading} onPress={() => void saveDuplicate()} /> */}
@@ -213,11 +271,12 @@ export default function RequestDetailScreen() {
               </Pressable>
             ) : null}
           </Section>
+          )}
         </>
       ) : null}
 
       <SheetFrame
-        visible={sheet === 'update'}
+        visible={sheet === 'update' && canUpdate}
         title={t(b('Aanvraag bijwerken', 'Update request'))}
         onClose={() => setSheet(null)}>
         <Text style={[styles.sheetHint, { fontSize: type.caption }]}>
@@ -283,22 +342,75 @@ function ActionRow({ icon, label, onPress, primary, loading }: { icon: IconName;
   );
 }
 
-function proposalText(record: ApiRecord, ...keys: string[]) {
+function proposalText(record: ApiRecord | null | undefined, ...keys: string[]) {
+  if (!record) return '';
   for (const key of keys) {
     const value = record[key];
-    if (typeof value === 'string' && value.trim()) return value.trim();
+    if (typeof value === 'string' && value.trim() && value.trim() !== 'false' && value.trim() !== 'null') return value.trim();
     if (typeof value === 'number' && Number.isFinite(value)) return String(value);
   }
   return '';
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const type = useType();
+function nestedRecord(record: ApiRecord | null | undefined, key: string) {
+  const value = record?.[key];
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as ApiRecord : null;
+}
+
+function proposalSource(row: ApiRecord) {
+  return nestedRecord(row, 'proposal') ?? row;
+}
+
+function proposalIdOf(row: ApiRecord) {
+  const source = proposalSource(row);
+  return proposalText(source, 'proposal_id', 'id') || proposalText(row, 'proposal_id', 'id');
+}
+
+function proposalName(row: ApiRecord) {
+  const source = proposalSource(row);
+  const provider = nestedRecord(source, 'provider') ?? nestedRecord(row, 'provider') ?? nestedRecord(source, 'vendor') ?? nestedRecord(row, 'vendor');
+  return proposalText(source, 'provider_name', 'business_name', 'vendor_name', 'name')
+    || proposalText(row, 'provider_name', 'business_name', 'vendor_name', 'name')
+    || proposalText(provider, 'business_name', 'display_name', 'provider_name', 'name');
+}
+
+function ProposalOfferCard({ proposal }: { proposal: ApiRecord }) {
+  const { t } = useApp();
+  const source = proposalSource(proposal);
+  const proposalId = proposalIdOf(proposal);
+  const name = proposalName(proposal) || t(b('Voorstel', 'Proposal'));
+  const statusKey = String(source.status ?? proposal.status ?? source.customer_response ?? proposal.customer_response ?? '').toLowerCase();
+  const status = requestStatus(statusKey);
+  const total = moneyCents(source, 'total_cents', 'price_cents', 'amount_cents') ?? moneyCents(proposal, 'total_cents', 'price_cents', 'amount_cents');
+  const deposit = proposalDepositCents(source) ?? proposalDepositCents(proposal);
   return (
-    <View style={[styles.card, market.panel]}>
-      <Text style={[styles.section, { fontSize: type.secondary }]}>{title}</Text>
+    <RequestListCard
+      title={name}
+      trailing={total != null ? euro(total) : undefined}
+      meta={deposit != null ? `${t(b('Terugbetaalbare borg', 'Refundable deposit'))} ${euro(deposit)}` : undefined}
+      status={status ? t(status) : statusKey ? readableStatus(statusKey) : undefined}
+      statusTone={status?.tone ?? 'accent'}
+      disabled={!proposalId}
+      onPress={proposalId ? () => router.push(`/customer/proposal/${proposalId}` as never) : undefined}
+    />
+  );
+}
+
+function moneyCents(record: ApiRecord, ...keys: string[]) {
+  for (const key of keys) {
+    if (!(key in record) || record[key] == null || record[key] === '') continue;
+    const value = Number(record[key]);
+    if (Number.isFinite(value)) return value;
+  }
+  return null;
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card>
+      <SectionTitle title={title} />
       {children}
-    </View>
+    </Card>
   );
 }
 
@@ -309,14 +421,6 @@ function messageOf(cause: unknown, fallback: string) {
 const styles = StyleSheet.create({
   hero: { gap: spacing.xxs },
   heroTitle: { color: palette.ink, fontWeight: '700', letterSpacing: -0.3 },
-  card: {
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: palette.surface,
-    borderWidth: 1,
-    borderColor: palette.line,
-  },
   section: { color: palette.ink, fontWeight: '600' },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   fact: { width: '47%', minWidth: 140, flexGrow: 1, flexDirection: 'row', gap: spacing.sm },
@@ -345,18 +449,15 @@ const styles = StyleSheet.create({
   chipText: { color: palette.inkSecondary, fontWeight: '500' },
   note: { color: palette.inkSecondary, fontWeight: '400' },
   proposalRow: {
-    minHeight: 52,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: palette.well,
-    borderWidth: 1,
-    borderColor: palette.line,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: palette.line,
   },
-  proposalPressed: { backgroundColor: palette.accentSoft, borderColor: palette.accentMid },
+  proposalPressed: { opacity: 0.7 },
   proposalCopy: { flex: 1, minWidth: 0 },
   proposalName: { color: palette.ink, fontWeight: '600' },
   action: {
@@ -367,9 +468,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    backgroundColor: palette.well,
-    borderWidth: 1,
-    borderColor: palette.line,
+    backgroundColor: palette.surfaceRaised,
+    borderWidth: 1.5,
+    borderColor: palette.lineStrong,
   },
   actionPrimary: { backgroundColor: palette.accent, borderColor: palette.accent },
   actionLabel: { color: palette.ink, fontWeight: '700', textAlign: 'center' },

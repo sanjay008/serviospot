@@ -8,7 +8,10 @@ import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } fr
 import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { checkoutMode, type Checkout } from '@/payments/onboardingPlan';
-import { API_ENABLED, type PlanName, useChangeSubscriptionMutation, useGetMolliePaymentMutation, useGetAppOptionsQuery, useGetPlansQuery, useGetSubscriptionQuery, useGetVendorOnboardingQuery, useLazyGetVendorOnboardingQuery, useSaveVendorOnboardingMutation } from '@/api';
+import { API_ENABLED, api, type PlanName, useAddCatalogOptionMutation, useChangeSubscriptionMutation, useGetMolliePaymentMutation, useGetAppOptionsQuery, useGetPlansQuery, useGetVendorOnboardingQuery, useLazyGetVendorOnboardingQuery, useSaveVendorOnboardingMutation } from '@/api';
+import { store } from '@/store';
+import { openMollieCheckout } from '@/payments/mollie';
+import { runOnboardingCheckout } from '@/payments/onboardingReturn';
 import { applyPlanChange, previewPlanChange } from '@/payments/changePlan';
 import { changeConfirmMessage } from '@/payments/subscription';
 import { isUpgradeRequired, planFeaturesOf, serviceGroupsOf } from '@/payments/planFeatures';
@@ -33,7 +36,9 @@ import { Screen } from '@/flow2/components/Screen';
 import { SectionTitle } from '@/flow2/components/SectionTitle';
 import { Stepper } from '@/flow2/components/Stepper';
 import { palette } from '@/flow2/constants/theme';
-import { useAppOptions, type AppChoice } from '@/flow2/data/appOptions';
+import { mergeAppOptions, useAppOptions, type AppChoice } from '@/flow2/data/appOptions';
+import { catalogChoices, catalogErrorOf, catalogGroupOf, catalogLang, catalogNameIssue, catalogOptionOf, type CatalogGroup } from '@/flow2/data/catalogOption';
+import { CatalogAddDialog } from '@/flow2/components/CatalogAddDialog';
 import { labelOf } from '@/flow2/data/options';
 import { useApp } from '@/flow2/state/app';
 import { leading, useType } from '@/hooks/use-type';
@@ -143,13 +148,16 @@ export default function VendorOnboardingScreen() {
   const savedGroups = serviceGroupsOf(onboardingQuery.data);
   const extraServices = savedGroups.hasVisible && savedGroups.services.length > savedGroups.visibleServices.length;
   const [saveVendorOnboarding, { isLoading: saving }] = useSaveVendorOnboardingMutation();
+  const [addCatalogOption, addCatalogState] = useAddCatalogOptionMutation();
+  const [addCatalogGroup, setAddCatalogGroup] = useState<CatalogGroup | null>(null);
+  const [addCatalogName, setAddCatalogName] = useState('');
+  const [addCatalogError, setAddCatalogError] = useState('');
   const plansQuery = useGetPlansQuery(undefined, { skip: !API_ENABLED });
   const [selectedPlan, setSelectedPlan] = useState<PlanName>('gold');
   const [changeSubscription] = useChangeSubscriptionMutation();
   const [planConfirm, setPlanConfirm] = useState('');
   const [planNotice, setPlanNotice] = useState('');
   const [verifyPayment] = useGetMolliePaymentMutation();
-  const subscriptionQuery = useGetSubscriptionQuery(undefined, { skip: !API_ENABLED });
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const [profileSaved, setProfileSaved] = useState(false);
@@ -519,6 +527,67 @@ export default function VendorOnboardingScreen() {
     }
   };
 
+  const closeCatalogAdd = () => {
+    if (addCatalogState.isLoading) return;
+    setAddCatalogGroup(null);
+    setAddCatalogName('');
+    setAddCatalogError('');
+  };
+  const openCatalogAdd = (page?: string) => {
+    const group = catalogGroupOf(page);
+    if (!group) return;
+    setAddCatalogError('');
+    setAddCatalogName('');
+    setAddCatalogGroup(group);
+  };
+  const submitCatalogAdd = async () => {
+    if (!addCatalogGroup || addCatalogState.isLoading) return;
+    const name = addCatalogName.trim();
+    const issue = catalogNameIssue(name);
+    if (issue === 'short') {
+      setAddCatalogError(tl('Enter a name with at least 2 characters.', 'Vul een naam in van minstens 2 tekens.'));
+      return;
+    }
+    if (issue === 'long') {
+      setAddCatalogError(tl('Use a name of 80 characters or fewer.', 'Gebruik een naam van maximaal 80 tekens.'));
+      return;
+    }
+    if (issue === 'punctuation') {
+      setAddCatalogError(tl('Enter a name with letters or numbers.', 'Vul een naam in met letters of cijfers.'));
+      return;
+    }
+    setAddCatalogError('');
+    const optionLang = catalogLang(lang);
+    try {
+      const reply = await addCatalogOption({ group: addCatalogGroup, name, lang: optionLang }).unwrap();
+      const option = catalogOptionOf(reply);
+      if (!option) {
+        setAddCatalogError(tl('Could not add this option. Try again.', 'Deze optie kon niet worden toegevoegd. Probeer het opnieuw.'));
+        return;
+      }
+      const refreshed = await setupQuery.refetch();
+      const found = catalogChoices(mergeAppOptions(refreshed.data), addCatalogGroup).find((choice) => choice.value === option.code);
+      const code = found?.value ?? option.code;
+      const field = addCatalogGroup === 'drink_offerings' ? 'drinkOfferings' : addCatalogGroup === 'service_offerings' ? 'serviceOfferings' : 'rentalItems';
+      const current = field === 'drinkOfferings' ? onboarding.drinkOfferings : field === 'serviceOfferings' ? onboarding.serviceOfferings : onboarding.rentalItems;
+      const next = current.includes(code) ? current : [...current, code];
+      const nextOnboarding = { ...onboarding, [field]: next };
+      patchOnboarding({ [field]: next });
+      const section = addCatalogGroup === 'drink_offerings' ? 'drinks' : addCatalogGroup === 'service_offerings' ? 'service' : 'rentals';
+      setSections((currentSections) => currentSections.includes(section) ? currentSections : [...currentSections, section]);
+      try {
+        await saveVendorOnboarding(offeringRequest(nextOnboarding, selectedCuisineRegions)).unwrap();
+      } catch (saveCause) {
+        showIssues(apiMessage(saveCause, tl('The option was added, but your profile could not be saved. Try again.', 'De optie is toegevoegd, maar je profiel kon niet worden opgeslagen. Probeer het opnieuw.')), errorsOf(saveCause));
+      }
+      setAddCatalogGroup(null);
+      setAddCatalogName('');
+      setAddCatalogError('');
+    } catch (cause) {
+      setAddCatalogError(catalogErrorOf(cause, tl('Could not add this option. Try again.', 'Deze optie kon niet worden toegevoegd. Probeer het opnieuw.')));
+    }
+  };
+
   const toggleOffer = (field: 'drinkOfferings' | 'serviceOfferings' | 'rentalItems', errorKey: string, value: string) => {
     clearField(errorKey);
     const current = field === 'drinkOfferings' ? onboarding.drinkOfferings : field === 'serviceOfferings' ? onboarding.serviceOfferings : onboarding.rentalItems;
@@ -531,6 +600,7 @@ export default function VendorOnboardingScreen() {
 
   const finish = (email: string, plan: PlanName) => {
     hydrate({ session: { hasProviderProfile: true, vendorProfileComplete: 1 } });
+    store.dispatch(api.util.invalidateTags(['Dashboard', 'VendorOffering', 'Lead', 'VendorProfile', 'VendorOnboarding', 'Subscription']));
     submitOnboarding({
       ...onboarding,
       email,
@@ -540,7 +610,7 @@ export default function VendorOnboardingScreen() {
       accountCreated: true,
       plan,
     });
-    router.replace('/vendor' as never);
+    router.replace('/vendor/(tabs)' as never);
   };
 
   const submit = async () => {
@@ -584,12 +654,14 @@ export default function VendorOnboardingScreen() {
         setPlanConfirm(changeConfirmMessage(preview.change.action, preview.change, chosen.name));
         return;
       }
-      const result = await applyPlanChange(
-        selectedPlan,
-        (payload) => changeSubscription(payload).unwrap(),
-        (payload) => verifyPayment(payload).unwrap(),
+      const result = await runOnboardingCheckout(openMollieCheckout, (launch) =>
+        applyPlanChange(
+          selectedPlan,
+          (payload) => changeSubscription(payload).unwrap(),
+          (payload) => verifyPayment(payload).unwrap(),
+          launch,
+        ),
       );
-      await subscriptionQuery.refetch();
       if (result.refundedCents > 0) setPlanNotice(tx('The small approval amount has been refunded.'));
       if (result.status === 'failed') {
         setError(tx('Mollie did not complete this payment.'));
@@ -768,6 +840,7 @@ export default function VendorOnboardingScreen() {
               })}
               errors={[...new Set(['offerings', 'custom_cuisines', 'cuisine_regions', 'cuisines', 'drink_offerings', 'service_offerings', 'rental_items']
                 .map(fieldError).filter(Boolean))]}
+              onAdd={openCatalogAdd}
             />
           </FieldAnchor>
         </View>
@@ -1064,18 +1137,36 @@ export default function VendorOnboardingScreen() {
       <OnboardingSheet visible={menuPopup === 'drinks'} onClose={() => setMenuPopup(null)} onBack={() => setMenuPopup(null)}>
         <SectionTitle title={optionLabel(lists.onboardingSections, 'drinks')} subtitle={tl('Choose the drinks you offer.', 'Kies de dranken die je aanbiedt.')} />
         <ChipGroup options={lists.drinkOfferings.map((item) => item.value)} selected={onboarding.drinkOfferings} onToggle={(value) => toggleOffer('drinkOfferings', 'drink_offerings', value)} labelOf={(value) => optionLabel(lists.drinkOfferings, value)} />
+        <Button variant="secondary" label={tl('Add option', 'Optie toevoegen')} onPress={() => openCatalogAdd('drinks')} />
         <Button label={tx('Done')} onPress={() => setMenuPopup(null)} />
       </OnboardingSheet>
       <OnboardingSheet visible={menuPopup === 'services'} onClose={() => setMenuPopup(null)} onBack={() => setMenuPopup(null)}>
         <SectionTitle title={optionLabel(lists.onboardingSections, 'service')} subtitle={tl('Choose the services you offer.', 'Kies de diensten die je aanbiedt.')} />
         <ChipGroup options={lists.serviceOfferings.map((item) => item.value)} selected={onboarding.serviceOfferings} onToggle={(value) => toggleOffer('serviceOfferings', 'service_offerings', value)} labelOf={(value) => optionLabel(lists.serviceOfferings, value)} />
+        <Button variant="secondary" label={tl('Add option', 'Optie toevoegen')} onPress={() => openCatalogAdd('services')} />
         <Button label={tx('Done')} onPress={() => setMenuPopup(null)} />
       </OnboardingSheet>
       <OnboardingSheet visible={menuPopup === 'rentals'} onClose={() => setMenuPopup(null)} onBack={() => setMenuPopup(null)}>
         <SectionTitle title={optionLabel(lists.onboardingSections, 'rentals')} subtitle={tl('Choose the items you rent out.', 'Kies de artikelen die je verhuurt.')} />
         <ChipGroup options={lists.rentalItems.map((item) => item.value)} selected={onboarding.rentalItems} onToggle={(value) => toggleOffer('rentalItems', 'rental_items', value)} labelOf={(value) => optionLabel(lists.rentalItems, value)} />
+        <Button variant="secondary" label={tl('Add option', 'Optie toevoegen')} onPress={() => openCatalogAdd('rentals')} />
         <Button label={tx('Done')} onPress={() => setMenuPopup(null)} />
       </OnboardingSheet>
+      <CatalogAddDialog
+        visible={Boolean(addCatalogGroup)}
+        title={tl('Add option', 'Optie toevoegen')}
+        hint={tl('This option becomes available for everyone. We review new options for duplicates and may rename them.', 'Deze optie wordt voor iedereen beschikbaar. We controleren nieuwe opties op duplicaten en kunnen de naam aanpassen.')}
+        nameLabel={tl('Option name', 'Naam van de optie')}
+        placeholder={tl('e.g. Mocktails', 'bijv. Mocktails')}
+        addLabel={tl('Add', 'Toevoegen')}
+        cancelLabel={tl('Cancel', 'Annuleren')}
+        name={addCatalogName}
+        error={addCatalogError}
+        loading={addCatalogState.isLoading || saving}
+        onChangeName={(value) => { setAddCatalogName(value); setAddCatalogError(''); }}
+        onSubmit={() => void submitCatalogAdd()}
+        onClose={closeCatalogAdd}
+      />
     </Screen>
   );
 }

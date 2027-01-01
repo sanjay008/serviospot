@@ -2,17 +2,19 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { useGetVendorOnboardingQuery, useSaveVendorOnboardingMutation } from '@/api';
+import { useAddCatalogOptionMutation, useGetAppOptionsQuery, useGetVendorOnboardingQuery, useSaveVendorOnboardingMutation } from '@/api';
 import { fieldErrorsOf } from '@/api/fieldErrors';
 import { isUpgradeRequired, planFeaturesOf, serviceGroupsOf } from '@/payments/planFeatures';
 import { palette } from '@/flow2/constants/theme';
-import { useAppOptions, type AppChoice } from '@/flow2/data/appOptions';
+import { mergeAppOptions, useAppOptions, type AppChoice } from '@/flow2/data/appOptions';
+import { catalogChoices, catalogErrorOf, catalogLang, catalogNameIssue, catalogOptionOf, isCatalogGroup, type CatalogGroup } from '@/flow2/data/catalogOption';
 import { profileErrors } from '@/flow2/data/profileErrors';
 import { activeOfferings, categories, initialSections, toggle, toggleRegion, type OfferingDraft } from '@/flow2/data/profileOfferings';
 import { useApp } from '@/flow2/state/app';
 import { useType } from '@/hooks/use-type';
 import { Button } from './Button';
 import { Card } from './Card';
+import { CatalogAddDialog } from './CatalogAddDialog';
 import { Header } from './Header';
 import { Icon } from './Icon';
 import { Notice } from './Notice';
@@ -30,6 +32,9 @@ type Page = {
 
 const FOCUS_PAGES = ['cuisine_regions', 'drink_offerings', 'service_offerings', 'rental_items'] as const;
 type FocusPage = typeof FOCUS_PAGES[number];
+function isCatalogPage(id?: string): id is CatalogGroup {
+  return isCatalogGroup(id);
+}
 
 function focusOf(value?: string): FocusPage | undefined {
   if (value === 'cuisine' || value === 'cuisines') return 'cuisine_regions';
@@ -50,11 +55,13 @@ function sectionsForFocus(draft: OfferingDraft, focus?: FocusPage) {
 
 export function ProfileOfferings({ initial, focus: focusParam }: { initial: OfferingDraft; focus?: string }) {
   const focus = focusOf(focusParam);
-  const { t } = useApp();
+  const { t, lang } = useApp();
   const type = useType();
   const options = useAppOptions();
+  const optionsQuery = useGetAppOptionsQuery(lang);
   const scroll = useRef<ScrollView>(null);
   const [save, { isLoading }] = useSaveVendorOnboardingMutation();
+  const [addCatalogOption, addState] = useAddCatalogOptionMutation();
   const onboardingQuery = useGetVendorOnboardingQuery();
   const maxServices = planFeaturesOf(onboardingQuery.data).maxServices;
   const savedGroups = serviceGroupsOf(onboardingQuery.data);
@@ -70,6 +77,9 @@ export function ProfileOfferings({ initial, focus: focusParam }: { initial: Offe
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [addName, setAddName] = useState('');
+  const [addError, setAddError] = useState('');
   const selection = activeOfferings(draft, sections);
   const regions = options.cuisineRegions.filter((region) => selection.cuisine_regions.includes(region.value));
   const pages: Page[] = [];
@@ -152,15 +162,6 @@ export function ProfileOfferings({ initial, focus: focusParam }: { initial: Offe
     if (previous && !saved) return go(previous);
     leave();
   };
-  useFocusEffect(useCallback(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (isLoading) return true;
-      if (!previous || saved) return false;
-      go(previous);
-      return true;
-    });
-    return () => subscription.remove();
-  }, [previous, isLoading, saved, go]));
 
   const showFailure = (reply: unknown) => {
     const fields = profileErrors(fieldErrorsOf(reply), selection.cuisines, regions);
@@ -214,10 +215,78 @@ export function ProfileOfferings({ initial, focus: focusParam }: { initial: Offe
     return choice ? t(choice.label) : code;
   }).join(', ');
   const headerTitle = page?.title || t('Cuisine & offerings');
+  const canAddOption = Boolean(page && isCatalogPage(page.id) && !saved);
+  const closeAdd = () => {
+    if (addState.isLoading) return;
+    setAddOpen(false);
+    setAddName('');
+    setAddError('');
+  };
+  const submitAdd = async () => {
+    if (!page || !isCatalogPage(page.id) || addState.isLoading) return;
+    const name = addName.trim();
+    const issue = catalogNameIssue(name);
+    if (issue === 'short') {
+      setAddError(t({ en: 'Enter a name with at least 2 characters.', nl: 'Vul een naam in van minstens 2 tekens.' }));
+      return;
+    }
+    if (issue === 'long') {
+      setAddError(t({ en: 'Use a name of 80 characters or fewer.', nl: 'Gebruik een naam van maximaal 80 tekens.' }));
+      return;
+    }
+    if (issue === 'punctuation') {
+      setAddError(t({ en: 'Enter a name with letters or numbers.', nl: 'Vul een naam in met letters of cijfers.' }));
+      return;
+    }
+    setAddError('');
+    const optionLang = catalogLang(lang);
+    try {
+      const reply = await addCatalogOption({ group: page.id, name, lang: optionLang }).unwrap();
+      const option = catalogOptionOf(reply);
+      if (!option) {
+        setAddError(t({ en: 'Could not add this option. Try again.', nl: 'Deze optie kon niet worden toegevoegd. Probeer het opnieuw.' }));
+        return;
+      }
+      const refreshed = await optionsQuery.refetch();
+      const found = catalogChoices(mergeAppOptions(refreshed.data), page.id).find((choice) => choice.value === option.code);
+      const code = found?.value ?? option.code;
+      const nextDraft = draft[page.id].includes(code) ? draft : { ...draft, [page.id]: [...draft[page.id], code] };
+      setDraft(nextDraft);
+      setAddOpen(false);
+      setAddName('');
+      setAddError('');
+      try {
+        const savedReply = await save({ step: 2, ...activeOfferings(nextDraft, sections) }).unwrap();
+        if (showFailure(savedReply)) return;
+      } catch (saveCause) {
+        if (!showFailure(saveCause)) {
+          setError(t({ en: 'The option was added, but your profile could not be saved. Try again.', nl: 'De optie is toegevoegd, maar je profiel kon niet worden opgeslagen. Probeer het opnieuw.' }));
+        }
+      }
+    } catch (cause) {
+      setAddError(catalogErrorOf(cause, t({ en: 'Could not add this option. Try again.', nl: 'Deze optie kon niet worden toegevoegd. Probeer het opnieuw.' })));
+    }
+  };
+  useFocusEffect(useCallback(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (isLoading) return true;
+      if (!previous || saved) return false;
+      go(previous);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [previous, isLoading, saved, go]));
 
   return (
     <Screen scrollRef={scroll}
-      header={<Header title={focus ? headerTitle : t('Cuisine & offerings')} subtitle={saved || focus ? undefined : step} back onBack={back} />}
+      header={<Header title={focus ? headerTitle : t('Cuisine & offerings')} subtitle={saved || focus ? undefined : step} back onBack={back}
+        right={canAddOption ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={t({ en: 'Add option', nl: 'Optie toevoegen' })}
+            onPress={() => { setAddError(''); setAddOpen(true); }}
+            style={({ pressed }) => [styles.addButton, pressed && styles.addButtonPressed]}>
+            <Icon name="plus" color={palette.white} size={21} />
+          </Pressable>
+        ) : undefined} />}
       footer={
         <View style={styles.footer}>
           {extraServices ? <Notice tone="warning" body={t({ en: 'Some selected services are hidden from customers. Upgrade your plan or remove extra services.', nl: 'Sommige gekozen diensten zijn verborgen voor klanten. Upgrade je abonnement of verwijder extra diensten.' })} /> : null}
@@ -268,6 +337,24 @@ export function ProfileOfferings({ initial, focus: focusParam }: { initial: Offe
           ))}
         </>
       )}
+      <CatalogAddDialog
+        visible={addOpen}
+        title={t({ en: 'Add option', nl: 'Optie toevoegen' })}
+        hint={t({
+          en: 'This option becomes available for everyone. We review new options for duplicates and may rename them.',
+          nl: 'Deze optie wordt voor iedereen beschikbaar. We controleren nieuwe opties op duplicaten en kunnen de naam aanpassen.',
+        })}
+        nameLabel={t({ en: 'Option name', nl: 'Naam van de optie' })}
+        placeholder={t({ en: 'e.g. Mocktails', nl: 'bijv. Mocktails' })}
+        addLabel={t({ en: 'Add', nl: 'Toevoegen' })}
+        cancelLabel={t({ en: 'Cancel', nl: 'Annuleren' })}
+        name={addName}
+        error={addError}
+        loading={addState.isLoading || isLoading}
+        onChangeName={(value) => { setAddName(value); setAddError(''); }}
+        onSubmit={() => void submitAdd()}
+        onClose={closeAdd}
+      />
     </Screen>
   );
 }
@@ -287,4 +374,6 @@ const styles = StyleSheet.create({
   filled: { backgroundColor: palette.accentDark, borderColor: palette.accentDark },
   edit: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   editText: { color: palette.accentDark, fontWeight: '700' },
+  addButton: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: palette.accentDark, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center' },
+  addButtonPressed: { opacity: 0.82, transform: [{ scale: 0.96 }] },
 });

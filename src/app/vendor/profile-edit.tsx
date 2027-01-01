@@ -223,7 +223,7 @@ export default function VendorProfileEditScreen() {
 
       <Card style={styles.form}>
         <Text style={[styles.sectionTitle, { fontSize: type.sectionTitle }]}>{ui('Business details')}</Text>
-        <Input label={tx('Public profile name')} value={profileName} onChangeText={setProfileName} placeholder={tx('Name customers will see')} autoCapitalize="words" />
+        <Input label={tx('Public profile name')} required value={profileName} onChangeText={setProfileName} placeholder={tx('Name customers will see')} autoCapitalize="words" />
         <Input label={tx('Business name')} value={company} onChangeText={setCompany} placeholder={tx('Your business name')} autoCapitalize="words" />
         <Input label={tx('City')} value={city} onChangeText={setCity} placeholder={tx('Your city')} autoCapitalize="words" />
         <Input label={tx('Profile description')} value={description} onChangeText={setDescription} placeholder={tx('Tell customers about your catering')} multiline />

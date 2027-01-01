@@ -1,3 +1,4 @@
+import { requestRows, type PackageRequest, type ViewAck, type ViewRequest } from '@/requests/packageRequests';
 import { api } from '@/api/baseApi';
 import type { ApiList, ApiRecord, Id, OutcomeBody, ProposalResponseBody, ReviewBody } from '@/api/types';
 
@@ -22,16 +23,20 @@ export const customerApi = api.injectEndpoints({
       query: (body) => ({ path: 'serviospot/submitRequest', body }),
       invalidatesTags: ['Request'],
     }),
-    collectDeal: build.mutation<ApiRecord, { offering_id: Id; provider_id: Id; event_date: string; city: string }>({
-      query: (body) => ({ path: 'serviospot/collectDeal', body }),
-      invalidatesTags: ['Conversation', 'Request'],
+    collectDeal: build.mutation<PackageRequest, { offering_id: Id; provider_id: Id; event_date: string; city: string }>({
+      query: (body) => ({ path: 'serviospot/collectDeal', authMode: 'body', body }),
+      invalidatesTags: ['Conversation'],
+    }),
+    markPackageRequestViewed: build.mutation<ViewAck, ViewRequest>({
+      query: (body) => ({ path: 'serviospot/markPackageRequestViewed', authMode: 'body', body }),
     }),
     startConversation: build.mutation<ApiRecord, { provider_id: Id; offering_id?: Id }>({
       query: (body) => ({ path: 'serviospot/startConversation', body }),
       invalidatesTags: ['Conversation'],
     }),
     getRequests: build.query<ApiList, void>({
-      query: () => ({ path: 'serviospot/getRequests' }),
+      query: () => ({ path: 'serviospot/getRequests', authMode: 'body' }),
+      transformResponse: (data: ApiList | ApiRecord) => requestRows(data, 'requests'),
       providesTags: ['Request'],
     }),
     getRequestDetails: build.query<ApiRecord, Id>({
@@ -96,6 +101,7 @@ export const {
   useSaveRequestDraftMutation,
   useSubmitRequestMutation,
   useCollectDealMutation,
+  useMarkPackageRequestViewedMutation,
   useStartConversationMutation,
   useGetRequestsQuery,
   useGetRequestDetailsQuery,

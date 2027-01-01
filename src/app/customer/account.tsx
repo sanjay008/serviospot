@@ -6,7 +6,7 @@ import { router, useIsFocused } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { API_ENABLED, useGetMeQuery } from '@/api';
-import { textOf } from '@/api/mappers';
+import { customerMeRecord, personNameFrom, textOf, usablePersonName } from '@/api/mappers';
 import { useProfileAvatarUri } from '@/hooks/use-profile-avatar';
 import { RoleSwitch } from '@/components/RoleSwitch';
 import { Button } from '@/flow2/components/Button';
@@ -29,10 +29,10 @@ export default function CustomerAccountScreen() {
     skip: !focused || !API_ENABLED || !restored || !session.signedIn || session.mode !== 'customer' || session.accountId === undefined,
     refetchOnMountOrArgChange: true,
   });
-  const me = session.signedIn ? meQuery.data ?? null : null;
-  const name = textOf(me, 'full_name', 'name') || customerAccount?.name || ui('Guest');
+  const me = session.signedIn ? customerMeRecord(meQuery.data) : null;
   const email = textOf(me, 'email') || customerAccount?.email || '';
-  const phone = textOf(me, 'phone', 'phone_number') || customerAccount?.phone || '';
+  const phone = textOf(me, 'phone', 'phone_number', 'whatsapp_number') || customerAccount?.phone || '';
+  const name = personNameFrom(me, phone, email) || usablePersonName(customerAccount?.name, phone, email) || ui('Guest');
   const isGuest = !session.signedIn;
   const avatarUri = useProfileAvatarUri();
 

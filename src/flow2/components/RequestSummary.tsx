@@ -46,9 +46,10 @@ export function RequestSummary({ request, hideFood = false }: { request: Request
 
       <Card>
         <SectionTitle title={t(b('Cateringperiode', 'Catering period'))} />
-        <Row label={t(b('Catering start / einde', 'Catering start / end'))} value={`${request.start || '19:00'} - ${request.end || '22:00'}`} />
+        {request.fulfilment === 'onsite'
+          ? <Row label={t(b('Start / einde catering', 'Start / end catering'))} value={`${request.start || '—'} - ${request.end || '—'}`} />
+          : <Row label={request.fulfilment === 'pickup' ? t(b('Ophaaltijd', 'Pickup time')) : t(b('Bezorgtijd', 'Delivery time'))} value={request.handoverTime || '—'} />}
         <Row label={t(b('Bezorgen, ophalen of service', 'Pickup, delivery or service'))} value={labelOf(lists.fulfilments, request.fulfilment, lang)} />
-        {request.staff === 'no' ? <Row label={t(b('Bezorg- / ophaaltijd', 'Delivery / pickup time'))} value={request.handoverTime} /> : null}
       </Card>
 
       {hideFood ? null : (
@@ -66,16 +67,13 @@ export function RequestSummary({ request, hideFood = false }: { request: Request
 
       <Card>
         <SectionTitle title={t(b('Bediening, taken en materialen', 'Staff, tasks and equipment'))} />
-        <Row label={t(b('Bediening', 'Staff'))} value={yesNo(request.staff)} />
-        {enabledTasks.length ? <Row label={t(b('Taken', 'Tasks'))} value={enabledTasks.map((task) => optionText(task.label, lang)).join(', ')} /> : null}
+        {request.fulfilment === 'onsite' && enabledTasks.length ? <Row label={t(b('Taken', 'Tasks'))} value={enabledTasks.map((task) => optionText(task.label, lang)).join(', ')} /> : null}
         <Row label={t(b('Servies', 'Tableware'))} value={labelOf(lists.ware, request.ware, lang)} />
-        {request.ware !== 'own' ? <Row label={t(b('Borden / bestek / glazen', 'Plates / cutlery / glasses'))} value={`${yesNo(request.plates)} / ${yesNo(request.cutlery)} / ${yesNo(request.glasses)}`} /> : null}
-        <Row label={t(b('Warmhoudbakken', 'Warming trays'))} value={yesNo(request.warm)} />
       </Card>
 
       <Card>
         <SectionTitle title={t(b('Extra wensen en dieet', 'Extra wishes and diet'))} />
-        <Row label={t(b('Drank', 'Drinks'))} value={(request.requestedDrinks ?? []).length ? (request.requestedDrinks ?? []).map((code) => labelOf(lists.drinkOfferings, code, lang)).join(', ') : yesNo(request.drinks)} />
+        {(request.requestedDrinks ?? []).length ? <Row label={t(b('Drank', 'Drinks'))} value={(request.requestedDrinks ?? []).map((code) => labelOf(lists.drinkOfferings, code, lang)).join(', ')} /> : null}
         {(request.requestedServices ?? []).length ? <Row label={t(b('Diensten', 'Services'))} value={(request.requestedServices ?? []).map((code) => labelOf(lists.serviceOfferings, code, lang)).join(', ')} /> : null}
         {(request.requestedRentals ?? []).length ? <Row label={t(b('Verhuur', 'Rental'))} value={(request.requestedRentals ?? []).map((code) => labelOf(lists.rentalItems, code, lang)).join(', ')} /> : null}
         {hideFood ? null : <Row label={t(b('Halal vereist', 'Halal required'))} value={yesNo(request.halal)} />}

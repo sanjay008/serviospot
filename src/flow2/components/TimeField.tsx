@@ -29,6 +29,7 @@ export function TimeField({
   placeholder = 'HH:mm',
   hint,
   error,
+  required = false,
 }: {
   label: string;
   value: string;
@@ -36,6 +37,7 @@ export function TimeField({
   placeholder?: string;
   hint?: string;
   error?: string;
+  required?: boolean;
 }) {
   const ui = useUiText();
   const type = useType();
@@ -55,7 +57,7 @@ export function TimeField({
 
   return (
     <View style={styles.wrap}>
-      <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>{label}</Text>
+      <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>{label}{required ? <Text style={styles.required}> *</Text> : null}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={ui('Choose time for {label}', { label })}
@@ -125,6 +127,7 @@ export function TimeField({
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xs },
   label: { fontWeight: '700', color: palette.ink },
+  required: { color: palette.danger, fontWeight: '800' },
   field: {
     ...market.field,
     paddingHorizontal: spacing.lg,

@@ -1,6 +1,6 @@
 import { FloatingBarHeight } from '@/hooks/use-tab-bar-style';
 import { market } from '@/components/MarketDesign';
-import { useUiText } from '@/localization/useUiText';
+import { usePackageText } from '@/localization/usePackageText';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useContext, useMemo, useState } from 'react';
@@ -17,8 +17,7 @@ import { ProfileAvatarButton } from '@/flow2/components/ProfileAvatarButton';
 import { Screen } from '@/flow2/components/Screen';
 import { palette, spacing } from '@/flow2/constants/theme';
 import { bannerSizeOf, bannerSlidesOf } from '@/flow2/data/banners';
-import { packageImageUrl, packageMoney } from '@/flow2/data/packages';
-import { b } from '@/flow2/data/options';
+import { packageGroup, packagePriceType, packageImageUrl, packageMoney } from '@/flow2/data/packages';
 import { useCustomerDiscovery } from '@/flow2/data/useCustomerDiscovery';
 import { usePackageOptions } from '@/flow2/data/usePackageOptions';
 import { useApp } from '@/flow2/state/app';
@@ -36,19 +35,16 @@ type PackageCard = {
   priceUnit?: string;
   serves?: string;
   category?: string;
-  dishes: string[];
-  tags: string[];
-  description?: string;
 };
 
 export default function CustomerPackagesScreen() {
-  const ui = useUiText();
+  const ui = usePackageText();
   const tabHeight = useContext(FloatingBarHeight);
-  const { t, lang } = useApp();
+  const { lang } = useApp();
   const { session, restored } = useSession();
   const type = useType();
   const discovery = useCustomerDiscovery();
-  const { categories, capabilities, diet, labels } = usePackageOptions();
+  const { categories, labels } = usePackageOptions();
   const enabled = API_ENABLED && discovery.focused && restored && (!session.signedIn || session.mode === 'customer');
   const signedIn = enabled && session.signedIn;
   const favoritesOnly = signedIn && discovery.savedFilter.favoritesOnly;
@@ -63,7 +59,7 @@ export default function CustomerPackagesScreen() {
     if (dedicated.length || bannersQuery.isSuccess) return dedicated;
     return bannerSlidesOf(resultsQuery.data, 'packages');
   }, [bannersQuery.data, bannersQuery.isSuccess, resultsQuery.data]);
-  const isLoading = (favoritesOnly ? favoritesQuery.isLoading || packagesQuery.isLoading : resultsQuery.isLoading) || (API_ENABLED && (!restored || (enabled && resultsQuery.isUninitialized)));
+  const isLoading = (favoritesOnly ? favoritesQuery.isLoading || packagesQuery.isLoading : resultsQuery.isLoading || (resultsQuery.isFetching && resultsQuery.data == null)) || (API_ENABLED && (!restored || (enabled && resultsQuery.isUninitialized)));
   const packages = useMemo(
     () => {
       const favoriteRows = rowsOf(favoritesQuery.data);
@@ -85,26 +81,26 @@ export default function CustomerPackagesScreen() {
         return [nested];
       }) : [];
       return [...listed, ...extra]
-        .map((row) => mapPackage(row, lang, labels, categories, capabilities, diet))
+        .map((row) => mapPackage(row, lang, ui, labels, categories))
         .filter((item) => item.id);
     },
-    [capabilities, categories, diet, favoritesOnly, favoritesQuery.data, labels, lang, resultsQuery.data],
+    [ui, categories, favoritesOnly, favoritesQuery.data, labels, lang, resultsQuery.data],
   );
 
   return (
     <Screen scroll={false} bottomInset={0} canvas={palette.bg} loading={isLoading} style={styles.screen}>
       <View style={[market.hero, styles.header]}>
         <View style={styles.headerCopy}>
-          <Text style={[styles.headerTitle, { fontSize: type.sectionTitle }]}>{t(b('Cateraar pakketten', 'Vendor packages'))}</Text>
-          <Text style={[styles.headerSub, { fontSize: type.small }]}>{t(b('Pakketten van cateraars bij jou in de buurt', 'Packages from caterers near you'))}</Text>
+          <Text style={[styles.headerTitle, { fontSize: type.sectionTitle }]}>{ui('Vendor packages')}</Text>
+          <Text style={[styles.headerSub, { fontSize: type.small }]}>{ui('Packages from caterers near you')}</Text>
         </View>
         <ProfileAvatarButton />
       </View>
 
-      {!API_ENABLED ? <EmptyState title={ui('API unavailable')} body={ui('Enable the backend API to load packages.')} /> : resultsQuery.isError ? (
+      {!API_ENABLED ? <EmptyState title={ui('API unavailable')} body={ui('Enable the backend API to load packages.')} /> : resultsQuery.isError && !resultsQuery.isFetching && resultsQuery.data == null ? (
         <View style={styles.loadError}>
-          <EmptyState title={t(b('Pakketten laden niet', 'Could not load packages'))} body={t(b('De server kon de pakketten niet laden. Probeer opnieuw.', 'The server could not load packages. Please try again.'))} />
-          <Button label={t(b('Opnieuw proberen', 'Try again'))} variant="secondary" onPress={() => { void resultsQuery.refetch(); }} />
+          <EmptyState title={ui('Could not load packages')} body={ui('The server could not load packages. Please try again.')} />
+          <Button label={ui('Try again')} variant="secondary" onPress={() => { void resultsQuery.refetch(); }} />
         </View>
       ) : (
         <FlatList
@@ -121,19 +117,19 @@ export default function CustomerPackagesScreen() {
                 onPressProvider={(providerId) => router.push(`/customer/provider/${providerId}` as never)}
               />
               <View style={styles.resultsHeading}>
-                <Text style={[styles.resultsTitle, { fontSize: type.cardTitle, lineHeight: type.cardTitle + 4 }]}>{t(b('Beschikbare pakketten', 'Available packages'))}</Text>
+                <Text style={[styles.resultsTitle, { fontSize: type.cardTitle, lineHeight: type.cardTitle + 4 }]}>{ui('Available packages')}</Text>
                 <Text style={[styles.count, { fontSize: type.small }]}>{packages.length}</Text>
               </View>
             </View>
           }
           ListEmptyComponent={<EmptyState
             icon="box"
-            title={t(b('Geen pakketten gevonden', 'No packages found'))}
+            title={ui('No packages found')}
             body={favoritesOnly
-              ? t(b('Je hebt nog geen favoriete pakketten.', 'You have no favorite packages yet.'))
+              ? ui('You have no favorite packages yet.')
               : filterOn
-              ? t(b('Pas de filters op Home aan om andere pakketten te zien.', 'Change the Home filters to see other packages.'))
-              : t(b('Er zijn nog geen pakketten beschikbaar.', 'No packages are available yet.'))}
+              ? ui('Change the Home filters to see other packages.')
+              : ui('No packages are available yet.')}
           />}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           renderItem={({ item }) => (
@@ -153,8 +149,6 @@ function PackageOfferCard({ item, onPress }: { item: PackageCard; onPress: () =>
   const [failed, setFailed] = useState(false);
   const showImage = !!item.image && !failed;
   const meta = [item.city, item.serves, item.category].filter(Boolean).join(' · ');
-  const dishes = item.dishes.slice(0, 2).join(' · ');
-  const extra = item.tags[0] || item.description;
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
       {showImage ? (
@@ -173,9 +167,6 @@ function PackageOfferCard({ item, onPress }: { item: PackageCard; onPress: () =>
         </View>
         <Text style={[styles.caterer, { fontSize: type.caption, lineHeight: type.caption + 3 }]} numberOfLines={1}>{item.caterer}</Text>
         {meta ? <Text style={[styles.meta, { fontSize: type.caption, lineHeight: type.caption + 3 }]} numberOfLines={1}>{meta}</Text> : null}
-        {dishes ? <Text style={[styles.dishes, { fontSize: type.caption, lineHeight: type.caption + 3 }]} numberOfLines={1}>{dishes}</Text> : extra ? (
-          <Text style={[styles.extra, { fontSize: type.caption, lineHeight: type.caption + 3 }]} numberOfLines={1}>{extra}</Text>
-        ) : null}
       </View>
       <View style={styles.action}>
         <Icon name="chevron" color={palette.accentDark} size={16} />
@@ -187,52 +178,31 @@ function PackageOfferCard({ item, onPress }: { item: PackageCard; onPress: () =>
 function mapPackage(
   row: ApiRecord,
   lang: string,
+  ui: ReturnType<typeof usePackageText>,
   labels: (choices: { code: string; label: string }[], code: string) => string,
   categories: { code: string; label: string }[],
-  capabilities: { code: string; label: string }[],
-  diet: { code: string; label: string }[],
 ): PackageCard {
   const nested = row.provider && typeof row.provider === 'object' ? row.provider as ApiRecord : row.vendor && typeof row.vendor === 'object' ? row.vendor as ApiRecord : null;
   const image = packageImageUrl({ image: textOf(row, 'image'), photo: textOf(row, 'photo') });
   const cents = centsOf(row, 'price_cents') ?? centsOf(row, 'starting_price_cents');
   const guests = Number(row.number_of_guests ?? row.serves ?? row.guest_count);
   const serves = Number.isFinite(guests) && guests > 0
-    ? (lang === 'nl' ? `Voor ${guests} gasten` : lang === 'ar' ? `لـ ${guests} ضيوف` : `Serves ${guests}`)
+    ? ui('Serves {count}', { count: guests })
     : undefined;
-  const unit = (textOf(row, 'price_type', 'price_unit', 'unit') || '').toLowerCase();
-  const dishes = listOf(row.dishes);
-  const tags = [...listOf(row.capabilities).map((code) => labels(capabilities, code)), ...listOf(row.diet).map((code) => labels(diet, code))];
+  const unit = packagePriceType(textOf(row, 'price_type', 'price_unit', 'unit'));
   const categoryCode = textOf(row, 'category', 'category_name');
   return {
     id: String(row.offering_id ?? row.package_id ?? row.id ?? ''),
     providerId: String(row.provider_id ?? row.vendor_id ?? nested?.provider_id ?? nested?.id ?? ''),
-    title: present(textOf(row, 'title', 'name', 'package_name', 'offering_name')) || (lang === 'nl' ? 'Pakket' : 'Package'),
-    caterer: present(textOf(row, 'business_name', 'provider_name', 'vendor_name') || textOf(nested, 'business_name', 'display_name', 'name')) || (lang === 'nl' ? 'Cateraar' : 'Caterer'),
+    title: present(textOf(row, 'title', 'name', 'package_name', 'offering_name')) || ui('Package'),
+    caterer: present(textOf(row, 'business_name', 'provider_name', 'vendor_name') || textOf(nested, 'business_name', 'display_name', 'name')) || ui('Caterer'),
     city: present(textOf(row, 'city') || textOf(nested, 'city')),
     image,
     price: cents == null ? undefined : packageMoney(cents, row.currency, lang),
-    priceUnit: unit === 'per_person' || unit === 'person' ? (lang === 'nl' ? 'p.p.' : 'per person') : undefined,
+    priceUnit: unit === 'per_person' ? ui('per person') : unit === 'per_hour' ? ui('per hour') : unit === 'fixed' ? ui('total') : undefined,
     serves,
-    category: categoryCode ? labels(categories, categoryCode) : undefined,
-    dishes,
-    tags,
-    description: present(textOf(row, 'description', 'details', 'package_description')),
+    category: categoryCode ? labels(categories, packageGroup(categoryCode)?.code ?? categoryCode) : undefined,
   };
-}
-
-function listOf(value: unknown) {
-  if (Array.isArray(value)) {
-    return value.flatMap((item) => {
-      if (typeof item === 'string' && item.trim()) return [item.trim()];
-      if (item && typeof item === 'object') {
-        const text = textOf(item as ApiRecord, 'name', 'title', 'label', 'code');
-        return text ? [text] : [];
-      }
-      return [];
-    });
-  }
-  if (typeof value === 'string' && value.trim()) return value.split(/[,;]/).map((item) => item.trim()).filter(Boolean);
-  return [];
 }
 
 function present(value?: string | null) {
@@ -281,7 +251,5 @@ const styles = StyleSheet.create({
   price: { flexShrink: 0, maxWidth: '42%', color: palette.accentDark, fontWeight: '800', textAlign: 'right' },
   caterer: { color: palette.accentDark, fontWeight: '700' },
   meta: { color: palette.muted, fontWeight: '600' },
-  dishes: { color: palette.inkSecondary, fontWeight: '500' },
-  extra: { color: palette.muted, fontWeight: '500' },
   action: { width: 22, alignItems: 'center', justifyContent: 'center' },
 });

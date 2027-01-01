@@ -34,7 +34,7 @@ import {
   useSaveVendorOnboardingMutation,
   useSaveVerificationMutation,
 } from '@/api';
-import { recordOf, rowsOf, textOf } from '@/api/mappers';
+import { recordOf, rowsOf, serviceRadiusKm, textOf } from '@/api/mappers';
 import { fieldErrorsOf } from '@/api/fieldErrors';
 import { profileErrors, validateDelivery, type ProfileErrors } from '@/flow2/data/profileErrors';
 import { Stepper } from '@/flow2/components/Stepper';
@@ -51,7 +51,7 @@ import { useType } from '@/hooks/use-type';
 import { clearMollieSuccess, currentMollieSuccess, subscribeMollieSuccess } from '@/payments/mollie';
 import { useApp as useSession } from '@/state/store';
 
-const STEP_IDS = ['verification', 'services', 'delivery', 'area', 'availability', 'templates', 'reviews', 'subscription'] as const;
+const STEP_IDS = ['verification', 'services', 'delivery', 'area', 'availability', 'templates', 'reviews', 'subscription', 'visibility'] as const;
 type GuestLimits = {
   min_delivery: string;
   max_delivery: string;
@@ -145,10 +145,10 @@ function GuestLimitInputs({ values, setValues, minKey, maxKey, tx, field, clear 
   return (
     <View style={styles.limitRow}>
       <View style={styles.limitColumn}>
-        <Input label={tx('Minimum guests')} {...field(minKey)} value={values[minKey] ?? ''} onChangeText={(value) => { clear(minKey); setValues((current) => ({ ...current, [minKey]: value.replace(/\D/g, '') })); }} keyboardType="number-pad" />
+        <Input label={tx('Minimum guests')} required {...field(minKey)} value={values[minKey] ?? ''} onChangeText={(value) => { clear(minKey); setValues((current) => ({ ...current, [minKey]: value.replace(/\D/g, '') })); }} keyboardType="number-pad" />
       </View>
       <View style={styles.limitColumn}>
-        <Input label={tx('Maximum guests')} {...field(maxKey)} value={values[maxKey] ?? ''} onChangeText={(value) => { clear(maxKey); setValues((current) => ({ ...current, [maxKey]: value.replace(/\D/g, '') })); }} keyboardType="number-pad" />
+        <Input label={tx('Maximum guests')} required {...field(maxKey)} value={values[maxKey] ?? ''} onChangeText={(value) => { clear(maxKey); setValues((current) => ({ ...current, [maxKey]: value.replace(/\D/g, '') })); }} keyboardType="number-pad" />
       </View>
     </View>
   );
@@ -212,11 +212,13 @@ export default function CompleteProfileScreen() {
     if (savedKvk) setKvk(savedKvk);
     if (savedVat) setVat(savedVat);
     const prefs = recordOf(prefsQuery.data, 'preferences') ?? prefsQuery.data;
-    if (prefs && typeof prefs === 'object') {
-      const radius = (prefs as { radius_km?: unknown }).radius_km;
-      if (typeof radius === 'number') setRadiusKm(String(radius));
-    }
-  }, [prefsQuery.data, vendorProfileQuery.data]);
+    const savedOnboarding = recordOf(vendorOnboardingQuery.data, 'onboarding', 'vendor_onboarding') ?? vendorOnboardingQuery.data;
+    const prefsRadius = prefs && typeof prefs === 'object' ? (prefs as { radius_km?: unknown }).radius_km : undefined;
+    const onboardingRadius = savedOnboarding && typeof savedOnboarding === 'object' && !Array.isArray(savedOnboarding)
+      ? (savedOnboarding as { radius_km?: unknown }).radius_km
+      : undefined;
+    setRadiusKm(String(serviceRadiusKm(prefsRadius, onboardingRadius, onboarding.radius)));
+  }, [onboarding.radius, prefsQuery.data, vendorOnboardingQuery.data, vendorProfileQuery.data]);
 
   useEffect(() => {
     const data = recordOf(vendorOnboardingQuery.data, 'onboarding', 'vendor_onboarding') ?? vendorOnboardingQuery.data;
@@ -250,7 +252,10 @@ export default function CompleteProfileScreen() {
   const savedLegalName = textOf(profile, 'legal_name', 'registered_name', 'company_legal_name') || onboarding.company;
   const savedKvk = textOf(profile, 'kvk_number', 'kvk') || onboarding.kvk;
   const prefsRecord = recordOf(prefsQuery.data, 'preferences') ?? recordOf(prefsQuery.data);
-  const savedRadius = typeof prefsRecord?.radius_km === 'number' ? prefsRecord.radius_km : undefined;
+  const saved = recordOf(vendorOnboardingQuery.data, 'onboarding', 'vendor_onboarding');
+  const savedOnboardingRadius = saved && typeof saved === 'object' ? saved.radius_km : undefined;
+  const savedRadius = serviceRadiusKm(prefsRecord?.radius_km, savedOnboardingRadius, onboarding.radius);
+  const savedCity = textOf(saved, 'city') || textOf(profile, 'city') || onboarding.city;
   const calendarDays = rowsOf(calendarQuery.data);
   const templateRows = rowsOf(templatesQuery.data);
   const reviewRows = rowsOf(reviewsQuery.data);
@@ -302,7 +307,6 @@ export default function CompleteProfileScreen() {
   const paymentMode = (textOf(plansPayload, 'payment') || textOf(subscriptionQuery.data ?? null, 'payment') || 'preview').toLowerCase();
   const mollieReady = paymentMode === 'mollie' || paymentMode === 'live';
   const verificationDone = onboarding.status === 'approved' || Boolean(savedLegalName.trim() && savedKvk.trim());
-  const saved = recordOf(vendorOnboardingQuery.data, 'onboarding', 'vendor_onboarding');
   const initial = {
     cuisine_regions: stringArray(saved?.cuisine_regions) ?? onboarding.cuisineRegions,
     cuisines: stringArray(saved?.cuisines) ?? onboarding.cuisines,
@@ -315,8 +319,8 @@ export default function CompleteProfileScreen() {
   const steps = [
     { id: 'verification', title: tx('Business verification'), detail: tx('Legal name and registration.'), icon: 'verified' as const, done: verificationDone },
     { id: 'services', title: tx('Cuisine & offerings'), detail: tx('What do you provide?'), icon: 'food' as const, done: servicesDone },
-    { id: 'delivery', title: tx('Delivery options'), detail: [delivery && tx('Delivery'), pickup && tx('Pickup'), onsite && tx('On-site')].filter(Boolean).join(', '), icon: 'check' as const, done: delivery || pickup || onsite },
-    { id: 'area', title: tx('Service area'), detail: tx('Maximum travel distance (km)'), icon: 'pin' as const, done: !!savedRadius },
+    { id: 'delivery', title: tx('Delivery options'), detail: [pickup && tx('Pickup'), delivery && tx('Delivery'), onsite && tx('On-site')].filter(Boolean).join(', '), icon: 'check' as const, done: delivery || pickup || onsite },
+    { id: 'area', title: tx('Service area'), detail: `${savedRadius} km`, icon: 'pin' as const, done: savedRadius >= 1 },
     ...(features.calendarEnabled ? [{ id: 'availability', title: tx('Availability'), detail: tx('Dates you can take bookings.'), icon: 'calendar' as const, done: calendarDays.length > 0 }] : []),
     ...(features.templatesEnabled ? [{ id: 'templates', title: tx('Quote reply templates'), detail: tx('Reusable replies for requests.'), icon: 'doc' as const, done: templateRows.length > 0 }] : []),
     { id: 'reviews', title: tx('Customer reviews'), detail: reviewsLocked ? tx('Upgrade to reply to reviews.') : firstOpenReview ? tx('A review is waiting for your reply.') : tx('Reply when a customer leaves a review.'), icon: 'star' as const, done: reviewsLocked || !firstOpenReview },
@@ -324,6 +328,10 @@ export default function CompleteProfileScreen() {
   ];
 
   const active = steps.find((step) => step.id === requested);
+  const visibilityOnly = requested === 'visibility';
+  const overview = !requested;
+  const screenTitle = visibilityOnly ? tx('Profile visibility') : active?.title ?? tx('Complete profile');
+
   useEffect(() => subscribeMollieSuccess(() => setPaidPlan(currentMollieSuccess())), []);
 
   const [errors, setErrors] = useState<ProfileErrors>({});
@@ -462,12 +470,14 @@ export default function CompleteProfileScreen() {
   return (
     <Screen
       scrollRef={scrollRef}
-      header={<Header title={tx('Complete profile')} back />}>
-      <SubscriptionCard
-        sources={[subscriptionQuery.data, vendorProfileQuery.data, dashboardQuery.data, invoicesQuery.data]}
-        onReload={() => { void Promise.all([subscriptionQuery.refetch(), vendorProfileQuery.refetch(), dashboardQuery.refetch()]); }}
-      />
-      {(active?.id === 'availability' || active?.id === 'subscription') && (
+      header={<Header title={screenTitle} back />}>
+      {(overview || requested === 'subscription') && (
+        <SubscriptionCard
+          sources={[subscriptionQuery.data, vendorProfileQuery.data, dashboardQuery.data, invoicesQuery.data]}
+          onReload={() => { void Promise.all([subscriptionQuery.refetch(), vendorProfileQuery.refetch(), dashboardQuery.refetch()]); }}
+        />
+      )}
+      {active?.id === 'subscription' && (
         <Card style={styles.subscriptionCard}>
           <View accessible={false} style={[styles.planSeal, isGold && styles.goldSeal]}>
             <View style={[styles.sealRing, isGold && styles.goldRing]}>
@@ -496,7 +506,7 @@ export default function CompleteProfileScreen() {
           )}
         </Card>
       )}
-      {steps.map((step, index) => active && active.id !== step.id ? null : (
+      {steps.map((step, index) => requested && requested !== step.id ? null : (
         <ProfileStep
           key={step.id}
           number={String(index + 1)}
@@ -521,28 +531,34 @@ export default function CompleteProfileScreen() {
           {step.id === 'delivery' ? (
             <>
               {notice('delivery')}
-                <FulfilmentToggle title={tx('Do you deliver the food?')} value={delivery} onChange={(value) => {
-                  clear('delivery', 'min_delivery', 'max_delivery', 'fulfilment');
-                  setDelivery(value);
-                }} />
-                {issue('delivery')}
-                {delivery ? <GuestLimitInputs field={field} clear={clear} values={guestLimits} setValues={setGuestLimits} minKey="min_delivery" maxKey="max_delivery" tx={tx} /> : null}
+              <View style={styles.fulfilmentBlock}>
                 <FulfilmentToggle title={tx('Can customers pick up the food?')} value={pickup} onChange={(value) => {
                   clear('pickup', 'min_pickup', 'max_pickup', 'fulfilment');
                   setPickup(value);
                 }} />
                 {issue('pickup')}
                 {pickup ? <GuestLimitInputs field={field} clear={clear} values={guestLimits} setValues={setGuestLimits} minKey="min_pickup" maxKey="max_pickup" tx={tx} /> : null}
+              </View>
+              <View style={styles.fulfilmentBlock}>
+                <FulfilmentToggle title={tx('Do you deliver the food?')} value={delivery} onChange={(value) => {
+                  clear('delivery', 'min_delivery', 'max_delivery', 'fulfilment');
+                  setDelivery(value);
+                }} />
+                {issue('delivery')}
+                {delivery ? <GuestLimitInputs field={field} clear={clear} values={guestLimits} setValues={setGuestLimits} minKey="min_delivery" maxKey="max_delivery" tx={tx} /> : null}
+              </View>
+              <View style={styles.fulfilmentBlock}>
                 <FulfilmentToggle title={tx('Do you serve food at the venue?')} value={onsite} onChange={(value) => {
                   clear('onsite', 'min_onsite', 'max_onsite', 'fulfilment');
                   setOnsite(value);
                 }} />
                 {issue('onsite')}
                 {onsite ? <GuestLimitInputs field={field} clear={clear} values={guestLimits} setValues={setGuestLimits} minKey="min_onsite" maxKey="max_onsite" tx={tx} /> : null}
-                {issue('fulfilment')}
                 <Stepper label={tx('Minimum preparation time (days)')} value={leadDays} min={0} max={30}
                   onChange={(value) => { clear('lead_days'); setLeadDays(value); }} />
                 {issue('lead_days')}
+              </View>
+              {issue('fulfilment')}
                 <Button label={tx('Save delivery options')} loading={onboardingSaveState.isLoading} variant="secondary" onPress={() => {
                   const issues = validateDelivery({ delivery, pickup, onsite }, guestLimits, radiusKm, tx);
                   if (Object.keys(issues).length) return showErrors('delivery', issues, '');
@@ -572,7 +588,7 @@ export default function CompleteProfileScreen() {
                   if (!Number.isFinite(Number(radiusKm)) || Number(radiusKm) < 1) {
                     return showErrors('area', { radius_km: tx('Enter a travel distance of at least 1 km.') }, '');
                   }
-                  void run('area', () => savePreferences({ city: onboarding.city || undefined, radius_km: Number(radiusKm) }).unwrap(), tx('Preferences saved.'));
+                  void run('area', () => savePreferences({ city: savedCity || undefined, radius_km: Number(radiusKm) }).unwrap(), tx('Preferences saved.'));
                 }} />
             </>
           ) : null}
@@ -623,23 +639,25 @@ export default function CompleteProfileScreen() {
           ) : null}
         </ProfileStep>
       ))}
-      <Card>
-        <Text style={[styles.stepTitle, { fontSize: type.cardTitle }]}>{ui('Profile visibility')}</Text>
-        <FulfilmentToggle
-          title={ui('Hide profile, keep offers visible')}
-          hint={ui('Customers cannot open your profile. Your packages and offerings stay visible.')}
-          value={hideKeepOffers}
-          disabled={!vendorProfileQuery.data || savingVisibility || vendorProfileQuery.isFetching}
-          onChange={(value) => void changeVisibility(value, true)} />
-        <FulfilmentToggle
-          title={ui('Hide profile and offers from customers')}
-          hint={ui('Customers cannot see your profile or your packages.')}
-          value={hideAll}
-          disabled={!vendorProfileQuery.data || savingVisibility || vendorProfileQuery.isFetching}
-          onChange={(value) => void changeVisibility(value, false)} />
-        {notice('visibility')}
-        {vendorProfileQuery.isError && <Button label={tx('Try again')} onPress={() => void vendorProfileQuery.refetch()} />}
-      </Card>
+      {(overview || visibilityOnly) && (
+        <Card>
+          {overview && <Text style={[styles.stepTitle, { fontSize: type.cardTitle }]}>{tx('Profile visibility')}</Text>}
+          <FulfilmentToggle
+            title={ui('Hide profile, keep offers visible')}
+            hint={ui('Customers cannot open your profile. Your packages and offerings stay visible.')}
+            value={hideKeepOffers}
+            disabled={!vendorProfileQuery.data || savingVisibility || vendorProfileQuery.isFetching}
+            onChange={(value) => void changeVisibility(value, true)} />
+          <FulfilmentToggle
+            title={ui('Hide profile and offers from customers')}
+            hint={ui('Customers cannot see your profile or your packages.')}
+            value={hideAll}
+            disabled={!vendorProfileQuery.data || savingVisibility || vendorProfileQuery.isFetching}
+            onChange={(value) => void changeVisibility(value, false)} />
+          {notice('visibility')}
+          {vendorProfileQuery.isError && <Button label={tx('Try again')} onPress={() => void vendorProfileQuery.refetch()} />}
+        </Card>
+      )}
       <Modal visible={!!calendarDialog} transparent animationType="fade" onRequestClose={() => setCalendarDialog(null)}>
         <View style={styles.popupBackdrop}>
           <View style={[styles.popupCard, market.dialog]}>
@@ -713,6 +731,10 @@ const styles = StyleSheet.create({
   hint: { color: palette.muted, lineHeight: 20 },
   formSubTitle: { color: palette.ink, fontWeight: '700', flex: 1 },
   fieldError: { color: palette.danger, fontWeight: '600', paddingHorizontal: 10, paddingVertical: 6 },
+  fulfilmentBlock: {
+    marginHorizontal: -6, paddingHorizontal: 10, paddingTop: 4, paddingBottom: 12, gap: 8,
+    borderRadius: 16, borderWidth: 1, borderColor: palette.lineStrong, backgroundColor: palette.surface,
+  },
   fulfilmentRow: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 10 },
   visibilityBlock: { gap: 4 },
   limitRow: { flexDirection: 'row', gap: 10 },

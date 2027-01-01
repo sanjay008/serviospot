@@ -1,3 +1,4 @@
+import { useReadChat } from '@/hooks/use-unread-chats';
 import { useFocusEffect } from 'expo-router';
 import { focusChat } from '@/notifications/activeChat';
 import { currentLocale } from '@/localization/i18n';
@@ -53,6 +54,7 @@ export function RealtimeChat({ conversationId, role, recipient }: Props) {
 
   const meQuery = useGetMeQuery(undefined, { skip: !enabled });
   const messagesQuery = useGetMessagesQuery(conversationId, { skip: !enabled || !conversationId, pollingInterval: 5000 });
+  useReadChat(conversationId, enabled, messagesQuery.refetch);
   const [sendApiMessage, sendState] = useSendMessageMutation();
   const type = useType();
   const [draft, setDraft] = useState('');

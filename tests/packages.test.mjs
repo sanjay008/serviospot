@@ -1,6 +1,8 @@
+import { packageText } from '../src/localization/packageText.ts';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { packageChoices, packageDraft, changedPackageFields, packageMoney } from '../src/flow2/data/packages.ts';
+import { packageCategories, packageGroup, isPriceInput, packageChoices, packageDraft, changedPackageFields, packageMoney } from '../src/flow2/data/packages.ts';
 
 const item = {
   id: 101, title: 'Lunch', category: 'food', number_of_guests: 10, price_cents: 1500,
@@ -47,4 +49,50 @@ test('old category cache and fresh responses produce the same dropdown in every 
   assert.deepEqual(packageChoices({ categories: [] }, 'nl', true), []);
   assert.deepEqual(packageChoices({ categories: null }, 'nl', true), []);
   assert.deepEqual(packageChoices({ categories }, 'nl'), []);
+});
+
+test('package pricing defaults and edits preserve the selected unit', () => {
+  const original = packageDraft(item);
+  assert.equal(original.price_type, 'per_person');
+  for (const price_type of ['fixed', 'per_hour']) {
+    const edited = packageDraft({ ...item, price_type });
+    assert.deepEqual(changedPackageFields(original, edited), { price_type });
+    assert.deepEqual(changedPackageFields(edited, edited), {});
+  }
+  assert.equal(packageDraft({ ...item, price_unit: 'hour' }).price_type, 'per_hour');
+});
+test('prices allow decimal commas and points but reject invalid pasted input', () => {
+  for (const price of ['', '12', '12.', '12.50', '12,50']) assert.ok(isPriceInput(price));
+  for (const price of ['abc', '1e2', '-12', '1.2.3', '12,345', '€10']) assert.ok(!isPriceInput(price));
+});
+
+test('onboarding groups produce only four package categories and localized contents titles', () => {
+  const sections = ['rentals', 'service', 'drinks', 'foods_drinks', 'dessert', 'other'].map(value => ({ value }));
+  const catalog = JSON.parse(readFileSync(new URL('../docs/package-translations.en-nl-ar.json', import.meta.url)));
+  const translate = lang => key => packageText(catalog, lang, key);
+  const en = packageCategories(sections, translate('en'));
+  assert.deepEqual(en.map(row => row.label), ['Food', 'Drinks', 'Services', 'Rental']);
+  assert.deepEqual(en.map(row => row.title), ['Dishes', 'Drinks', 'Services', 'Products']);
+  assert.deepEqual(packageCategories(sections, translate('nl')).map(row => row.title), ['Gerechten', 'Dranken', 'Diensten', 'Producten']);
+  assert.deepEqual(packageCategories([{value:'drinks'}], translate('en')), [en[1]]);
+  for (const row of en) assert.equal(packageGroup(row.code).section, row.section);
+  assert.equal(packageGroup('equipment').section, 'rentals');
+  assert.equal(packageGroup('staff').section, 'service');
+  assert.equal(packageGroup('coffee').section, 'drinks');
+});
+
+test('package labels use server copy and preserve replacement values', () => {
+  assert.equal(packageText({ Drinks: { nl: 'Nieuw label' } }, 'nl', 'Drinks'), 'Nieuw label');
+  assert.equal(packageText({ 'Serves {count}': 'Voor {count}' }, 'nl', 'Serves {count}', { count: 8 }), 'Voor 8');
+  assert.equal(packageText(undefined, 'nl', 'Products'), 'Products');
+});
+
+test('every package translation includes all languages and placeholders', () => {
+  const catalog = JSON.parse(readFileSync(new URL('../docs/package-translations.en-nl-ar.json', import.meta.url)));
+  for (const [key, entry] of Object.entries(catalog)) {
+    for (const lang of ['en', 'nl', 'ar']) {
+      assert.ok(entry[lang]?.trim(), key);
+      assert.deepEqual(entry[lang].match(/\{\w+\}/g), key.match(/\{\w+\}/g), key);
+    }
+  }
 });

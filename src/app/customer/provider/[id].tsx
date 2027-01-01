@@ -1,7 +1,8 @@
+import { usePackageText } from '@/localization/usePackageText';
 import { Card } from '@/flow2/components/Card';
 import { VendorGallery } from '@/flow2/components/VendorGallery';
 import { parseVendorImages } from '@/api/vendorImages';
-import { packageImageUrl, packageMoney } from '@/flow2/data/packages';
+import { packageImageUrl, packageMoney, packagePriceOptions, packagePriceType } from '@/flow2/data/packages';
 import { usePackageOptions } from '@/flow2/data/usePackageOptions';
 import { currentLanguage } from '@/localization/i18n';
 import { useUiText } from '@/localization/useUiText';
@@ -199,7 +200,10 @@ export default function ProviderDetailScreen() {
         canvas={palette.bg}
         loading={offeringsQuery.isLoading}
         refreshing={offeringsQuery.isFetching && !offeringsQuery.isLoading}
-        onRefresh={() => { void detailsQuery.refetch(); void offeringsQuery.refetch(); }}
+        onRefresh={() => {
+          refetchStarted(detailsQuery);
+          refetchStarted(offeringsQuery);
+        }}
         header={<Header title={name || tx('Caterer')} back />}
         footer={footer}>
         {gate}
@@ -288,9 +292,10 @@ export default function ProviderDetailScreen() {
       loading={loading}
       refreshing={refreshing}
       onRefresh={() => {
-        void detailsQuery.refetch();
-        void offeringsQuery.refetch();
-        void reviewsQuery.refetch();
+        refetchStarted(detailsQuery);
+        refetchStarted(offeringsQuery);
+        refetchStarted(reviewsQuery);
+        refetchStarted(favoritesQuery);
       }}
       style={styles.canvas}
       safeTop={false}
@@ -572,10 +577,10 @@ function FactList({ title, facts }: { title: string; facts: Fact[] }) {
 }
 
 function OfferingCard({ offering, lang, wide }: { offering: ApiRecord; lang: Lang; wide: boolean }) {
-  const ui = useUiText();
+  const ui = usePackageText();
   const type = useType();
   const [imageFailed, setImageFailed] = useState(false);
-  const { categories, capabilities, diet: dietary, labels } = usePackageOptions();
+  const { categoryFor, capabilities, diet: dietary, labels } = usePackageOptions();
   const offeringId = String(offering.offering_id ?? offering.id ?? '');
   const detailQuery = useGetOfferingQuery(offeringId, { skip: !API_ENABLED || !offeringId });
   const detail = recordOf(detailQuery.currentData, 'offering') ?? {};
@@ -585,7 +590,9 @@ function OfferingCard({ offering, lang, wide }: { offering: ApiRecord; lang: Lan
   const showImage = !!image && !imageFailed;
   const amount = priceValue(row);
   const unit = prettyUnit(textOf(row, 'price_type', 'price_unit', 'unit'));
-  const category = labels(categories, textOf(row, 'category', 'category_name', 'cuisine') ?? '');
+  const categoryCode = textOf(row, 'category', 'category_name', 'cuisine') ?? '';
+  const group = categoryFor(categoryCode);
+  const category = group?.label ?? categoryCode;
   const description = present(textOf(row, 'description', 'details', 'package_description'));
   const parsed = row.number_of_guests != null && !/^Serves \d+ people\. Includes:/i.test(description ?? '')
     ? { body: description, includes: [] } : splitDescription(description);
@@ -644,11 +651,11 @@ function OfferingCard({ offering, lang, wide }: { offering: ApiRecord; lang: Lan
           </View>
         ) : null}
         {detailQuery.isLoading ? <Text style={styles.description}>{ui('Loading…')}</Text> : null}
-        {detailQuery.isError ? <Pressable onPress={() => void detailQuery.refetch()}><Text style={styles.description}>{ui('Could not load package details. Tap to retry.')}</Text></Pressable> : null}
+        {detailQuery.isError ? <Pressable onPress={() => refetchStarted(detailQuery)}><Text style={styles.description}>{ui('Could not load package details. Tap to retry.')}</Text></Pressable> : null}
         {parsed.body && !(serves && /^Serves (\d+) people$/i.test(parsed.body)) ? <Text style={[styles.description, { fontSize: type.secondary, lineHeight: type.secondary + 6 }]}>{parsed.body.replace(/^Serves (\d+) people$/i, (_, count: string) => ui('Serves {count}', { count }))}</Text> : null}
         {extras.length ? (
           <View style={styles.includedBlock}>
-            <Text style={[styles.blockLabel, { fontSize: type.micro }]}>{ui('Included')}</Text>
+            <Text style={[styles.blockLabel, { fontSize: type.micro }]}>{group?.title ?? ui('Included')}</Text>
             <View style={styles.tags}>
               {extras.map((item) => (
                 <View key={item} style={styles.menuChip}>
@@ -807,6 +814,11 @@ function choiceLabel(code: string, lang: Lang) {
   return prettyLabel(code);
 }
 
+function refetchStarted(query: { isUninitialized: boolean; refetch: () => unknown }) {
+  if (query.isUninitialized) return;
+  void query.refetch();
+}
+
 function present(value?: string | null) {
   if (!value) return undefined;
   const clean = value.trim();
@@ -824,9 +836,9 @@ function prettyLabel(value?: string) {
 
 function prettyUnit(value?: string) {
   if (!value) return undefined;
-  const unit = value.trim().toLowerCase();
-  if (unit === 'per_person' || unit === 'person') return 'per person';
-  if (unit === 'flat' || unit === 'fixed') return 'fixed';
+  const unit = packagePriceType(value);
+  const option = packagePriceOptions.find(item => item.value === unit);
+  if (option) return option.label;
   return prettyLabel(unit);
 }
 
@@ -977,7 +989,7 @@ const styles = StyleSheet.create({
   footerActions: { gap: 8 },
   nameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   providerName: { flex: 1, letterSpacing: -0.7, color: palette.ink, fontWeight: '700' },
-  premiumBadge: { color: palette.ink, fontWeight: '800', backgroundColor: palette.goldMemberSoft, overflow: 'hidden', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 },
+  premiumBadge: { color: palette.white, fontWeight: '800', backgroundColor: palette.goldMember, overflow: 'hidden', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 },
   identityRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   metaLine: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   metaText: { color: palette.inkSecondary, fontWeight: '600' },

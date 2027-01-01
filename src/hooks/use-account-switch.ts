@@ -4,6 +4,7 @@ import { useSwitchRoleMutation } from '@/api';
 import { api } from '@/api/baseApi';
 import { isExpiredAuth, setAuthToken } from '@/api/client';
 import type { ApiRecord } from '@/api/types';
+import { customerMeRecord, personNameFrom } from '@/api/mappers';
 import { useApp as useFlow } from '@/flow2/state/app';
 import { useApp as useSession } from '@/state/store';
 import { store } from '@/store';
@@ -45,7 +46,8 @@ function replyMessage(reply: ApiRecord, nested?: ApiRecord) {
 
 function readSwitch(reply: ApiRecord, requested: AccountRole): SwitchAccount {
   const nested = reply.data && typeof reply.data === 'object' && !Array.isArray(reply.data) ? reply.data as ApiRecord : undefined;
-  const user = (reply.user && typeof reply.user === 'object' && !Array.isArray(reply.user) ? reply.user : nested?.user) as ApiRecord | undefined;
+  const nestedUser = (reply.user && typeof reply.user === 'object' && !Array.isArray(reply.user) ? reply.user : nested?.user) as ApiRecord | undefined;
+  const user = nestedUser ?? customerMeRecord(reply) ?? customerMeRecord(nested) ?? undefined;
   const roleValue = textOf(user, 'role') || textOf(reply, 'role') || textOf(nested, 'role') || requested;
   const role: AccountRole = roleValue === 'vendor' || roleValue === 'provider' ? 'vendor' : 'customer';
   const backendMessage = replyMessage(reply, nested);
@@ -60,7 +62,7 @@ function readSwitch(reply: ApiRecord, requested: AccountRole): SwitchAccount {
     token,
     role,
     accountId,
-    name: textOf(user, 'full_name', 'name', 'first_name'),
+    name: personNameFrom(user ?? null, textOf(user, 'phone', 'whatsapp_number'), textOf(user, 'email')),
     email: textOf(user, 'email'),
     phone: textOf(user, 'phone', 'whatsapp_number'),
     vendorProfileComplete,

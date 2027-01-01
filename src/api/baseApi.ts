@@ -1,4 +1,4 @@
-import { createApi, type BaseQueryFn } from '@reduxjs/toolkit/query/react';
+import { createApi, retry, type BaseQueryFn } from '@reduxjs/toolkit/query/react';
 import { apiRequest, type ApiAuthMode, type ApiMethod } from '@/api/client';
 
 export type ApiQuery = {
@@ -29,10 +29,22 @@ const baseQuery: BaseQueryFn<ApiQuery, unknown, ApiFailure> = async (args, { sig
   }
 };
 
+const retryableStatus = (status: number) => status === 0 || status === 200 || status === 404 || status === 408 || status === 429 || status >= 500;
+
+const baseQueryWithRetry = retry(baseQuery, {
+  retryCondition: (error, _args, { attempt, baseQueryApi }) => {
+    if (baseQueryApi.type === 'mutation' || attempt > 3) return false;
+    const status = error && typeof error === 'object' && 'status' in error ? Number(error.status) || 0 : 0;
+    return retryableStatus(status);
+  },
+});
+
 // Each area adds its own endpoints with injectEndpoints (publicApi, authApi, accountApi, customerApi, chatApi, vendorApi).
 export const api = createApi({
   reducerPath: 'api',
-  baseQuery,
+  baseQuery: baseQueryWithRetry,
+  refetchOnFocus: true,
+  refetchOnReconnect: true,
   tagTypes: [
     'Me',
     'Notification',

@@ -38,7 +38,7 @@ export function Input({
   maxLength?: number;
   error?: string;
   hint?: string;
-  required?: boolean | 'dot';
+  required?: boolean;
   optionalLabel?: string;
   secure?: boolean;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
@@ -56,7 +56,7 @@ export function Input({
           {label ? (
             <Text numberOfLines={1} style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>
               {label}
-              {required ? <Text style={styles.required}>{required === 'dot' ? ' •' : ' *'}</Text> : null}
+              {required ? <Text style={styles.required}> *</Text> : null}
               {optionalLabel ? <Text style={styles.optional}> · {optionalLabel}</Text> : null}
             </Text>
           ) : (

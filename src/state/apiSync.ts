@@ -1,3 +1,4 @@
+import { isPackageRequest } from '@/requests/packageRequests';
 import { subscriptionPlan } from '@/payments/planCards';
 import { skipToken } from '@reduxjs/toolkit/query/react';
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
@@ -225,7 +226,7 @@ export function useRequestsSync() {
   const { fill } = useApp();
   const signedIn = useSignedIn();
   const requests = useGetRequestsQuery(undefined, { skip: !signedIn });
-  useOnData(requests.data, (data) => fill('requests', rowsOf(data).map(toRequest).filter(hasId)));
+  useOnData(requests.data, (data) => fill('requests', rowsOf(data).filter(row => !isPackageRequest(row)).map(toRequest).filter(hasId)));
 }
 
 export function useRequestSync(requestId: string | undefined) {
@@ -287,7 +288,7 @@ export function useLeadsSync() {
   const { fill } = useApp();
   const signedIn = useSignedIn();
   const leads = useGetLeadsQuery(undefined, { skip: !signedIn });
-  useOnData(leads.data, (data) => fill('leads', rowsOf(data).map(toLead).filter(hasId)));
+  useOnData(leads.data, (data) => fill('leads', rowsOf(data).filter(row => !isPackageRequest(row)).map(toLead).filter(hasId)));
 }
 
 export function useLeadSync(leadId: string | undefined) {

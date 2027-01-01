@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import { API_ENABLED, useGetMeQuery, useUpdateMeMutation } from '@/api';
-import { recordOf, textOf } from '@/api/mappers';
+import { customerMeRecord, personNameFrom, textOf, usablePersonName } from '@/api/mappers';
 import { PhotoPicker } from '@/components/PhotoPicker';
 import { Button } from '@/flow2/components/Button';
 import { Card } from '@/flow2/components/Card';
@@ -26,19 +26,28 @@ export default function CustomerProfileEditScreen() {
   const meQuery = useGetMeQuery(session.accountId, {
     skip: !API_ENABLED || !session.signedIn || session.accountId === undefined,
   });
-  const me = recordOf(meQuery.currentData, 'user', 'profile');
+  const me = customerMeRecord(meQuery.data);
+  const savedPhone = textOf(me, 'phone', 'phone_number', 'whatsapp_number')?.trim() || customerAccount?.phone || session.phone || '';
+  const savedEmail = textOf(me, 'email')?.trim() || customerAccount?.email || session.email || '';
+  const savedName = personNameFrom(me, savedPhone, savedEmail)
+    || usablePersonName(customerAccount?.name, savedPhone, savedEmail)
+    || usablePersonName(session.name, savedPhone, savedEmail);
+  const savedPhoto = textOf(me, 'photo', 'avatar', 'profile_image', 'profile_photo', 'image')?.trim() || customerAccount?.photo || '';
   const [editedName, setName] = useState<string | undefined>();
-  const savedName = textOf(me, 'full_name')?.trim() || textOf(me, 'name')?.trim() || customerAccount?.name || '';
+  const [editedEmail, setEmail] = useState<string | undefined>();
+  const [editedPhone, setPhone] = useState<string | undefined>();
+  const [editedPhoto, setPhoto] = useState<string | undefined>();
   const name = editedName ?? savedName;
-  const [email, setEmail] = useState(customerAccount?.email ?? '');
-  const [phone, setPhone] = useState(customerAccount?.phone ?? '');
-  const [photo, setPhoto] = useState(customerAccount?.photo ?? '');
+  const email = editedEmail ?? savedEmail;
+  const phone = editedPhone ?? savedPhone;
+  const photo = editedPhoto ?? savedPhoto;
   const [error, setError] = useState('');
   const emailRequired = customerAccount?.emailRequired === true;
 
   const save = async () => {
     const cleanEmail = email.trim().toLowerCase();
-    if (!name.trim()) {
+    const cleanName = usablePersonName(name, phone, cleanEmail);
+    if (!cleanName) {
       setError(t({ en: 'Please enter your name.', nl: 'Vul je naam in.' }));
       return;
     }
@@ -65,7 +74,8 @@ export default function CustomerProfileEditScreen() {
       try {
         await updateMe({
           id: session.accountId,
-          name: name.trim(),
+          name: cleanName,
+          full_name: cleanName,
           email: cleanEmail || undefined,
           phone: phone.trim() || undefined,
           photo: photo || undefined,
@@ -80,8 +90,8 @@ export default function CustomerProfileEditScreen() {
       }
     }
 
-    setCustomerAccount({ name: name.trim(), email: cleanEmail, phone: phone.trim(), photo, emailRequired: false });
-    hydrate({ session: { name: name.trim(), email: cleanEmail, phone: phone.trim() } });
+    setCustomerAccount({ name: cleanName, email: cleanEmail, phone: phone.trim(), photo, emailRequired: false });
+    hydrate({ session: { name: cleanName, email: cleanEmail, phone: phone.trim() } });
     if (requiredProfile) router.replace('/customer' as never);
     else router.back();
   };
@@ -103,9 +113,11 @@ export default function CustomerProfileEditScreen() {
 
       <Card style={styles.form}>
         <Text style={[styles.sectionTitle, { fontSize: type.sectionTitle }]}>{t({ en: 'Personal details', nl: 'Persoonlijke gegevens' })}</Text>
-        <Input label={t({ en: 'Full name', nl: 'Volledige naam' })} value={name} onChangeText={setName} placeholder={t({ en: 'Your name', nl: 'Je naam' })} autoCapitalize="words" />
+        <Input label={t({ en: 'Full name', nl: 'Volledige naam' })} required value={name} onChangeText={setName} placeholder={t({ en: 'Your name', nl: 'Je naam' })} autoCapitalize="words" />
         <Input
-          label={t({ en: emailRequired ? 'Email address (required)' : 'Email address', nl: emailRequired ? 'E-mailadres (verplicht)' : 'E-mailadres' })}
+          label={t({ en: 'Email address', nl: 'E-mailadres' })}
+          required={emailRequired}
+          optionalLabel={!emailRequired ? t({ en: 'Optional', nl: 'Optioneel' }) : undefined}
           value={email}
           onChangeText={(value) => {
             setEmail(value);

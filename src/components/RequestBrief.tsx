@@ -1,15 +1,16 @@
-import { market } from '@/components/MarketDesign';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { type ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
 import type { ApiRecord } from '@/api/types';
 import { euro } from '@/data/format';
-import { Icon, type IconName } from '@/flow2/components/Icon';
+import { Card } from '@/flow2/components/Card';
+import { SectionTitle } from '@/flow2/components/SectionTitle';
 import { palette, spacing } from '@/flow2/constants/theme';
 import { currentAppOptions, useAppOptions } from '@/flow2/data/appOptions';
 import { b, labelOf, optionText } from '@/flow2/data/options';
 import type { Lang } from '@/flow2/data/types';
 import { useApp } from '@/flow2/state/app';
-import { leading, useType } from '@/hooks/use-type';
+import { useType } from '@/hooks/use-type';
 
 type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'accent';
 
@@ -41,9 +42,14 @@ const STATUS_LABELS: Record<string, { nl: string; en: string; tone: Tone }> = {
 };
 
 const PAST_STATUSES = new Set(['closed', 'closed_no_match', 'cancelled', 'canceled', 'completed', 'expired']);
+const UPDATABLE_STATUSES = new Set(['submitted', 'distributed', 'receiving_responses', 'contact_released']);
 
 export function isPastRequest(status: string) {
   return PAST_STATUSES.has(status.toLowerCase());
+}
+
+export function canUpdateRequest(status: string) {
+  return UPDATABLE_STATUSES.has(status.trim().toLowerCase());
 }
 
 export function requestStatus(status: string) {
@@ -86,17 +92,40 @@ export function requestRecord(lead: ApiRecord | null | undefined): ApiRecord | n
   if (!lead) return null;
   const nested = lead.request && typeof lead.request === 'object' && !Array.isArray(lead.request) ? lead.request as ApiRecord : null;
   if (!nested) return lead;
-  return { ...lead, ...nested, details: nested.details ?? lead.details };
+  const nestedDetails = detailsOf(nested);
+  const leadDetails = detailsOf(lead);
+  const details = {
+    ...leadDetails,
+    ...nestedDetails,
+    drink_offerings: firstList(nestedDetails.drink_offerings, nested.drink_offerings, lead.drink_offerings, leadDetails.drink_offerings),
+    service_offerings: firstList(nestedDetails.service_offerings, nested.service_offerings, lead.service_offerings, leadDetails.service_offerings),
+    rental_items: firstList(nestedDetails.rental_items, nested.rental_items, lead.rental_items, leadDetails.rental_items),
+  };
+  return { ...lead, ...nested, details };
+}
+
+function firstList(...values: unknown[]) {
+  for (const value of values) {
+    const items = list(value);
+    if (items.length) return items;
+  }
+  return [];
 }
 
 export function PreviewServices({ request, detailed = false }: { request: ApiRecord; detailed?: boolean }) {
   const { t, lang } = useApp();
   const options = useAppOptions();
   const type = useType();
+  const details = detailsOf(request);
+  const cuisines = list(request.cuisines ?? details.cuisines);
+  const drinks = firstList(details.drink_offerings, request.drink_offerings);
+  const services = firstList(details.service_offerings, request.service_offerings);
+  const rentals = firstList(details.rental_items, request.rental_items);
   const rows = [
-    [t(b('Keuken', 'Cuisine')), join(list(request.cuisines).map((code) => named(code, lang, options.cuisines)))],
-    [t(b('Benodigdheden', 'Needs')), join(list(request.needs).map((code) => taskName(code, lang)))],
-    [t(b('Diensten', 'Services')), join(list(request.services).map((code) => named(code, lang, options.serviceOfferings)))],
+    [t(b('Keuken', 'Cuisine')), join(cuisines.map((code) => named(code, lang, options.cuisines)))],
+    [t(b('Drank', 'Drinks')), join(drinks.map((code) => named(code, lang, options.drinkOfferings)))],
+    [t(b('Diensten', 'Services')), join(services.map((code) => named(code, lang, options.serviceOfferings)))],
+    [t(b('Verhuur', 'Rental')), join(rentals.map((code) => named(code, lang, options.rentalItems)))],
   ];
   if (detailed) return rows.map(([label, value]) => <LeadRow key={label} label={label} value={value} />);
   return rows.map(([label, value]) => value ? (
@@ -107,19 +136,24 @@ export function PreviewServices({ request, detailed = false }: { request: ApiRec
   ) : null);
 }
 
-function LeadRow({ icon, label, value }: { icon?: IconName; label: string; value: string }) {
+function LeadRow({ label, value }: { label: string; value: string }) {
   const type = useType();
-  const { fontScale, width } = useWindowDimensions();
   if (!value) return null;
-  const stacked = width / fontScale < 310 || value.length > 60;
+  const stack = value.length > 28 || label.length > 28;
   return (
-    <View style={[styles.fact, stacked && styles.stacked]}>
-      <View style={[styles.factLabel, !stacked && styles.labelColumn]}>
-        {icon && <Icon name={icon} size={17} color={palette.accentDark} />}
-        <Text style={[styles.itemLabel, { fontSize: type.secondary, flexShrink: 1 }]}>{label}</Text>
-      </View>
-      <Text style={[styles.factValue, !stacked && styles.valueColumn, { fontSize: type.secondary }]}>{value}</Text>
+    <View style={[styles.row, stack && styles.stack]}>
+      <Text style={[styles.label, stack && styles.stackText, { fontSize: type.secondary }]}>{label}</Text>
+      <Text style={[styles.value, stack && styles.stackValue, { fontSize: type.secondary }]}>{value}</Text>
     </View>
+  );
+}
+
+function SectionCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card>
+      <SectionTitle title={title} />
+      <View>{children}</View>
+    </Card>
   );
 }
 
@@ -127,32 +161,31 @@ export function VendorRequestBrief({ request, preview }: { request: ApiRecord; p
   const { t, lang } = useApp();
   useAppOptions();
   const type = useType();
+  const title = requestTitle(request, lang);
   const date = prettyDate(field(request, 'event_date', 'date'), lang);
-  const city = field(request, 'city');
-  const sections = preview ? [] : cateringSections(request, lang, t);
+  const time = timeRange(request, lang);
+  const place = preview ? field(request, 'city') : [field(request, 'city'), field(request, 'postcode')].filter(Boolean).join(', ');
+  const sections = cateringSections(request, lang, t);
+  const eventName = field(request, 'event_name');
   return (
-    <>
-      <View style={[market.panel, styles.summary]}>
-        <View style={styles.banner}>
-          <Text style={[styles.bannerTitle, { fontSize: type.sectionTitle }]}>{requestTitle(request, lang)}</Text>
-        </View>
-        <View style={styles.facts}>
-          <LeadRow icon="calendar" label={t(b('Datum', 'Date'))} value={date} />
-          {!preview && <LeadRow label={t(b('Tijd', 'Time'))} value={timeRange(request, lang)} />}
-          <LeadRow icon="pin" label={t(b('Plaats', 'Location'))} value={preview ? city : [city, field(request, 'postcode'), field(request, 'location')].filter(Boolean).join(', ')} />
-          <LeadRow icon="people" label={t(b('Gasten', 'Guests'))} value={guestLabel(field(request, 'guest_count', 'guests'), lang)} />
-          {preview ? <PreviewServices request={request} detailed /> :
-            <LeadRow label={t(b('Flexibiliteit', 'Date flexibility'))} value={flexibilityLabel(request.flexible_date ?? detailsOf(request).flexible_date, t)} />}
-        </View>
-      </View>
-      {sections.map(section => (
-        <View key={section.title} style={[market.panel, styles.facts]}>
-          <Text style={[styles.groupTitle, { fontSize: type.cardTitle }]}>{section.title}</Text>
-          {section.rows.map(item => <LeadRow key={item.label} {...item} />)}
-          {section.note && <Text style={[styles.note, { fontSize: type.secondary, paddingVertical: 12 }]}>{section.note}</Text>}
-        </View>
+    <View style={styles.wrap}>
+      <SectionCard title={title}>
+        <LeadRow label={t(b('Evenementnaam', 'Event name'))} value={eventName && eventName.toLowerCase() !== 'event' ? eventName : ''} />
+        <LeadRow label={t(b('Datum', 'Date'))} value={date} />
+        <LeadRow label={t(b('Tijd', 'Time'))} value={time} />
+        <LeadRow label={t(b('Gasten', 'Guest count'))} value={guestLabel(field(request, 'guest_count', 'guests'), lang)} />
+        {!preview ? <LeadRow label={t(b('Adres', 'Address'))} value={field(request, 'address')} /> : null}
+        <LeadRow label={t(b('Plaats', 'City and postcode'))} value={place} />
+        <LeadRow label={t(b('Locatie', 'Venue type'))} value={named(field(request, 'venue_type'), lang, currentAppOptions().venueTypes)} />
+        <LeadRow label={t(b('Flexibiliteit', 'Date flexibility'))} value={flexibilityLabel(request.flexible_date ?? detailsOf(request).flexible_date, t)} />
+      </SectionCard>
+      {sections.map((section) => (
+        <SectionCard key={section.title} title={section.title}>
+          {section.rows.map((item) => <LeadRow key={`${section.title}-${item.label}`} {...item} />)}
+          {section.note ? <Text style={[styles.note, { fontSize: type.secondary }]}>{section.note}</Text> : null}
+        </SectionCard>
       ))}
-    </>
+    </View>
   );
 }
 
@@ -161,34 +194,32 @@ export function RequestBrief({ request }: { request: ApiRecord }) {
   useAppOptions();
   const type = useType();
   const title = requestTitle(request, lang);
-  const when = [prettyDate(field(request, 'event_date', 'date'), lang), timeRange(request, lang)].filter(Boolean).join(' · ');
+  const date = prettyDate(field(request, 'event_date', 'date'), lang);
+  const time = timeRange(request, lang);
   const place = [field(request, 'city'), field(request, 'postcode')].filter(Boolean).join(', ');
-  const location = [place, field(request, 'location')].filter(Boolean).join(' · ');
   const sections = cateringSections(request, lang, t);
+  const eventName = field(request, 'event_name');
   return (
-    <>
-      <View style={[market.panel, styles.summary]}>
-        <View style={styles.banner}>
-          <Text style={[styles.bannerTitle, { fontSize: type.sectionTitle, lineHeight: leading(type.sectionTitle, 4) }]}>{title}</Text>
-        </View>
-        <View style={styles.facts}>
-          <LeadRow icon="calendar" label={t(b('Datum en tijd', 'Date and time'))} value={when} />
-          <LeadRow icon="people" label={t(b('Gasten', 'Guest count'))} value={guestLabel(field(request, 'guest_count', 'guests'), lang)} />
-          <LeadRow icon="pin" label={t(b('Plaats', 'City and postcode'))} value={location} />
-          <LeadRow icon="store" label={t(b('Locatie', 'Venue type'))} value={named(field(request, 'venue_type'), lang, currentAppOptions().venueTypes)} />
-          <LeadRow icon="calendar" label={t(b('Flexibiliteit', 'Date flexibility'))} value={flexibilityLabel(request.flexible_date ?? detailsOf(request).flexible_date, t)} />
-        </View>
-      </View>
+    <View style={styles.wrap}>
+      <SectionCard title={title}>
+        <LeadRow label={t(b('Evenementnaam', 'Event name'))} value={eventName && eventName.toLowerCase() !== 'event' ? eventName : ''} />
+        <LeadRow label={t(b('Datum', 'Date'))} value={date} />
+        <LeadRow label={t(b('Tijd', 'Time'))} value={time} />
+        <LeadRow label={t(b('Gasten', 'Guest count'))} value={guestLabel(field(request, 'guest_count', 'guests'), lang)} />
+        <LeadRow label={t(b('Adres', 'Address'))} value={field(request, 'address')} />
+        <LeadRow label={t(b('Plaats', 'City and postcode'))} value={place} />
+        <LeadRow label={t(b('Locatie', 'Venue type'))} value={named(field(request, 'venue_type'), lang, currentAppOptions().venueTypes)} />
+        <LeadRow label={t(b('Flexibiliteit', 'Date flexibility'))} value={flexibilityLabel(request.flexible_date ?? detailsOf(request).flexible_date, t)} />
+      </SectionCard>
       {sections.map((section) => (
-        <View key={section.title} style={[market.panel, styles.sectionCard]}>
-          <Text style={[styles.groupTitle, { fontSize: type.cardTitle, lineHeight: leading(type.cardTitle, 4) }]}>{section.title}</Text>
+        <SectionCard key={section.title} title={section.title}>
           {section.rows.map((row) => (
             <LeadRow key={`${section.title}-${row.label}`} label={row.label} value={row.value} />
           ))}
-          {section.note ? <Text style={[styles.note, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6), paddingVertical: 12 }]}>{section.note}</Text> : null}
-        </View>
+          {section.note ? <Text style={[styles.note, { fontSize: type.secondary }]}>{section.note}</Text> : null}
+        </SectionCard>
       ))}
-    </>
+    </View>
   );
 }
 
@@ -197,29 +228,44 @@ function cateringSections(record: ApiRecord, lang: Lang, t: (value: { nl: string
   const details = detailsOf(record);
   const description = splitDescription(field(record, 'description'));
   const sections: { title: string; rows: { label: string; value: string }[]; note?: string }[] = [];
-  const services = [...list(record.needs ?? details.needs), ...list(record.services ?? details.services)]
-    .map((item) => taskName(item, lang))
-    .filter((item) => item && !/^\d+$/.test(item));
+  const fulfilment = field(record, 'fulfilment');
+  const handover = field(record, 'handover_time');
+  const tasks = fulfilment === 'onsite'
+    ? [...list(record.needs ?? details.needs), ...list(record.services ?? details.services)]
+      .map((item) => taskName(item, lang))
+      .filter((item) => item && !/^\d+$/.test(item))
+    : [];
+  const cuisines = list(record.cuisines ?? details.cuisines);
+  const hasCuisine = cuisines.length > 0 || Boolean(field(record, 'cuisine_region'));
+  const drinks = firstList(details.drink_offerings, record.drink_offerings);
+  const offerServices = firstList(details.service_offerings, record.service_offerings);
+  const rentals = firstList(details.rental_items, record.rental_items);
   addSection(sections, t(b('Opbouw', 'Event setup')), [
-    row(t(b('Service', 'Service type')), join(services)),
+    row(t(b('Service', 'Service type')), join(tasks)),
     row(t(b('Binnen of buiten', 'Indoor or outdoor')), named(field(record, 'indoor_outdoor'), lang, options.settings)),
     row(t(b('Venue', 'Venue')), named(field(record, 'venue_type'), lang, options.venueTypes)),
-    row(t(b('Levering', 'Delivery or service')), [named(field(record, 'fulfilment'), lang, options.vendorFulfilments), field(record, 'handover_time')].filter(Boolean).join(' · ')),
+    row(t(b('Levering', 'Delivery or service')), named(fulfilment, lang, options.vendorFulfilments.length ? options.vendorFulfilments : options.fulfilments)),
+    row(fulfilment === 'pickup' ? t(b('Ophaaltijd', 'Pickup time')) : t(b('Bezorgtijd', 'Delivery time')), fulfilment === 'pickup' || fulfilment === 'delivery' ? handover : ''),
   ]);
   addSection(sections, t(b('Menukeuze', 'Menu preferences')), [
-    row(t(b('Keuken', 'Cuisine')), join([...list(record.cuisines ?? details.cuisines).map((item) => named(item, lang, options.cuisines)), named(field(record, 'cuisine_style'), lang, options.cuisineStyles)])),
-    row(t(b('Serveren', 'Serving style')), named(field(record, 'serving_format'), lang, options.formats)),
-    row(t(b('Dieetvoorkeur', 'Dietary preference')), join(list(record.dietary ?? details.dietary).map((item) => dietName(item, lang)).filter((item) => !/^\d+$/.test(item)))),
-    row(t(b('Drank', 'Drinks')), drinksLine(details, record, lang, t)),
+    row(t(b('Keukenregio', 'Cuisine region')), named(field(record, 'cuisine_region'), lang, options.cuisineRegions)),
+    row(t(b('Keuken', 'Cuisine')), hasCuisine ? join([...cuisines.map((item) => named(item, lang, options.cuisines)), named(field(record, 'cuisine_style'), lang, options.cuisineStyles)]) : ''),
+    row(t(b('Serveren', 'Serving style')), hasCuisine ? named(field(record, 'serving_format'), lang, options.formats) : ''),
+    row(t(b('Dieetvoorkeur', 'Dietary preference')), hasCuisine ? join(list(record.dietary ?? details.dietary).map((item) => dietName(item, lang)).filter((item) => !/^\d+$/.test(item))) : ''),
+    row(t(b('Drank', 'Drinks')), drinks.length ? join(drinks.map((code) => named(code, lang, options.drinkOfferings))) : drinksLine(details, record, lang, t)),
+    row(t(b('Diensten', 'Services')), join(offerServices.map((code) => named(code, lang, options.serviceOfferings)))),
+    row(t(b('Verhuur', 'Rental')), join(rentals.map((code) => named(code, lang, options.rentalItems)))),
   ]);
-  addSection(sections, t(b('Gerechten', 'Menu selection')), dishRows(details.counts ?? record.counts, lang));
-  addSection(sections, t(b('Dieet en allergieën', 'Dietary requirements')), [
-    row(t(b('Halal', 'Halal')), flag(details.halal ?? record.halal, t(b('Ja', 'Yes')))),
-    row(t(b('Vegan', 'Vegan')), flag(details.vegan ?? record.vegan, t(b('Ja', 'Yes')))),
-    row(t(b('Notities', 'Notes')), field(record, 'diet_notes')),
-    row(t(b('Allergieën', 'Allergies')), description.allergies),
-    row(t(b('Vermijden', 'Foods to avoid')), description.avoid),
-  ]);
+  if (hasCuisine) {
+    addSection(sections, t(b('Gerechten', 'Menu selection')), dishRows(details.counts ?? record.counts, lang));
+    addSection(sections, t(b('Dieet en allergieën', 'Dietary requirements')), [
+      row(t(b('Halal', 'Halal')), flag(details.halal ?? record.halal, t(b('Ja', 'Yes')))),
+      row(t(b('Vegan', 'Vegan')), flag(details.vegan ?? record.vegan, t(b('Ja', 'Yes')))),
+      row(t(b('Notities', 'Notes')), field(record, 'diet_notes')),
+      row(t(b('Allergieën', 'Allergies')), field(record, 'allergies') || description.allergies),
+      row(t(b('Vermijden', 'Foods to avoid')), field(record, 'forbidden_ingredients', 'forbidden') || description.avoid),
+    ]);
+  }
   addSection(sections, t(b('Locatievoorzieningen', 'Venue facilities')), [
     row(t(b('Servies', 'Tableware')), named(field(record, 'tableware'), lang, options.ware)),
     row(t(b('Borden', 'Plates')), flag(details.plates ?? record.plates, t(b('Ja', 'Yes')))),
@@ -302,10 +348,13 @@ function clock(value: string, lang: Lang) {
 }
 
 function timeRange(record: ApiRecord, lang: Lang) {
+  const fulfilment = field(record, 'fulfilment');
+  const handover = field(record, 'handover_time');
+  if ((fulfilment === 'pickup' || fulfilment === 'delivery') && handover) return clock(handover, lang);
   const start = field(record, 'start_time');
   const end = field(record, 'end_time');
   if (start && end) return `${clock(start, lang)} – ${clock(end, lang)}`;
-  return start ? clock(start, lang) : end ? clock(end, lang) : '';
+  return start ? clock(start, lang) : end ? clock(end, lang) : handover ? clock(handover, lang) : '';
 }
 
 function guestLabel(value: unknown, lang: Lang) {
@@ -397,21 +446,22 @@ function readable(value: string) {
 }
 
 const styles = StyleSheet.create({
-  summary: { overflow: 'hidden', padding: 0 },
-  banner: { backgroundColor: palette.accentSoft, paddingHorizontal: spacing.lg, paddingVertical: 14 },
-  bannerTitle: { color: palette.accentDark, fontWeight: '700' },
-  groupTitle: { color: palette.accentDark, fontWeight: '700', paddingTop: 12, paddingBottom: 10 },
-  facts: { paddingHorizontal: spacing.lg, paddingVertical: 3 },
-  sectionCard: { paddingHorizontal: spacing.lg, paddingBottom: 4 },
-  fact: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line },
-  stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 5 },
-  factLabel: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  labelColumn: { flex: 4 },
-  factValue: { color: palette.ink, fontWeight: '600' },
-  valueColumn: { flex: 6, textAlign: 'right' },
-  itemLabel: { color: palette.muted, fontWeight: '500' },
+  wrap: { gap: 12 },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: palette.line,
+  },
+  stack: { flexDirection: 'column', gap: 4 },
+  stackText: { flex: 0 },
+  stackValue: { flex: 0, textAlign: 'left' },
+  label: { flex: 1, color: palette.muted },
+  value: { flex: 1, fontWeight: '600', color: palette.ink, textAlign: 'right' },
   line: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.md, paddingVertical: 2 },
   lineLabel: { flex: 1, color: palette.muted, fontWeight: '500' },
   lineValue: { flex: 1, color: palette.ink, fontWeight: '500', textAlign: 'right' },
-  note: { color: palette.inkSecondary, fontWeight: '400' },
+  note: { color: palette.inkSecondary, fontWeight: '500', paddingTop: 8 },
 });

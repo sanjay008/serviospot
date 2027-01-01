@@ -17,6 +17,9 @@ import {
 import {
   COMPANY_LOGIN,
   setAuthToken,
+} from "@/api/client";
+import {
+  api,
   useCompanyLoginMutation,
   useLoginNewMutation,
   useResendOtpMutation,
@@ -25,6 +28,7 @@ import {
   type OtpStartReply,
   type OtpVerifyReply,
 } from "@/api";
+import { store } from "@/store";
 import { CountryCodePicker } from "@/components/CountryCodePicker";
 import { AccountModeControl, type AccountMode } from "@/components/AccountModeControl";
 import { Icon } from "@/flow2/components/Icon";
@@ -40,6 +44,7 @@ import { continueAfterLogin } from "@/hooks/use-login-gate";
 import { homeFor, useApp as useSessionApp } from "@/state/store";
 import { leading, useType } from "@/hooks/use-type";
 import { formatPhoneForCountry, nationalPhoneDigits } from "@/data/format";
+import { customerMeRecord, personNameFrom, usablePersonName } from "@/api/mappers";
 
 type AuthRole = "customer" | "vendor";
 type IdentityMethod = "whatsapp" | "email";
@@ -69,15 +74,18 @@ function errorMessage(error: unknown, fallback: string) {
   return apiError?.message || fallback;
 }
 
+function asRecord(value: unknown) {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
 function userRecord(reply: OtpVerifyReply) {
-  const data =
-    reply.data && typeof reply.data === "object" && !Array.isArray(reply.data)
-      ? (reply.data as Record<string, unknown>)
-      : undefined;
-  const user = reply.user ?? data?.user;
-  return user && typeof user === "object" && !Array.isArray(user)
-    ? (user as OtpVerifyReply["user"])
-    : {};
+  const data = asRecord(reply.data);
+  const nested = asRecord(reply.user) ?? asRecord(data?.user);
+  if (nested) return nested as OtpVerifyReply["user"];
+  const flat = customerMeRecord(reply) ?? customerMeRecord(data);
+  return (flat ?? {}) as OtpVerifyReply["user"];
 }
 
 function accountIdFromVerifyReply(
@@ -122,6 +130,7 @@ export default function CustomerAuthScreen() {
   const {
     role: selectedRole,
     setRole,
+    customerAccount,
     setCustomerAccount,
     patchOnboarding,
     t,
@@ -287,6 +296,7 @@ export default function CustomerAuthScreen() {
           ui('The server reply was missing a session token. Please try again.'),
         );
       await setAuthToken(sessionToken);
+      store.dispatch(api.util.resetApiState());
       setAnalyticsUser(accountId ?? pending.userId);
       logAuth(pending.otpType === "user_register_requests" ? "sign_up" : "login", pending.method);
 
@@ -301,9 +311,16 @@ export default function CustomerAuthScreen() {
         false;
       const profileComplete =
         flag(reply.profile_complete) ?? pending.profileComplete;
-      const fullName = [user.full_name, user.name, user.first_name].find(
-        (value) => typeof value === "string" && value.trim(),
-      ) as string | undefined;
+      const accountPhoneHint =
+        typeof user.whatsapp_number === "string" && user.whatsapp_number.trim()
+          ? user.whatsapp_number
+          : typeof user.phone === "string" && user.phone.trim()
+            ? user.phone
+            : pending.method === "whatsapp"
+              ? pending.identity
+              : "";
+      const fullName = personNameFrom(user, accountPhoneHint, typeof user.email === "string" ? user.email : "")
+        || usablePersonName(customerAccount?.name, accountPhoneHint, typeof user.email === "string" ? user.email : "");
       const accountEmail = emailRequired
         ? ""
         : typeof user.email === "string" && user.email.trim()
@@ -319,7 +336,7 @@ export default function CustomerAuthScreen() {
             : pending.method === "whatsapp"
               ? pending.identity
               : "";
-      const displayName = fullName?.trim() ?? "";
+      const displayName = fullName.trim();
 
       setRole(verifiedRole);
       setCustomerAccount({
@@ -437,7 +454,7 @@ export default function CustomerAuthScreen() {
           <>
             <View style={styles.otpField}>
               <Text style={[styles.fieldLabel, { fontSize: type.label }]}>
-                {tx("6-digit code", "Code van 6 cijfers")}
+                {tx("6-digit code", "Code van 6 cijfers")}<Text style={styles.required}> *</Text>
               </Text>
               <TextInput
                 value={otp}
@@ -514,7 +531,7 @@ export default function CustomerAuthScreen() {
                   <View style={styles.whatsappIconBadge}>
                     <Icon name="whatsapp" color="#25D366" size={16} />
                   </View>
-                  <Text style={[styles.fieldLabel, { fontSize: type.label }]}>{tx("WhatsApp number", "WhatsApp-nummer")}</Text>
+                  <Text style={[styles.fieldLabel, { fontSize: type.label }]}>{tx("WhatsApp number", "WhatsApp-nummer")}<Text style={styles.required}> *</Text></Text>
                 </View>
                 <View style={styles.phoneRow}>
                   <CountryCodePicker
@@ -544,6 +561,7 @@ export default function CustomerAuthScreen() {
             ) : (
               <Input
                 label={tx("Email address", "E-mailadres")}
+                required
                 value={email}
                 onChangeText={(value) => {
                   setEmail(value);
@@ -619,6 +637,7 @@ const styles = StyleSheet.create({
   whatsappIconBadge: { width: 24, height: 24, borderRadius: 12, backgroundColor: "#E9F8EF", alignItems: "center", justifyContent: "center" },
   phoneField: { gap: 6 },
   fieldLabel: { color: palette.ink, fontWeight: "700" },
+  required: { color: palette.danger, fontWeight: "800" },
   phoneRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   phoneInput: { flex: 1 },
   submit: { marginTop: 2, minHeight: 50, borderRadius: 13 },

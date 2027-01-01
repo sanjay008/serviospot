@@ -131,6 +131,7 @@ export type OfferingBody = {
   cuisine?: string;
   capabilities?: string[];
   diet?: string[];
+  fulfillment?: string[];
   photo?: string;
   image?: string;
   is_active?: boolean;
@@ -139,6 +140,7 @@ export type OfferingBody = {
 export type UpdateMeBody = {
   id?: Id;
   name?: string;
+  full_name?: string;
   email?: string;
   phone?: string;
   country_code?: string;

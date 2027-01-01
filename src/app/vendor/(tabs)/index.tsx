@@ -5,7 +5,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { API_ENABLED, type ApiRecord, type VendorOffering, useGetLeadsQuery, useGetVendorDashboardQuery, useGetVendorOfferingsQuery } from '@/api';
 import { rowsOf } from '@/api/mappers';
-import { Notice } from '@/components/Notice';
 import { useApp as useSession } from '@/state/store';
 import { Header } from '@/flow2/components/Header';
 import { Icon } from '@/flow2/components/Icon';
@@ -43,22 +42,30 @@ export default function VendorDashboardScreen() {
   const { t, onboarding } = useApp();
   const { session, restored } = useSession();
   const skipHomeQueries = !API_ENABLED || !restored || !session.signedIn || session.mode !== 'provider' || !session.hasProviderProfile;
-  const dashboardQuery = useGetVendorDashboardQuery(undefined, { skip: skipHomeQueries });
-  const sentQuery = useGetLeadsQuery('sent', { skip: skipHomeQueries });
-  const offeringsQuery = useGetVendorOfferingsQuery(undefined, { skip: skipHomeQueries });
+  const dashboardQuery = useGetVendorDashboardQuery(undefined, { skip: skipHomeQueries, refetchOnMountOrArgChange: true });
+  const sentQuery = useGetLeadsQuery('sent', { skip: skipHomeQueries, refetchOnMountOrArgChange: true });
+  const offeringsQuery = useGetVendorOfferingsQuery(undefined, { skip: skipHomeQueries, refetchOnMountOrArgChange: true });
   const type = useDashboardType();
-  const dashboard = dashboardRecord(dashboardQuery.data);
+  const dashboard = dashboardRecord(dashboardQuery.data ?? dashboardQuery.currentData);
   const dashboardNewLeads = dashboardCount(dashboard, ['to_answer', 'new_leads', 'newLeads', 'new_requests', 'newRequests', 'new_leads_count']);
   const dashboardSentProposals = dashboardCount(dashboard, ['prices_sent', 'sent_proposals', 'sentProposals', 'proposals_sent', 'proposalsSent', 'sent_proposals_count']);
   const newLeads = dashboardNewLeads == null ? '—' : String(dashboardNewLeads);
   const sentProposals = sentQuery.data != null
     ? String(rowsOf(sentQuery.data).length)
     : sentQuery.isLoading ? '…' : String(dashboardSentProposals ?? '—');
-  const offerings = rowsOf(offeringsQuery.data) as VendorOffering[];
+  const offerings = rowsOf(offeringsQuery.data ?? offeringsQuery.currentData) as VendorOffering[];
+  const packagesFailed = offeringsQuery.isError && !offeringsQuery.isFetching && offeringsQuery.data == null;
+  const dashboardFailed = (dashboardQuery.isError && !dashboardQuery.isFetching && dashboardQuery.data == null)
+    || (sentQuery.isError && !sentQuery.isFetching && sentQuery.data == null);
+  const homeError = packagesFailed
+    ? t(b('Pakketten zijn niet beschikbaar.', 'Packages are not available'))
+    : dashboardFailed
+      ? t(b('Dashboard is niet beschikbaar.', 'Dashboard is not available'))
+      : '';
 
   return (
     <Screen
-      loading={!skipHomeQueries && (dashboardQuery.isLoading || offeringsQuery.isLoading)}
+      loading={!skipHomeQueries && ((dashboardQuery.isLoading || offeringsQuery.isLoading) || ((dashboardQuery.isFetching || offeringsQuery.isFetching) && dashboardQuery.data == null && offeringsQuery.data == null))}
       refreshing={!skipHomeQueries && (dashboardQuery.isFetching || offeringsQuery.isFetching || sentQuery.isFetching) && !(dashboardQuery.isLoading || offeringsQuery.isLoading)}
       onRefresh={!skipHomeQueries ? () => { void Promise.all([dashboardQuery.refetch(), offeringsQuery.refetch(), sentQuery.refetch()]); } : undefined}
       header={(
@@ -67,8 +74,7 @@ export default function VendorDashboardScreen() {
           subtitle={t(b('Overzicht van aanvragen en je pakketten', 'A clear overview of requests and your packages'))}
         />
       )}>
-      {dashboardQuery.isError ? <Notice tone="error" title={ui('Dashboard unavailable')} body={ui('Could not load your dashboard. Pull down to try again.')} /> : null}
-      {offeringsQuery.isError ? <Notice tone="error" title={ui('Packages unavailable')} body={ui('Could not load your packages. Pull down to try again.')} /> : null}
+      {homeError ? <Text style={[styles.homeError, { fontSize: type.sectionSub }]}>{homeError}</Text> : null}
       <View style={styles.metrics}>
         <MetricCard label={t(b('Nieuwe aanvragen', 'New requests'))} value={newLeads} icon="inbox" type={type} onPress={() => router.push({ pathname: '/vendor/leads', params: { view: 'requests' } } as any)} />
         <MetricCard label={t(b('Verstuurde voorstellen', 'Proposals sent'))} value={sentProposals} icon="send" type={type} onPress={() => router.push({ pathname: '/vendor/leads', params: { view: 'proposals' } } as any)} />
@@ -91,11 +97,11 @@ export default function VendorDashboardScreen() {
       </View>
 
       {offeringsQuery.isLoading ? <Text style={styles.emptyText}>{ui('Loading offerings…')}</Text> : null}
-      {offeringsQuery.isSuccess
-        ? offerings?.length
-          ? offerings.map((item) => <OfferingSummaryCard key={item.id} item={item} />)
-          : <EmptyState icon="food" title={ui('No packages yet')} body={t(b('Voeg je cateringpakketten toe zodat klanten zien wat je aanbiedt.', 'Add your catering packages so customers can see what you offer.'))} actionVariant="primary" action={ui('Add package')} onAction={() => router.push('/vendor/add-package')} />
-        : null}
+      {offerings.length
+        ? offerings.map((item) => <OfferingSummaryCard key={item.id} item={item} />)
+        : offeringsQuery.isSuccess
+          ? <EmptyState icon="food" title={ui('No packages yet')} body={t(b('Voeg je cateringpakketten toe zodat klanten zien wat je aanbiedt.', 'Add your catering packages so customers can see what you offer.'))} actionVariant="primary" action={ui('Add package')} onAction={() => router.push('/vendor/add-package')} />
+          : null}
     </Screen>
   );
 }
@@ -147,6 +153,7 @@ const styles = StyleSheet.create({
   metricValue: { fontVariant: ['tabular-nums'], flexShrink: 1, color: palette.white, fontWeight: '800' },
   metricLabel: { flexGrow: 1, color: palette.white, fontWeight: '600' },
   metricAction: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, borderTopWidth: 1, borderTopColor: '#486561' },
+  homeError: { color: palette.danger, fontWeight: '600' },
   sectionHeading: { gap: 5, paddingTop: 4 },
   sectionTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { flex: 1, marginEnd: 12, color: palette.ink, fontWeight: '700' },

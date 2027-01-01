@@ -53,8 +53,8 @@ export default function CustomerHomeScreen() {
   )), [cuisineRegions, lang]);
   const favoritesQuery = useGetFavoritesQuery(undefined, { skip: !signedIn, refetchOnMountOrArgChange: true });
   const isLoading = favoritesOnly
-    ? favoritesQuery.isLoading || (API_ENABLED && (!restored || (signedIn && favoritesQuery.isUninitialized)))
-    : resultsQuery.isLoading || (API_ENABLED && (!restored || (enabled && resultsQuery.isUninitialized)));
+    ? favoritesQuery.isLoading || (favoritesQuery.isFetching && favoritesQuery.data == null) || (API_ENABLED && (!restored || (signedIn && favoritesQuery.isUninitialized)))
+    : resultsQuery.isLoading || (resultsQuery.isFetching && resultsQuery.data == null) || (API_ENABLED && (!restored || (enabled && resultsQuery.isUninitialized)));
   const isFetching = favoritesOnly ? favoritesQuery.isFetching : resultsQuery.isFetching;
   const [saveFavorite, saveState] = useSaveFavoriteMutation();
   const [deleteFavorite, deleteState] = useDeleteFavoriteMutation();
@@ -103,7 +103,7 @@ export default function CustomerHomeScreen() {
 
       {favoriteError ? <Notice tone="error" body={favoriteError} /> : null}
 
-      {!API_ENABLED ? <EmptyState title={ui('API unavailable')} body={ui('Enable the backend API to load caterers.')} /> : (favoritesOnly ? favoritesQuery.isError : resultsQuery.isError) ? (
+      {!API_ENABLED ? <EmptyState title={ui('API unavailable')} body={ui('Enable the backend API to load caterers.')} /> : (favoritesOnly ? favoritesQuery.isError && !favoritesQuery.isFetching && favoritesQuery.data == null : resultsQuery.isError && !resultsQuery.isFetching && resultsQuery.data == null) ? (
         <View style={styles.loadError}><EmptyState title={t(b('Cateraars laden niet', 'Could not load caterers'))} body={t(b('De server kon de cateraars niet laden. Probeer opnieuw.', 'The server could not load caterers. Please try again.'))} /><Button label={t(b('Opnieuw proberen', 'Try again'))} variant="secondary" onPress={() => { void (favoritesOnly ? favoritesQuery.refetch() : resultsQuery.refetch()); }} /></View>
       ) : (
         <FlatList

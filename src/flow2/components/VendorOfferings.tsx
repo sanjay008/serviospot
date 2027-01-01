@@ -27,6 +27,7 @@ type Props = {
   errors: string[];
   onFood: (code: string, region: string) => void;
   removeCustom: (name: string) => void;
+  onAdd?: (categoryCode: string) => void;
 };
 
 export function VendorOfferings(props: Props) {
@@ -120,6 +121,9 @@ function OfferingPicker(props: Props) {
         <ChipGroup options={choices.map((item) => item.code)} selected={current ? [current] : []}
           onToggle={choose} labelOf={(code) => choices.find((item) => item.code === code)?.label ?? code} />
       ) : <Text>{ui('All options have been added.')}</Text>}
+      {page === 'item' && !food && props.onAdd ? (
+        <Button variant="secondary" label={ui('Add option')} onPress={() => props.onAdd?.(categoryCode)} />
+      ) : null}
       <Button label={page === 'item' ? props.done : ui('Next')} disabled={!choices.some((item) => item.code === current)} onPress={next} />
     </OnboardingSheet>
   );

@@ -96,21 +96,21 @@ export default function RegisterScreen() {
         <AccountModeControl value={activeRole} customerLabel={tx('Customer', 'Klant')} providerLabel={tx('Provider', 'Aanbieder')} onChange={chooseRole} />
       </View>
       {error ? <Notice tone="error" body={error} /> : null}
-      <Input label={tx('Name', 'Naam')} value={name} onChangeText={(value) => { setName(value); setFieldErrors((current) => ({ ...current, name: undefined })); setError(''); }} placeholder={tx('Name', 'Naam')} error={fieldErrors.name} />
-      <Input label={tx('Email', 'E-mail')} value={email} onChangeText={(value) => { setEmail(value); setFieldErrors((current) => ({ ...current, email: undefined })); setError(''); }} placeholder={tx('Email', 'E-mail')} keyboardType="email-address" autoCapitalize="none" error={fieldErrors.email} />
+      <Input label={tx('Name', 'Naam')} required value={name} onChangeText={(value) => { setName(value); setFieldErrors((current) => ({ ...current, name: undefined })); setError(''); }} placeholder={tx('Name', 'Naam')} error={fieldErrors.name} />
+      <Input label={tx('Email', 'E-mail')} required value={email} onChangeText={(value) => { setEmail(value); setFieldErrors((current) => ({ ...current, email: undefined })); setError(''); }} placeholder={tx('Email', 'E-mail')} keyboardType="email-address" autoCapitalize="none" error={fieldErrors.email} />
       <View style={styles.phoneField}>
         <View style={styles.whatsappLabel}>
           <View style={styles.whatsappIconBadge}>
             <Icon name="whatsapp" color="#25D366" size={16} />
           </View>
-          <Text style={[styles.phoneLabel, { fontSize: type.label }]}>{tx('WhatsApp number', 'WhatsApp-nummer')}</Text>
+          <Text style={[styles.phoneLabel, { fontSize: type.label }]}>{tx('WhatsApp number', 'WhatsApp-nummer')}<Text style={styles.required}> *</Text></Text>
         </View>
         <View style={styles.phoneRow}>
           <CountryCodePicker value={countryCode} countryName={countryName} onChange={(code, country) => { setCountryCode(code); setCountryName(country); setPhone(code === '31' ? '06' : ''); setFieldErrors((current) => ({ ...current, phone: undefined })); }} />
           <View style={styles.phoneInput}><Input value={phone} onChangeText={(value) => { setPhone(value); setFieldErrors((current) => ({ ...current, phone: undefined })); setError(''); }} placeholder={countryCode === '31' ? '06 1234 5678' : '98765 43210'} keyboardType="phone-pad" error={fieldErrors.phone} /></View>
         </View>
       </View>
-      <Input label={tx('Password', 'Wachtwoord')} value={password} onChangeText={(value) => { setPassword(value); setFieldErrors((current) => ({ ...current, password: undefined })); setError(''); }} placeholder={tx('At least 8 characters', 'Minimaal 8 tekens')} secure autoCapitalize="none" error={fieldErrors.password} />
+      <Input label={tx('Password', 'Wachtwoord')} required value={password} onChangeText={(value) => { setPassword(value); setFieldErrors((current) => ({ ...current, password: undefined })); setError(''); }} placeholder={tx('At least 8 characters', 'Minimaal 8 tekens')} secure autoCapitalize="none" error={fieldErrors.password} />
       <Button label={tx('Register', 'Registreren')} style={authButton} loading={isLoading} onPress={submit} />
       <AuthLink before={tx('Already have an account?', 'Heb je al een account?')} action={tx('Log in', 'Inloggen')} onPress={() => router.push({ pathname: '/login', params: { role: activeRole, ...(from ? { from, next: next ?? from } : {}) } } as never)} />
     </AuthScreen>
@@ -124,6 +124,7 @@ const styles = StyleSheet.create({
   whatsappLabel: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   whatsappIconBadge: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#E9F8EF', alignItems: 'center', justifyContent: 'center' },
   phoneLabel: { fontWeight: '700', color: palette.ink },
+  required: { color: palette.danger, fontWeight: '800' },
   phoneRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   phoneInput: { flex: 1 },
 });

@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { buildProposals, initialDraft, initialOnboarding, PROVIDERS, SAMPLE_REQUEST } from '@/flow2/data/seed';
 import { changeAppLanguage, currentLanguage } from '@/localization/i18n';
 import { phrase } from '@/localization/phrase';
+import { usablePersonName } from '@/api/mappers';
 import { useApp as useSession } from '@/state/store';
 import type {
   Bilingual,
@@ -109,7 +110,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (session.signedIn) {
       wasSignedIn.current = true;
       setRole(session.mode === 'provider' ? 'vendor' : 'customer');
-      setCustomerAccount((current) => current ?? (session.name || session.email || session.phone ? { name: session.name, email: session.email, phone: session.phone } : null));
+      setCustomerAccount((current) => current ?? (session.name || session.email || session.phone ? { name: usablePersonName(session.name, session.phone, session.email), email: session.email, phone: session.phone } : null));
       return;
     }
     if (!wasSignedIn.current) return;

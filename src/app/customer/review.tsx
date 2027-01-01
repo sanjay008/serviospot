@@ -124,7 +124,7 @@ export default function CustomerReviewScreen() {
       <Notice tone="info" body={ui('Your review is linked to an event you confirmed with this caterer.')} />
       {eligibleRequests.length > 1 ? (
         <Card>
-          <Text style={[styles.sectionTitle, { fontSize: type.cardTitle }]}>{ui('Choose the event')}</Text>
+          <Text style={[styles.sectionTitle, { fontSize: type.cardTitle }]}>{ui('Choose the event')}<Text style={styles.required}> *</Text></Text>
           {eligibleRequests.map((request) => (
             <Pressable key={request.id} accessibilityRole="radio" accessibilityState={{ selected: selectedRequest?.id === request.id }} onPress={() => setSelectedRequestId(request.id)} style={styles.requestChoice}>
               <View style={[styles.radio, selectedRequest?.id === request.id && styles.radioSelected]} />
@@ -134,7 +134,7 @@ export default function CustomerReviewScreen() {
         </Card>
       ) : null}
       <Card style={styles.ratingsCard}>
-        <Text style={[styles.sectionTitle, { fontSize: type.cardTitle }]}>{ui('Rate your experience')}</Text>
+        <Text style={[styles.sectionTitle, { fontSize: type.cardTitle }]}>{ui('Rate your experience')}<Text style={styles.required}> *</Text></Text>
         {reviewFields.map((field) => (
           <View key={field.value} style={styles.ratingRow}>
             <Text style={[styles.ratingLabel, { fontSize: type.secondary }]}>{optionText(field.label, lang)}</Text>
@@ -149,11 +149,11 @@ export default function CustomerReviewScreen() {
         ))}
       </Card>
       <Card>
-        <Input label={tx('Your review')} value={body} onChangeText={setBody} placeholder={tx('How was your experience?')} multiline />
+        <Input label={tx('Your review')} required value={body} onChangeText={setBody} placeholder={tx('How was your experience?')} multiline />
       </Card>
       <Pressable style={styles.confirmRow} onPress={() => setConfirmEvent((value) => !value)} accessibilityRole="checkbox" accessibilityState={{ checked: confirmEvent }}>
         <View style={[styles.checkbox, confirmEvent && styles.checkboxSelected]}>{confirmEvent ? <Icon name="check" color="#fff" size={14} /> : null}</View>
-        <Text style={[styles.confirmText, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>{ui('I confirm the event happened and this caterer provided the service.')}</Text>
+        <Text style={[styles.confirmText, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>{ui('I confirm the event happened and this caterer provided the service.')}<Text style={styles.required}> *</Text></Text>
       </Pressable>
       {error ? <Notice tone="error" body={error} /> : null}
       <Button label={tx('Submit review')} loading={submitting} onPress={() => void sendReview()} />
@@ -175,4 +175,5 @@ const styles = StyleSheet.create({
   checkbox: { width: 22, height: 22, borderWidth: 1.5, borderColor: palette.line, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   checkboxSelected: { backgroundColor: palette.accent, borderColor: palette.accent },
   confirmText: { flex: 1, color: palette.ink },
+  required: { color: palette.danger, fontWeight: '800' },
 });

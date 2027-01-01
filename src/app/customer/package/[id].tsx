@@ -1,3 +1,4 @@
+import { useAppDispatch } from '@/store';
 import { requireOptionalNativeModule } from 'expo';
 import { Image } from 'expo-image';
 import * as Location from 'expo-location';
@@ -5,7 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { API_ENABLED, useCollectDealMutation, useGetConversationsQuery, useGetOfferingQuery, useGetProviderDetailsQuery, useStartConversationMutation } from '@/api';
+import { API_ENABLED, getAuthToken, customerApi, useCollectDealMutation, useGetConversationsQuery, useGetOfferingQuery, useGetProviderDetailsQuery, useStartConversationMutation } from '@/api';
 import { recordOf, rowsOf, textOf } from '@/api/mappers';
 import type { VendorOffering } from '@/api/vendorApi';
 import { Button } from '@/flow2/components/Button';
@@ -23,14 +24,14 @@ import { FILTER_COPY } from '@/flow2/data/homeFilters';
 import { useApp } from '@/flow2/state/app';
 import { useLoginGate } from '@/hooks/use-login-gate';
 import { useType } from '@/hooks/use-type';
-import { useUiText } from '@/localization/useUiText';
+import { usePackageText } from '@/localization/usePackageText';
 import { flagTrue, planFeaturesOf } from '@/payments/planFeatures';
 import { useApp as useSession } from '@/state/store';
 
 export default function CustomerPackageScreen() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const { t } = useApp();
-  const ui = useUiText();
+  const ui = usePackageText();
   const type = useType();
   const { session, restored } = useSession();
   const { requireLogin, gate } = useLoginGate();
@@ -48,7 +49,8 @@ export default function CustomerPackageScreen() {
   const chatAllowed = Boolean(providerId) && features.chatEnabled;
   const [failed, setFailed] = useState(false);
   const [collectOpen, setCollectOpen] = useState(false);
-  const [successOpen, setSuccessOpen] = useState(false);
+  const dispatch = useAppDispatch();
+  const [collectedId, setCollectedId] = useState<string | null>(null);
   const [eventDate, setEventDate] = useState('');
   const [cityValue, setCityValue] = useState('');
   const [dateError, setDateError] = useState('');
@@ -111,17 +113,30 @@ export default function CustomerPackageScreen() {
     const missingCity = !cityValue.trim();
     setDateError(missingDate ? ui('Enter the event date.') : '');
     setCityError(missingCity ? ui('Enter the event city.') : '');
-    if (missingDate || missingCity || !providerId) return;
+    if (!signedIn || collectState.isLoading || missingDate || missingCity || !providerId) return;
     setFormError('');
     try {
-      await collectDeal({
+      const fields = {
         offering_id: id,
         provider_id: providerId,
         event_date: eventDate,
         city: cityValue.trim(),
-      }).unwrap();
+      };
+      const token = getAuthToken();
+      const reply = await collectDeal(fields).unwrap();
+      if (token !== getAuthToken()) return;
+      setCollectedId(reply.package_request_id);
       setCollectOpen(false);
-      setSuccessOpen(true);
+      dispatch(customerApi.util.updateQueryData('getRequests', undefined, rows => {
+        if (!rows.some(row => row.package_request_id === reply.package_request_id)) rows.unshift(reply);
+      }));
+      // Refresh even when the Requests tab has no active subscription.
+      const pending = dispatch(customerApi.util.getRunningQueryThunk('getRequests', undefined));
+      void Promise.resolve(pending).then(() => {
+        if (token === getAuthToken()) {
+          void dispatch(customerApi.endpoints.getRequests.initiate(undefined, { forceRefetch: true, subscribe: false }));
+        }
+      });
     } catch (cause) {
       const message = cause && typeof cause === 'object' && 'message' in cause && typeof cause.message === 'string' && cause.message.trim()
         ? cause.message
@@ -158,20 +173,20 @@ export default function CustomerPackageScreen() {
 
   if (!API_ENABLED) {
     return (
-      <Screen header={<Header title={t({ en: 'Package', nl: 'Pakket' })} back />}>
-        <EmptyState title={t({ en: 'API unavailable', nl: 'API niet beschikbaar' })} body={t({ en: 'Connect to the API to load this package.', nl: 'Maak verbinding met de API om dit pakket te laden.' })} />
+      <Screen header={<Header title={ui('Package')} back />}>
+        <EmptyState title={ui('API unavailable')} body={ui('Connect to the API to load this package.')} />
       </Screen>
     );
   }
 
   if (!offeringQuery.isLoading && (!item || offering?.is_active === false)) {
     return (
-      <Screen header={<Header title={t({ en: 'Package', nl: 'Pakket' })} back />}>
+      <Screen header={<Header title={ui('Package')} back />}>
         <EmptyState
           icon="box"
-          title={t({ en: 'Package unavailable', nl: 'Pakket niet beschikbaar' })}
-          body={t({ en: 'This package is not available for customers.', nl: 'Dit pakket is niet beschikbaar voor klanten.' })}
-          action={t({ en: 'Back', nl: 'Terug' })}
+          title={ui('Package unavailable')}
+          body={ui('This package is not available for customers.')}
+          action={ui('Back')}
           onAction={() => router.back()}
         />
       </Screen>
@@ -181,7 +196,7 @@ export default function CustomerPackageScreen() {
   return (
     <Screen
       loading={offeringQuery.isLoading}
-      header={<Header title={t({ en: 'Package', nl: 'Pakket' })} back />}>
+      header={<Header title={ui('Package')} back />}>
       {gate}
       {image && !failed ? (
         <Image source={{ uri: image }} style={styles.image} contentFit="cover" onError={() => setFailed(true)} />
@@ -196,7 +211,7 @@ export default function CustomerPackageScreen() {
       ) : null}
       {item ? <OfferingSummaryCard item={item} showImage={false} /> : null}
       {providerId && !profileHidden && provider ? (
-        <Button label={t({ en: 'View caterer', nl: 'Bekijk cateraar' })} variant="secondary" onPress={() => router.push(`/customer/provider/${providerId}` as never)} />
+        <Button label={ui('View caterer')} variant="secondary" onPress={() => router.push(`/customer/provider/${providerId}` as never)} />
       ) : null}
       {providerId ? (
         <Button label={ui('Collect this deal')} onPress={openCollect} />
@@ -223,7 +238,7 @@ export default function CustomerPackageScreen() {
               required
             />
             <View style={styles.cityBlock}>
-              <Text style={[styles.cityLabel, { fontSize: type.label }]}>{ui('City')} *</Text>
+              <Text style={[styles.cityLabel, { fontSize: type.label }]}>{ui('City')}<Text style={styles.required}> *</Text></Text>
               <View style={styles.cityRow}>
                 <View style={styles.cityField}>
                   <Input
@@ -250,14 +265,18 @@ export default function CustomerPackageScreen() {
         </View>
       </Modal>
 
-      <Modal visible={successOpen} transparent animationType="fade" onRequestClose={() => setSuccessOpen(false)}>
+      <Modal visible={!!collectedId} transparent animationType="fade" onRequestClose={() => setCollectedId(null)}>
         <View style={styles.backdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setSuccessOpen(false)} />
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setCollectedId(null)} />
           <View style={styles.dialog}>
             <Text style={[styles.success, { fontSize: type.body }]}>
-              {ui('Request is send to {vendor}. They will contact you asap.', { vendor: vendorName })}
+              {ui('Your request was sent to {vendor}. They will contact you as soon as possible.', { vendor: vendorName })}
             </Text>
-            <Button label={ui('OK')} onPress={() => setSuccessOpen(false)} />
+            <Button label={ui('View package requests')} onPress={() => {
+              setCollectedId(null);
+              router.navigate({ pathname: '/customer/(tabs)/requests', params: { view: 'packages' } });
+            }} />
+            <Button label={ui('OK')} variant="secondary" onPress={() => setCollectedId(null)} />
           </View>
         </View>
       </Modal>
@@ -273,6 +292,7 @@ const styles = StyleSheet.create({
   city: { color: palette.muted, fontWeight: '600' },
   cityBlock: { gap: 6 },
   cityLabel: { color: palette.ink, fontWeight: '700' },
+  required: { color: palette.danger, fontWeight: '800' },
   cityRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   cityField: { flex: 1 },
   gpsBtn: {

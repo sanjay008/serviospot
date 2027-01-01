@@ -1,4 +1,4 @@
-import { useUiText } from '@/localization/useUiText';
+import { usePackageText } from '@/localization/usePackageText';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
@@ -13,17 +13,14 @@ import { useApp as useSession } from '@/state/store';
 import { Notice } from '@/flow2/components/Notice';
 import { palette } from '@/flow2/constants/theme';
 import { OfferingSummaryCard } from '@/flow2/components/OfferingSummaryCard';
-import { useApp as useFlow } from '@/flow2/state/app';
 import { useType } from '@/hooks/use-type';
 
 export default function VendorPackagesTab() {
-  const ui = useUiText();
+  const ui = usePackageText();
   const { session, restored } = useSession();
-  const { t } = useFlow();
-  const tx = (en: string) => t({ en, nl: en });
   const type = useType();
   const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
-  const query = useGetVendorOfferingsQuery(undefined, { skip: !enabled });
+  const query = useGetVendorOfferingsQuery(undefined, { skip: !enabled, refetchOnMountOrArgChange: true });
   const profileQuery = useGetVendorProfileQuery(undefined, { skip: !enabled });
   const dashboardQuery = useGetVendorDashboardQuery(undefined, { skip: !enabled });
   const canActivate = canActivatePackages(query.data, profileQuery.data, dashboardQuery.data);
@@ -74,7 +71,7 @@ export default function VendorPackagesTab() {
       refreshing={enabled && query.isFetching && !query.isLoading}
       onRefresh={enabled ? () => { void query.refetch(); } : undefined}
       style={query.isSuccess && offerings.length === 0 ? styles.emptyContent : undefined}
-      header={<Header title={tx('Your packages')} subtitle={tx('Manage the packages customers can request')} right={(
+      header={<Header title={ui('Your packages')} subtitle={ui('Manage the packages customers can request')} right={(
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={ui('Add package')}
@@ -83,7 +80,7 @@ export default function VendorPackagesTab() {
           <Icon name="plus" color="#FFFFFF" size={21} />
         </Pressable>
       )} />}>
-      {query.isError ? <Notice tone="error" title={tx('Packages unavailable')} body={tx('Could not load your packages. Pull down to try again.')} /> : null}
+      {query.isError && !query.isFetching && query.data == null ? <Notice tone="error" title={ui('Packages unavailable')} body={ui('Could not load your packages. Pull down to try again.')} /> : null}
       {error ? <Notice tone="error" body={error} /> : null}
       {query.isLoading ? <Text style={styles.loadingText}>{ui('Loading your packages…')}</Text> : null}
       {query.isSuccess && offerings.length > 0 ? (
@@ -147,7 +144,7 @@ export default function VendorPackagesTab() {
       <UpgradePrompt
         modalOnly
         visible={upgradeOpen}
-        title={tx('Packages')}
+        title={ui('Packages')}
         body={upgradeBody}
         source={upgradeSource}
         onClose={() => setUpgradeOpen(false)}

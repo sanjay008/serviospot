@@ -1,3 +1,4 @@
+import { useUnreadChatCount } from '@/hooks/use-unread-chats';
 import { type ComponentProps, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Tabs } from 'expo-router';
@@ -63,7 +64,7 @@ export function useFloatingTabs(): Options {
   };
 }
 
-function TabGlyph({ icon, selected, center }: { icon: IconName; selected: boolean; center: boolean }) {
+function TabGlyph({ icon, selected, center, unread }: { unread: number; icon: IconName; selected: boolean; center: boolean }) {
   const motion = useAnimatedStyle(() => ({
     transform: [{ scale: withTiming(selected ? 1.08 : 1, { duration: 185 }) }],
   }));
@@ -71,6 +72,11 @@ function TabGlyph({ icon, selected, center }: { icon: IconName; selected: boolea
   return (
     <Animated.View style={[styles.glyph, center && styles.circle, center && selected && styles.activeCircle, motion]}>
       <Icon name={icon} size={center ? 27 : 24} color={center ? palette.white : selected ? palette.accent : palette.mutedSoft} />
+      {unread > 0 && (
+        <View style={styles.badge}>
+          <Text maxFontSizeMultiplier={1.1} style={styles.count}>{unread > 99 ? '99+' : unread}</Text>
+        </View>
+      )}
     </Animated.View>
   );
 }
@@ -88,14 +94,19 @@ function TabLabel({ label, active }: { label: string; active: boolean }) {
   );
 }
 
-export function floatingTab(title: string, icon: IconName, action?: (navigate: () => void) => void, label = title, raised?: boolean): Options {
+export function useChatTab(title: string, action?: (navigate: () => void) => void) {
+  const unread = useUnreadChatCount();
+  return floatingTab(title, 'chat', action, title, false, unread);
+}
+
+export function floatingTab(title: string, icon: IconName, action?: (navigate: () => void) => void, label = title, raised?: boolean, unread = 0): Options {
   const center = raised ?? (icon === 'plus' || icon === 'box');
   return {
     title,
     tabBarButton: props => (
       <MotionPressable
         accessibilityRole={icon === 'plus' ? 'button' : 'tab'}
-        accessibilityLabel={title}
+        accessibilityLabel={unread ? `${title}, ${unread}` : title}
         accessibilityState={{ selected: props['aria-selected'] }}
         testID={props.testID}
         style={[styles.button, center ? styles.raised : styles.side]}
@@ -105,7 +116,7 @@ export function floatingTab(title: string, icon: IconName, action?: (navigate: (
           if (action) action(navigate);
           else navigate();
         }}>
-        <TabGlyph icon={icon} selected={!!props['aria-selected']} center={center} />
+        <TabGlyph unread={unread} icon={icon} selected={!!props['aria-selected']} center={center} />
         <TabLabel label={label} active={!!props['aria-selected'] || icon === 'plus'} />
       </MotionPressable>
     ),
@@ -116,6 +127,8 @@ const styles = StyleSheet.create({
   button: { alignItems: 'center', height: barHeight },
   side: { paddingTop: 33 },
   raised: { paddingTop: 2 },
+  badge: { position: 'absolute', top: -5, right: -1, minWidth: 19, height: 19, paddingHorizontal: 3, borderRadius: 10, borderWidth: 1.5, borderColor: palette.surface, backgroundColor: palette.danger, alignItems: 'center', justifyContent: 'center' },
+  count: { color: palette.white, fontSize: 10, lineHeight: 13, fontWeight: '800', includeFontPadding: false },
   glyph: { width: 44, height: 30, alignItems: 'center', justifyContent: 'center' },
   circle: { width: 52, height: 52, borderRadius: 26, backgroundColor: palette.accent },
   activeCircle: { backgroundColor: palette.accentDark },

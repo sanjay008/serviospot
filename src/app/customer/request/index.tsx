@@ -9,12 +9,14 @@ import { API_ENABLED, useGetProviderDetailsQuery, useGetRequestDetailsQuery, use
 import { fieldErrorsOf } from '@/api/fieldErrors';
 import { recordOf } from '@/api/mappers';
 import type { ApiRecord } from '@/api/types';
+import { canUpdateRequest } from '@/components/RequestBrief';
 import { Button } from '@/flow2/components/Button';
 import { Card } from '@/flow2/components/Card';
 import { addressCoordinates, mergePlaceAddress, reverseGeocodeCoordinates, streetAddressLine, type PlaceAddress } from '@/flow2/data/googlePlaces';
 import { AddressAutocomplete } from '@/flow2/components/AddressAutocomplete';
 import { EmptyState } from '@/flow2/components/EmptyState';
 import { DateField } from '@/flow2/components/DateField';
+import { DishCountField } from '@/flow2/components/DishCountField';
 import { DishCountTooltip, type TooltipAnchor } from '@/flow2/components/DishCountTooltip';
 import { Header } from '@/flow2/components/Header';
 import { Input } from '@/flow2/components/Input';
@@ -23,7 +25,6 @@ import { ProgressSteps } from '@/flow2/components/ProgressSteps';
 import { RequestSummary } from '@/flow2/components/RequestSummary';
 import { Screen } from '@/flow2/components/Screen';
 import { SectionTitle } from '@/flow2/components/SectionTitle';
-import { Stepper } from '@/flow2/components/Stepper';
 import { TimeField } from '@/flow2/components/TimeField';
 import { palette, radius, spacing } from '@/flow2/constants/theme';
 import { countTooltipText, useAppOptions } from '@/flow2/data/appOptions';
@@ -294,19 +295,25 @@ function RequestWizard() {
   const requestCounts = clampDishCounts(draft.counts, dishCountLimits);
   const cuisineRegions = filterCuisineRegions(lists.cuisineRegions, providerOffer);
   const skipCuisine = Boolean(providerOffer && !providerOffer.offersFood);
-  const skipStaff = Boolean(providerOffer && !providerOffer.offersStaff);
-  const skipWarm = Boolean(providerOffer && !providerOffer.offersWarm);
   const skipTableware = Boolean(params.providerId) ? !providerOffer || !providerOffer.offersTableware : Boolean(providerOffer && !providerOffer.offersTableware);
   const drinksOnly = Boolean(providerOffer && providerOffer.offersDrinks && !providerOffer.offersFood);
   const requestCuisineRegion = cuisineRegions.find((region) => region.value === draft.cuisineRegion);
   const requestCuisines = requestCuisineRegion?.cuisines ?? [];
+  const cuisineSelected = !skipCuisine && Boolean(draft.cuisine.trim() || (draft.cuisineRegion.trim() && requestCuisines.length === 0));
+  const skipFood = skipCuisine || !cuisineSelected;
+  const rentalSelected = (draft.requestedRentals ?? []).length > 0;
+  const skipLogistics = !cuisineSelected && !rentalSelected;
+  const logisticsStep = skipLogistics ? 3 : 2;
+  const onsiteCatering = draft.fulfilment === 'onsite';
   const drinkOfferOptions = offeredChoices(lists.drinkOfferings, providerOffer?.drinkOfferings, Boolean(providerOffer));
   const serviceOfferOptions = offeredChoices(lists.serviceOfferings, providerOffer?.serviceOfferings, Boolean(providerOffer));
   const rentalOfferOptions = offeredChoices(lists.rentalItems, providerOffer?.rentalItems, Boolean(providerOffer));
   const showDrinks = !providerOffer || providerOffer.offersDrinks;
   const showServices = !providerOffer || providerOffer.serviceOfferings.length > 0 || providerOffer.offersStaff;
   const showRentals = !providerOffer || providerOffer.rentalItems.length > 0;
-  const fulfilmentOptions = filterByValues(lists.fulfilments, providerOffer?.fulfilments.length ? providerOffer.fulfilments : null);
+  const fulfilmentOptions = filterByValues(lists.fulfilments, providerOffer?.fulfilments.length ? providerOffer.fulfilments : null).map((item) => (
+    item.value === 'onsite' ? { ...item, label: b('Catering', 'Catering') } : item
+  ));
   const wareOptions = wareForOffer(lists.ware, providerOffer);
   const taskOptions = tasksForOffer(lists.tasks, providerOffer, providerOffer?.tasks);
 
@@ -346,21 +353,26 @@ function RequestWizard() {
     setStep(0);
   }, [detailsQuery.data, params.requestId, patchDraft, resetDraft]);
 
-  const steps = [t(b('Event', 'Event')), t(b('Cuisine', 'Cuisine')), t(b('Staff', 'Staff')), t(b('Extras', 'Extras')), t(b('Review', 'Review'))];
+  const steps = skipLogistics
+    ? [t(b('Event', 'Event')), t(b('Diensten', 'Services')), t(b('Extras', 'Extras')), t(b('Review', 'Review'))]
+    : [t(b('Event', 'Event')), t(b('Diensten', 'Services')), t(b('Staff', 'Staff')), t(b('Extras', 'Extras')), t(b('Review', 'Review'))];
   const stepTitles = [
     t(b('Evenement', 'Event details')),
-    skipCuisine ? t(b('Aanbod', 'Offer')) : t(b('Keuken & gerechten', 'Cuisine & dishes')),
+    t(b('Diensten', 'Services')),
     t(b('Bediening & logistiek', 'Staff & logistics')),
     t(b('Extra wensen', 'Extra wishes')),
     t(b('Controleren', 'Review & submit')),
   ];
   const stepSubtitles = [
     t(b('Vertel waar en wanneer het evenement plaatsvindt.', 'Tell us where and when the event takes place.')),
-    skipCuisine ? t(b('Kies de dranken en diensten van deze cateraar.', 'Choose this caterer’s drinks and services.')) : t(b('Kies één keuken, daarna drank, diensten en gerechten.', 'Choose one cuisine, then drinks, services and dishes.')),
-    skipTableware ? t(b('Geef bezorging, serveervorm en tijden door.', 'Share delivery, serving format and timing.')) : t(b('Geef bediening, tijden en servies door.', 'Share staffing, timing and tableware.')),
-    skipCuisine ? t(b('Drank, budget en opmerkingen.', 'Drinks, budget and comments.')) : t(b('Drank, dieetwensen en budget.', 'Drinks, dietary needs and budget.')),
+    '',
+    t(b('Kies ophalen, bezorgen of catering en de bijbehorende tijd.', 'Choose pickup, delivery or catering and the matching time.')),
+    skipLogistics
+      ? t(b('Kies bezorging, tijden, budget en opmerkingen.', 'Choose delivery, timing, budget and comments.'))
+      : skipFood ? t(b('Drank, budget en opmerkingen.', 'Drinks, budget and comments.')) : t(b('Gerechten, dieetwensen en budget.', 'Dishes, dietary needs and budget.')),
     t(b('Controleer alles voordat je verstuurt.', 'Check everything before you send.')),
   ];
+  const progressIndex = skipLogistics && step >= 3 ? step - 1 : step;
 
   const filled = (value: string) => value.trim() !== '';
   const formatPostcode = (value: string) => {
@@ -442,14 +454,14 @@ function RequestWizard() {
     }
   };
   const requestBody = (apiStep: number) => {
-    const services = Object.entries(draft.tasks).filter(([, value]) => value === 'yes').map(([key]) => key);
-    const cuisines = [draft.cuisine || (requestCuisines.length ? '' : draft.cuisineRegion)].filter(filled).slice(0, 1);
+    const services = draft.fulfilment === 'onsite' ? Object.entries(draft.tasks).filter(([, value]) => value === 'yes').map(([key]) => key) : [];
+    const cuisines = skipFood ? [] : [draft.cuisine || (requestCuisines.length ? '' : draft.cuisineRegion)].filter(filled).slice(0, 1);
     const cuisineStyle = draft.cuisine.startsWith('surinamese_')
       ? draft.cuisine.slice('surinamese_'.length)
       : draft.cuisineRegion === 'surinamese' && draft.cuisine === 'surinamese'
         ? draft.cuisineStyle
         : '';
-    const dietary = skipCuisine ? [] : [
+    const dietary = skipFood ? [] : [
       filled(draft.vegetarian) ? `vegetarian:${draft.vegetarian}` : '',
       draft.halal === 'yes' ? 'halal' : '',
       draft.vegan === 'yes' ? 'vegan' : '',
@@ -471,62 +483,70 @@ function RequestWizard() {
       },
     };
     if (apiStep === 1) return { step: 1, ...step1 };
+    const foodExtras = !skipFood && cuisines.length > 0;
     const offerDetails = {
-      ...(!skipCuisine && filled(draft.cuisineRegion) ? { cuisine_region: draft.cuisineRegion } : {}),
+      ...(foodExtras && filled(draft.cuisineRegion) ? { cuisine_region: draft.cuisineRegion } : { cuisine_region: '' }),
       drink_offerings: draft.requestedDrinks ?? [],
       service_offerings: draft.requestedServices ?? [],
       rental_items: draft.requestedRentals ?? [],
     };
+    const foodDetails = foodExtras ? {
+      ...(filled(cuisineStyle) ? { cuisine_style: cuisineStyle } : {}),
+      counts: requestCounts,
+      ...(filled(draft.format) ? { serving_format: draft.format } : {}),
+      ...(filled(draft.vegetarian) ? { vegetarian: draft.vegetarian } : {}),
+      ...(filled(draft.halal) ? { halal: draft.halal } : {}),
+      ...(filled(draft.vegan) ? { vegan: draft.vegan } : {}),
+      ...(filled(draft.dietNotes) ? { diet_notes: draft.dietNotes } : {}),
+      ...(filled(draft.allergies) ? { allergies: draft.allergies } : {}),
+      ...(filled(draft.forbidden) ? { forbidden_ingredients: draft.forbidden } : {}),
+    } : {};
     if (apiStep === 2) {
       return {
         step: 2,
         ...(draftId != null ? { draft_id: draftId } : {}),
-        ...(!skipCuisine && cuisines.length ? { cuisines } : {}),
+        cuisines,
         details: {
           ...offerDetails,
-          ...(!skipCuisine && filled(cuisineStyle) ? { cuisine_style: cuisineStyle } : {}),
-          ...(!skipCuisine ? { counts: requestCounts } : {}),
+          ...(foodExtras && filled(cuisineStyle) ? { cuisine_style: cuisineStyle } : {}),
+          ...(foodExtras ? { counts: requestCounts } : {}),
+          ...(foodExtras && filled(draft.format) ? { serving_format: draft.format } : {}),
         },
       };
     }
+    const description = [
+      draft.comments,
+      foodExtras && draft.allergies ? `Allergies: ${draft.allergies}` : '',
+      foodExtras && draft.forbidden ? `Avoid: ${draft.forbidden}` : '',
+    ].filter(Boolean).join('\n');
     return {
       step: apiStep,
       ...(draftId != null ? { draft_id: draftId } : {}),
       ...step1,
-      ...(filled(draft.start) || draft.staff === 'yes' ? { start_time: draft.start || '19:00' } : {}),
-      ...(filled(draft.end) || draft.staff === 'yes' ? { end_time: draft.end || '22:00' } : {}),
+      ...(onsiteCatering && filled(draft.start) ? { start_time: draft.start } : {}),
+      ...(onsiteCatering && filled(draft.end) ? { end_time: draft.end } : {}),
       ...draft.coordinates,
       ...(draft.venueType === 'venue' && filled(draft.venueName) ? { location: draft.venueName } : {}),
-      ...(!skipCuisine && cuisines.length ? { cuisines } : {}),
+      cuisines,
       ...(dietary.length ? { dietary } : {}),
       ...(services.length ? { services } : {}),
       ...(draft.budget > 0 ? { budget_total_cents: Math.round(draft.budget * 100) } : {}),
-      ...([draft.comments, draft.allergies && `Allergies: ${draft.allergies}`, draft.forbidden && `Avoid: ${draft.forbidden}`].filter(Boolean).join('\n')
-        ? { description: [draft.comments, draft.allergies && `Allergies: ${draft.allergies}`, draft.forbidden && `Avoid: ${draft.forbidden}`].filter(Boolean).join('\n') }
-        : {}),
+      ...(description ? { description } : {}),
       details: {
         ...step1.details,
         ...offerDetails,
+        ...foodDetails,
         ...(filled(draft.eventName) ? { event_name: draft.eventName.trim() } : {}),
         ...(filled(draft.address) ? { address: draft.address.trim() } : {}),
-        ...(!skipCuisine && filled(cuisineStyle) ? { cuisine_style: cuisineStyle } : {}),
-        ...(!skipCuisine ? { counts: requestCounts } : {}),
-        ...(!skipCuisine && filled(draft.format) ? { serving_format: draft.format } : {}),
-        ...(filled(draft.staff) ? { staff: draft.staff } : {}),
-        ...(filled(draft.warm) ? { warming: draft.warm } : {}),
+        staff: 'no',
+        warming: 'no',
         ...(filled(draft.fulfilment) ? { fulfilment: draft.fulfilment } : {}),
-        ...(filled(draft.handoverTime) ? { handover_time: draft.handoverTime } : {}),
-        ...(skipTableware ? { tableware: 'own' } : filled(draft.ware) ? { tableware: draft.ware } : {}),
-        ...(!skipTableware && filled(draft.plates) ? { plates: draft.plates } : {}),
-        ...(!skipTableware && filled(draft.cutlery) ? { cutlery: draft.cutlery } : {}),
-        ...(!skipTableware && filled(draft.glasses) ? { glasses: draft.glasses } : {}),
+        ...(!onsiteCatering && filled(draft.handoverTime) ? { handover_time: draft.handoverTime } : {}),
+        ...(skipLogistics || skipTableware ? { tableware: 'own' } : filled(draft.ware) ? { tableware: draft.ware } : {}),
         ...(filled(draft.endDate) ? { end_date: draft.endDate } : {}),
         ...((draft.requestedDrinks ?? []).length || filled(draft.drinks) || drinksOnly ? { drinks: (draft.requestedDrinks ?? []).length || drinksOnly ? 'yes' : draft.drinks } : {}),
         ...(((draft.requestedDrinks ?? []).length || draft.drinks === 'yes' || drinksOnly) && filled(draft.drinkType) ? { drink_type: draft.drinkType } : {}),
         ...(filled(draft.drinkQuantity) ? { drink_quantity: draft.drinkQuantity } : {}),
-        ...(filled(draft.halal) ? { halal: draft.halal } : {}),
-        ...(filled(draft.vegan) ? { vegan: draft.vegan } : {}),
-        ...(filled(draft.dietNotes) ? { diet_notes: draft.dietNotes } : {}),
       },
     };
   };
@@ -538,8 +558,7 @@ function RequestWizard() {
   const failureMessage = (failure: unknown, fallback: string) => {
     const messages = [...new Set(Object.values(fieldErrorsOf(failure)))];
     if (messages.length) return messages.join('\n');
-    if (failure && typeof failure === 'object' && 'status' in failure && failure.status === 422 &&
-        'message' in failure && typeof failure.message === 'string' && failure.message.trim()) {
+    if (failure && typeof failure === 'object' && 'message' in failure && typeof failure.message === 'string' && failure.message.trim()) {
       return failure.message.trim();
     }
     return fallback;
@@ -548,16 +567,22 @@ function RequestWizard() {
   const guestMessage = t(b('Het aantal personen moet tussen 1 en 9999 liggen.', 'Guest count must be between 1 and 9999.'));
   const invalidGuests = !Number.isInteger(draft.guests) || draft.guests < 1 || draft.guests > 9999;
 
+  const validClock = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value.trim());
   const validateCuisine = () => {
     if (skipCuisine) return true;
-    const missing = !filled(draft.cuisineRegion) || (requestCuisines.length > 0 && !filled(draft.cuisine));
-    setShowCuisineErrors(missing);
-    if (missing) {
+    const incomplete = filled(draft.cuisineRegion) && requestCuisines.length > 0 && !filled(draft.cuisine);
+    setShowCuisineErrors(incomplete);
+    if (incomplete) {
       setStep(1);
+      setError(t(b('Kies een keuken voor deze keukenregio.', 'Select a cuisine for this cuisine region.')));
       scrollRef.current?.scrollTo({ y: 0, animated: true });
     }
-    return !missing;
+    return !incomplete;
   };
+  const hasOfferSelection = cuisineSelected
+    || (draft.requestedDrinks ?? []).length > 0
+    || (draft.requestedServices ?? []).length > 0
+    || (draft.requestedRentals ?? []).length > 0;
 
   const next = async () => {
     setError('');
@@ -585,26 +610,16 @@ function RequestWizard() {
       }
     }
     if (step === 1 && !validateCuisine()) return;
-    if (step === 1 && !skipCuisine && dishCountLimits) {
-      const over = lists.counts.find((field) => (draft.counts[field.key] ?? 0) > dishCountMax(dishCountLimits, field.key));
-      if (over) {
-        setError(t(b(
-          `Deze cateraar biedt maximaal ${dishCountMax(dishCountLimits, over.key)} ${optionText(over.label, lang).toLowerCase()}.`,
-          `This caterer offers at most ${dishCountMax(dishCountLimits, over.key)} ${optionText(over.label, lang).toLowerCase()}.`,
-        )));
-        return;
-      }
+    if (step === 1 && !hasOfferSelection) {
+      setError(t(b('Kies een keuken, drank, dienst of verhuurartikel.', 'Select a cuisine, drinks, service, or rental items.')));
+      return;
     }
-    if (step === 1 && !skipCuisine && draft.cuisine && requestCuisines.length && !requestCuisines.some((item) => item.value === draft.cuisine)) {
+    if (step === 1 && !skipFood && draft.cuisine && requestCuisines.length && !requestCuisines.some((item) => item.value === draft.cuisine)) {
       setError(t(b('Deze keuken hoort niet bij de gekozen hoofdcategorie.', 'This cuisine does not belong to the selected main category.')));
       return;
     }
     if (step === 1 && providerOffer && draft.cuisine && providerOffer.cuisines.length && !providerOffer.cuisines.includes(draft.cuisine)) {
       setError(t(b('Deze cateraar biedt deze keuken niet aan.', 'This caterer does not offer this cuisine.')));
-      return;
-    }
-    if (step === 1 && drinksOnly && !(draft.requestedDrinks ?? []).length) {
-      setError(t(b('Kies minstens één drank.', 'Choose at least one drink.')));
       return;
     }
     if (step === 1 && providerOffer?.drinkOfferings.length && (draft.requestedDrinks ?? []).some((code) => !providerOffer.drinkOfferings.includes(code))) {
@@ -619,42 +634,79 @@ function RequestWizard() {
       setError(t(b('Deze cateraar biedt dit verhuurartikel niet aan.', 'This caterer does not offer this rental item.')));
       return;
     }
-    if (step === 2 && !filled(draft.fulfilment)) {
+    if (step === logisticsStep && !filled(draft.fulfilment)) {
       setError(t(b('Kies ophalen, bezorgen of service op locatie.', 'Choose pickup, delivery or service on location.')));
       return;
     }
-    if (step === 2 && providerOffer?.fulfilments.length && !providerOffer.fulfilments.includes(draft.fulfilment as 'pickup' | 'delivery' | 'onsite')) {
+    if (step === logisticsStep && providerOffer?.fulfilments.length && !providerOffer.fulfilments.includes(draft.fulfilment as 'pickup' | 'delivery' | 'onsite')) {
       setError(t(b('Deze cateraar biedt deze bezorgvorm niet aan.', 'This caterer does not offer this fulfilment option.')));
       return;
     }
-    if (step === 2 && (!filled(draft.staff || (skipStaff ? 'no' : '')) || !filled(draft.warm || (skipWarm ? 'no' : '')))) {
-      setError(t(b('Kies bediening en warmhoudbakken.', 'Choose staffed service and warming trays.')));
-      return;
-    }
-    if (step === 2 && !skipTableware && !filled(draft.ware)) {
+    if (step === 2 && !skipLogistics && !skipTableware && !filled(draft.ware)) {
       setError(t(b('Kies het servies.', 'Choose tableware.')));
       return;
+    }
+    if (step === logisticsStep && onsiteCatering && !filled(draft.start)) {
+      setError(t(b('Starttijd is verplicht voor service op locatie.', 'Start time is required for on-site requests.')));
+      return;
+    }
+    if (step === logisticsStep && onsiteCatering && !filled(draft.end)) {
+      setError(t(b('Eindtijd is verplicht voor service op locatie.', 'End time is required for on-site requests.')));
+      return;
+    }
+    if (step === logisticsStep && onsiteCatering && (!validClock(draft.start) || !validClock(draft.end))) {
+      setError(t(b('Tijd moet HH:MM zijn.', 'Time must be HH:MM.')));
+      return;
+    }
+    if (step === logisticsStep && !onsiteCatering && !filled(draft.handoverTime)) {
+      setError(draft.fulfilment === 'pickup'
+        ? t(b('Ophaaltijd is verplicht.', 'Pickup time is required.'))
+        : t(b('Bezorgtijd is verplicht.', 'Delivery time is required.')));
+      return;
+    }
+    if (step === logisticsStep && !onsiteCatering && filled(draft.handoverTime) && !validClock(draft.handoverTime)) {
+      setError(t(b('Tijd moet HH:MM zijn.', 'Time must be HH:MM.')));
+      return;
+    }
+    if (step === 3 && !skipFood && dishCountLimits) {
+      const over = lists.counts.find((field) => (draft.counts[field.key] ?? 0) > dishCountMax(dishCountLimits, field.key));
+      if (over) {
+        setError(t(b(
+          `Deze cateraar biedt maximaal ${dishCountMax(dishCountLimits, over.key)} ${optionText(over.label, lang).toLowerCase()}.`,
+          `This caterer offers at most ${dishCountMax(dishCountLimits, over.key)} ${optionText(over.label, lang).toLowerCase()}.`,
+        )));
+        return;
+      }
     }
     if (!API_ENABLED || !session.signedIn || session.mode !== 'customer') {
       setError(t(b('Log in as a customer and connect to the API before continuing.', 'Log in as a customer and connect to the API before continuing.')));
       return;
     }
+    const nextUi = step === 1 && skipLogistics ? 3 : Math.min(4, step + 1);
     const apiStep = step + 1;
     if (editing) {
-      setStep(Math.min(steps.length - 1, apiStep));
+      setStep(nextUi);
       return;
     }
     try {
+      if (skipLogistics && step === 3) {
+        const logisticsReply = await saveRequestDraft(requestBody(3)).unwrap();
+        const logisticsDraftId = logisticsReply.draft_id ?? (logisticsReply.draft && typeof logisticsReply.draft === 'object' ? (logisticsReply.draft as ApiRecord).draft_id ?? (logisticsReply.draft as ApiRecord).id : null);
+        if (logisticsDraftId != null && (typeof logisticsDraftId === 'string' || typeof logisticsDraftId === 'number')) setDraftId(logisticsDraftId);
+      }
       const reply = await saveRequestDraft(requestBody(apiStep)).unwrap();
       const nextDraftId = reply.draft_id ?? (reply.draft && typeof reply.draft === 'object' ? (reply.draft as ApiRecord).draft_id ?? (reply.draft as ApiRecord).id : null);
       if (nextDraftId != null && (typeof nextDraftId === 'string' || typeof nextDraftId === 'number')) setDraftId(nextDraftId);
       const completed = typeof reply.step_completed === 'number' ? reply.step_completed : null;
       if (completed === apiStep) {
-        setStep(Math.min(steps.length - 1, apiStep));
+        setStep(nextUi);
         return;
       }
       const nextStep = typeof reply.next_step === 'number' ? reply.next_step : null;
-      if (nextStep != null && nextStep >= 1 && nextStep <= steps.length) setStep(nextStep - 1);
+      if (nextStep != null && nextStep >= 1 && nextStep <= 5) {
+        setStep(skipLogistics && nextStep === 3 ? 3 : nextStep - 1);
+        return;
+      }
       setError(t(b('Deze stap is nog niet afgerond.', 'This step is not complete yet.')));
     } catch (failure) {
       const fields = fieldErrorsOf(failure);
@@ -681,7 +733,7 @@ function RequestWizard() {
       router.back();
       return;
     }
-    setStep((current) => current - 1);
+    setStep((current) => (skipLogistics && current === 3 ? 1 : current - 1));
   };
 
   const onSubmit = async () => {
@@ -700,11 +752,48 @@ function RequestWizard() {
       return;
     }
     if (!validateCuisine()) return;
+    if (!hasOfferSelection) {
+      setStep(1);
+      setError(t(b('Kies een keuken, drank, dienst of verhuurartikel.', 'Select a cuisine, drinks, service, or rental items.')));
+      return;
+    }
+    if (!filled(draft.fulfilment)) {
+      setStep(logisticsStep);
+      setError(t(b('Kies ophalen, bezorgen of service op locatie.', 'Choose pickup, delivery or service on location.')));
+      return;
+    }
+    if (onsiteCatering && !filled(draft.start)) {
+      setStep(logisticsStep);
+      setError(t(b('Starttijd is verplicht voor service op locatie.', 'Start time is required for on-site requests.')));
+      return;
+    }
+    if (onsiteCatering && !filled(draft.end)) {
+      setStep(logisticsStep);
+      setError(t(b('Eindtijd is verplicht voor service op locatie.', 'End time is required for on-site requests.')));
+      return;
+    }
+    if (!onsiteCatering && !filled(draft.handoverTime)) {
+      setStep(logisticsStep);
+      setError(draft.fulfilment === 'pickup'
+        ? t(b('Ophaaltijd is verplicht.', 'Pickup time is required.'))
+        : t(b('Bezorgtijd is verplicht.', 'Delivery time is required.')));
+      return;
+    }
+    if ((onsiteCatering && (!validClock(draft.start) || !validClock(draft.end))) || (!onsiteCatering && !validClock(draft.handoverTime))) {
+      setStep(logisticsStep);
+      setError(t(b('Tijd moet HH:MM zijn.', 'Time must be HH:MM.')));
+      return;
+    }
     if (!draft.consent) {
       setError(t(b('Bevestig de gegevens voordat je verstuurt.', 'Confirm the details before you submit.')));
       return;
     }
     if (editing && params.requestId) {
+      const currentStatus = String(recordOf(detailsQuery.data, 'request')?.status ?? '');
+      if (!canUpdateRequest(currentStatus)) {
+        setError(t(b('Deze aanvraag kan niet meer worden bijgewerkt.', 'This request can no longer be updated.')));
+        return;
+      }
       const { step: _step, draft_id: _draftId, ...fields } = requestBody(5) as Record<string, unknown>;
       try {
         await updateRequest({ ...fields, request_id: params.requestId }).unwrap();
@@ -724,7 +813,7 @@ function RequestWizard() {
         const reply = await submitRequest({
           draft_id: draftId,
           consent: true,
-          ...(Array.isArray(offer.cuisines) ? { cuisines: offer.cuisines } : {}),
+          cuisines: Array.isArray(offer.cuisines) ? offer.cuisines : [],
           ...(offer.details ? { details: offer.details } : {}),
         }).unwrap();
         logRequestSubmitted();
@@ -744,6 +833,21 @@ function RequestWizard() {
   };
 
   const vegetarianOnly = draft.vegetarian === 'full';
+
+  const editStatus = String(recordOf(detailsQuery.data, 'request')?.status ?? '');
+  if (editing && !detailsQuery.isLoading && detailsQuery.data && !canUpdateRequest(editStatus)) {
+    return (
+      <Screen header={<Header title={t(b('Aanvraag bijwerken', 'Update request'))} back />}>
+        <EmptyState
+          icon="doc"
+          title={t(b('Aanvraag bijwerken', 'Update request'))}
+          body={t(b('Deze aanvraag kan niet meer worden bijgewerkt.', 'This request can no longer be updated.'))}
+          action={t(b('Terug', 'Back'))}
+          onAction={() => router.back()}
+        />
+      </Screen>
+    );
+  }
 
   if (params.providerId && !providerQuery.isLoading && (providerQuery.isError || !providerRecord || (flagTrue(providerRecord.profile_hidden) && !flagTrue(providerRecord.offers_while_hidden)))) {
     return (
@@ -770,24 +874,27 @@ function RequestWizard() {
       footer={
         <View style={styles.footerRow}>
           <Button label={t(b('Vorige', 'Back'))} variant="secondary" onPress={back} style={market.backAction} />
-          {step < steps.length - 1 ? <Button label={t(b('Volgende', 'Next'))} loading={!editing && saveState.isLoading} onPress={() => void next()} style={styles.footerBtn} /> : <Button label={editing ? t(b('Aanvraag bijwerken', 'Update request')) : t(b('Aanvraag versturen', 'Submit request'))} loading={editing ? updateState.isLoading : submitState.isLoading} onPress={() => void onSubmit()} style={styles.footerBtn} />}
+          {step < 4 ? <Button label={t(b('Volgende', 'Next'))} loading={!editing && saveState.isLoading} onPress={() => void next()} style={styles.footerBtn} /> : <Button label={editing ? t(b('Aanvraag bijwerken', 'Update request')) : t(b('Aanvraag versturen', 'Submit request'))} loading={editing ? updateState.isLoading : submitState.isLoading} onPress={() => void onSubmit()} style={styles.footerBtn} />}
         </View>
       }>
       <ProgressSteps
         steps={steps}
-        current={step}
-        onPress={(index) => { if (editing || index < step) { setError(''); setStep(index); } }}
+        current={progressIndex}
+        onPress={(index) => {
+          const target = skipLogistics && index >= 2 ? index + 1 : index;
+          if (editing || target < step) { setError(''); setStep(target); }
+        }}
         title={stepTitles[step]}
         subtitle={stepSubtitles[step]}
       />
       {error ? <Notice tone="error" body={error} /> : null}
 
       {step === 0 ? (
-        <Card>
+        <Card style={styles.requestCard}>
           <Input label={t(b('Evenementnaam', 'Event name'))} required error={eventNameError} value={draft.eventName} onChangeText={(value) => { if (filled(value)) setEventNameError(''); patchDraft({ eventName: value }); }} placeholder={t(b('bijv. Verjaardag van Elise', 'e.g. Elise’s birthday'))} autoCapitalize="words" />
           <Input
             label={t(b('Aantal personen', 'Number of guests'))}
-            required="dot"
+            required
             error={guestError}
             value={draft.guests ? String(draft.guests) : ''}
             onChangeText={(value) => {
@@ -844,15 +951,13 @@ function RequestWizard() {
       {step === 1 ? (
         <>
           {skipCuisine ? (
-            <Card>
+            <Card style={styles.requestCard}>
               <Notice tone="info" body={t(b('Deze cateraar biedt geen eten aan. Alleen de diensten van deze cateraar kun je aanvragen.', 'This caterer does not offer food. You can only request the services this caterer offers.'))} />
             </Card>
           ) : (
-            <Card>
+            <Card style={styles.requestCard}>
               <ChipGroup
                 title={t(b('Keuken', 'Cuisine'))}
-                required
-                error={showCuisineErrors && !filled(draft.cuisineRegion) ? t(b('Kies een hoofdcategorie.', 'Choose a main category.')) : undefined}
                 hint={t(b('Hoofdcategorie', 'Main category'))}
                 options={cuisineRegions.map((item) => ({ value: item.value, label: optionText(item.label, lang) }))}
                 selected={draft.cuisineRegion ? [draft.cuisineRegion] : []}
@@ -865,21 +970,22 @@ function RequestWizard() {
               {draft.cuisineRegion ? (
                 <ChipGroup
                   title={t(b('Subcategorie', 'Subcategory'))}
-                  required={requestCuisines.length > 0}
-                  error={showCuisineErrors && requestCuisines.length > 0 && !filled(draft.cuisine) ? t(b('Kies één keuken.', 'Choose one cuisine.')) : undefined}
+                  error={showCuisineErrors && requestCuisines.length > 0 && !filled(draft.cuisine) ? t(b('Kies een keuken voor deze keukenregio.', 'Select a cuisine for this cuisine region.')) : undefined}
                   options={requestCuisines.map((item) => ({ value: item.value, label: optionText(item.label, lang) }))}
                   selected={draft.cuisine ? [draft.cuisine] : []}
-                  onToggle={(value) => patchDraft({ cuisine: draft.cuisine === value ? '' : value, cuisineStyle: '' })}
+                  onToggle={(value) => {
+                    if (draft.cuisine === value) patchDraft({ cuisine: '', cuisineRegion: '', cuisineStyle: '' });
+                    else patchDraft({ cuisine: value, cuisineStyle: '' });
+                  }}
                 />
               ) : null}
             </Card>
           )}
           {showDrinks || showServices || showRentals ? (
-            <Card>
+            <Card style={styles.requestCard}>
               {showDrinks ? (
                 <ChipGroup
                   title={t(b('Drank', 'Drinks'))}
-                  required={drinksOnly}
                   hint={t(b('Meerdere keuzes mogelijk', 'Multiple choices allowed'))}
                   options={drinkOfferOptions.map((item) => ({ value: item.value, label: optionText(item.label, lang) }))}
                   selected={draft.requestedDrinks ?? []}
@@ -914,135 +1020,58 @@ function RequestWizard() {
               ) : null}
             </Card>
           ) : null}
-          {skipCuisine ? null : (
-            <>
-              <Card>
-                <ChipGroup
-                  title={t(b('Vegetarisch', 'Vegetarian'))}
-                  options={lists.vegetarians.map((item) => ({ value: item.value, label: optionText(item.label, lang) }))}
-                  selected={draft.vegetarian ? [draft.vegetarian] : []}
-                  onToggle={(value) => {
-                    const vegetarian = (draft.vegetarian === value ? '' : value) as RequestDraft['vegetarian'];
-                    if (vegetarian === 'full') {
-                      const counts = { ...draft.counts };
-                      for (const field of lists.counts) {
-                        if (field.animal) counts[field.key] = 0;
-                      }
-                      patchDraft({ vegetarian, counts: clampDishCounts(counts, dishCountLimits) });
-                    } else {
-                      patchDraft({ vegetarian });
-                    }
-                  }}
-                />
-              </Card>
-              <Card style={styles.countsCard}>
-                <SectionTitle
-                  title={t(b('Gerechten per categorie', 'Dishes per category'))}
-                  subtitle={vegetarianOnly
-                    ? t(b('Bij een volledig vegetarisch menu zijn niet-vegetarische gerechten uitgeschakeld.', 'Non-vegetarian dishes are disabled for a fully vegetarian menu.'))
-                    : t(b('Kies het aantal gerechten per categorie.', 'Choose how many dishes you want in each category.'))}
-                />
-                {lists.counts.map((field) => {
-                  const tooltip = countTooltipText(field.tooltip, lang);
-                  const max = dishCountMax(dishCountLimits, field.key);
-                  const knownMax = dishCountLimits?.[field.key];
-                  return (
-                    <Stepper
-                      key={field.key}
-                      label={optionText(field.label, lang)}
-                      disabled={(vegetarianOnly && field.animal) || knownMax === 0}
-                      value={Math.min(draft.counts[field.key] ?? 0, max)}
-                      onChange={(value) => patchCount(field.key, Math.min(value, max))}
-                      min={0}
-                      max={max}
-                      maxLabel={knownMax == null ? undefined : t(b(`max ${knownMax}`, `max ${knownMax}`))}
-                      onLabelPress={tooltip ? (anchor) => {
-                        anchor.measureInWindow((x, y, width, height) => {
-                          setDishTip({ body: tooltip, anchor: { x, y, width, height } });
-                        });
-                      } : undefined}
-                    />
-                  );
-                })}
-              </Card>
-            </>
-          )}
         </>
       ) : null}
 
-      {step === 2 ? (
+      {step === 2 && !skipLogistics ? (
         <>
-          <Card style={styles.deliveryCard}>
+          <Card style={[styles.requestCard, styles.deliveryCard]}>
             <Choice
               label={t(b('Bezorging en service', 'Delivery & Services'))}
+              required
               options={fulfilmentOptions}
               value={draft.fulfilment}
               onChange={(value) => {
+                if (value === draft.fulfilment) {
+                  patchDraft({ fulfilment: '' as Fulfilment });
+                  return;
+                }
                 const fulfilment = value as Fulfilment;
-                if (fulfilment === 'pickup') {
-                  patchDraft({
-                    fulfilment,
-                    staff: skipStaff ? 'no' : '' as RequestDraft['staff'],
-                    warm: skipWarm ? 'no' : '' as RequestDraft['warm'],
-                    plates: '' as RequestDraft['plates'],
-                    cutlery: '' as RequestDraft['cutlery'],
-                    glasses: '' as RequestDraft['glasses'],
-                  });
+                if (fulfilment === 'pickup' || fulfilment === 'delivery') {
+                  patchDraft({ fulfilment, staff: 'no', warm: 'no', plates: 'no', cutlery: 'no', glasses: 'no' });
                   return;
                 }
-                if (fulfilment === 'delivery') {
-                  patchDraft({ fulfilment, staff: skipStaff ? 'no' : '' as RequestDraft['staff'], warm: skipWarm ? 'no' : '' as RequestDraft['warm'], plates: 'no', cutlery: 'no', glasses: 'no' });
-                  return;
-                }
-                patchDraft({ fulfilment: 'onsite', staff: skipStaff ? 'no' : 'yes', warm: skipWarm ? 'no' : 'yes', plates: 'no', cutlery: 'no', glasses: 'no', start: draft.start || '19:00', end: draft.end || '22:00' });
+                patchDraft({ fulfilment: 'onsite', staff: 'no', warm: 'no', plates: 'no', cutlery: 'no', glasses: 'no', start: draft.start || '19:00', end: draft.end || '22:00' });
               }}
             />
           </Card>
-          {skipCuisine ? null : (
-          <Card>
-            <Choice label={t(b('Serveervorm', 'Serving format'))} options={lists.formats} value={draft.format} onChange={(value) => patchDraft({ format: value as RequestDraft['format'] })} />
+          {skipFood ? null : (
+          <Card style={styles.requestCard}>
+            <Choice label={t(b('Serveervorm', 'Serving format'))} options={lists.formats} value={draft.format} onChange={(value) => patchDraft({ format: (value === draft.format ? '' : value) as RequestDraft['format'] })} />
           </Card>
           )}
-          {skipStaff && skipWarm ? null : (
-          <Card>
-            {skipStaff ? null : (
-            <ChoiceRadio
-              label={t(b('Bediening', 'Staffed service'))}
-              options={lists.yesNo}
-              value={draft.staff}
-              onChange={(value) => patchDraft({
-                staff: value as RequestDraft['staff'],
-                ...(value === 'yes' ? { start: draft.start || '19:00', end: draft.end || '22:00' } : {}),
-              })}
-            />
-            )}
-            {skipWarm ? null : <ChoiceRadio label={t(b('Warmhoudbakken gewenst', 'Warming trays requested'))} options={lists.yesNo} value={draft.warm} onChange={(value) => patchDraft({ warm: value as RequestDraft['warm'] })} hint={t(b('Ook mogelijk met bediening.', 'Also possible with staff.'))} />}
-          </Card>
-          )}
-          {draft.staff === 'yes' ? (
-            <Card>
-              <TimeField label={t(b('Starttijd catering', 'Catering start time'))} value={draft.start || '19:00'} onChange={(value) => patchDraft({ start: value })} placeholder="19:00" />
-              <TimeField label={t(b('Eindtijd catering', 'Catering end time'))} value={draft.end || '22:00'} onChange={(value) => patchDraft({ end: value })} placeholder="22:00" />
+          {onsiteCatering ? (
+            <Card style={styles.requestCard}>
+              <TimeField label={t(b('Start catering', 'Start catering'))} required value={draft.start || '19:00'} onChange={(value) => patchDraft({ start: value })} placeholder="19:00" />
+              <TimeField label={t(b('Einde catering', 'End catering'))} required value={draft.end || '22:00'} onChange={(value) => patchDraft({ end: value })} placeholder="22:00" />
             </Card>
-          ) : (
-            <Card>
-              <TimeField label={t(b('Bezorg- / ophaaltijd', 'Delivery / pickup time'))} value={draft.handoverTime} onChange={(value) => patchDraft({ handoverTime: value })} />
+          ) : draft.fulfilment === 'pickup' || draft.fulfilment === 'delivery' ? (
+            <Card style={styles.requestCard}>
+              <TimeField
+                label={draft.fulfilment === 'pickup' ? t(b('Ophaaltijd', 'Pickup time')) : t(b('Bezorgtijd', 'Delivery time'))}
+                required
+                value={draft.handoverTime}
+                onChange={(value) => patchDraft({ handoverTime: value })}
+              />
             </Card>
-          )}
+          ) : null}
           {skipTableware ? null : (
-          <Card>
-            <Choice label={t(b('Servies', 'Tableware'))} options={wareOptions} value={draft.ware} onChange={(value) => patchDraft({ ware: value as RequestDraft['ware'] })} />
-            {draft.ware !== 'own' ? (
-              <>
-                <ChoiceRadio label={t(b('Borden gewenst', 'Plates requested'))} options={lists.yesNo} value={draft.plates} onChange={(value) => patchDraft({ plates: value as RequestDraft['plates'] })} />
-                <ChoiceRadio label={t(b('Bestek gewenst', 'Cutlery requested'))} options={lists.yesNo} value={draft.cutlery} onChange={(value) => patchDraft({ cutlery: value as RequestDraft['cutlery'] })} />
-                <ChoiceRadio label={t(b('Glazen gewenst', 'Glasses requested'))} options={lists.yesNo} value={draft.glasses} onChange={(value) => patchDraft({ glasses: value as RequestDraft['glasses'] })} />
-              </>
-            ) : null}
+          <Card style={styles.requestCard}>
+            <Choice label={t(b('Servies', 'Tableware'))} required options={wareOptions} value={draft.ware} onChange={(value) => patchDraft({ ware: (value === draft.ware ? '' : value) as RequestDraft['ware'] })} />
           </Card>
           )}
-          {draft.staff === 'yes' ? (
-            <Card>
+          {onsiteCatering ? (
+            <Card style={styles.requestCard}>
               <SectionTitle title={t(b('Werkzaamheden', 'Tasks'))} />
               {taskOptions.map((task) => (
                 <ChoiceRadio key={task.key} label={optionText(task.label, lang)} options={lists.yesNo} value={draft.tasks[task.key]} onChange={(value) => patchTask(task.key, value as 'no' | 'yes')} />
@@ -1054,21 +1083,124 @@ function RequestWizard() {
 
       {step === 3 ? (
         <>
+          {skipLogistics ? (
+          <>
+          <Card style={[styles.requestCard, styles.deliveryCard]}>
+            <Choice
+              label={t(b('Bezorging en service', 'Delivery & Services'))}
+              required
+              options={fulfilmentOptions}
+              value={draft.fulfilment}
+              onChange={(value) => {
+                if (value === draft.fulfilment) {
+                  patchDraft({ fulfilment: '' as Fulfilment });
+                  return;
+                }
+                const fulfilment = value as Fulfilment;
+                if (fulfilment === 'pickup') {
+                  patchDraft({ fulfilment, staff: 'no', warm: 'no', plates: 'no', cutlery: 'no', glasses: 'no', ware: 'own' });
+                  return;
+                }
+                if (fulfilment === 'delivery') {
+                  patchDraft({ fulfilment, staff: 'no', warm: 'no', plates: 'no', cutlery: 'no', glasses: 'no', ware: 'own' });
+                  return;
+                }
+                patchDraft({ fulfilment: 'onsite', staff: 'no', warm: 'no', plates: 'no', cutlery: 'no', glasses: 'no', ware: 'own', start: draft.start || '19:00', end: draft.end || '22:00' });
+              }}
+            />
+          </Card>
+          {onsiteCatering ? (
+            <Card style={styles.requestCard}>
+              <TimeField label={t(b('Start catering', 'Start catering'))} required value={draft.start || '19:00'} onChange={(value) => patchDraft({ start: value })} placeholder="19:00" />
+              <TimeField label={t(b('Einde catering', 'End catering'))} required value={draft.end || '22:00'} onChange={(value) => patchDraft({ end: value })} placeholder="22:00" />
+            </Card>
+          ) : draft.fulfilment === 'pickup' || draft.fulfilment === 'delivery' ? (
+            <Card style={styles.requestCard}>
+              <TimeField
+                label={draft.fulfilment === 'pickup' ? t(b('Ophaaltijd', 'Pickup time')) : t(b('Bezorgtijd', 'Delivery time'))}
+                required
+                value={draft.handoverTime}
+                onChange={(value) => patchDraft({ handoverTime: value })}
+              />
+            </Card>
+          ) : null}
+          {onsiteCatering ? (
+            <Card style={styles.requestCard}>
+              <SectionTitle title={t(b('Werkzaamheden', 'Tasks'))} />
+              {taskOptions.map((task) => (
+                <ChoiceRadio key={task.key} label={optionText(task.label, lang)} options={lists.yesNo} value={draft.tasks[task.key]} onChange={(value) => patchTask(task.key, value as 'no' | 'yes')} />
+              ))}
+            </Card>
+          ) : null}
+          </>
+          ) : null}
           {editing && ((draft.requestedDrinks ?? []).length || draft.drinks === 'yes' || drinksOnly) ? (
-          <Card>
+          <Card style={styles.requestCard}>
             <Input label={t(b('Drankhoeveelheid / pakketwens', 'Drink quantity / package'))} value={draft.drinkQuantity} onChangeText={(value) => patchDraft({ drinkQuantity: value })} />
           </Card>
           ) : null}
-          {skipCuisine ? null : (
-          <Card>
+          {skipFood ? null : (
+          <>
+          <Card style={styles.requestCard}>
+            <ChipGroup
+              title={t(b('Vegetarisch', 'Vegetarian'))}
+              options={lists.vegetarians.map((item) => ({ value: item.value, label: optionText(item.label, lang) }))}
+              selected={draft.vegetarian ? [draft.vegetarian] : []}
+              onToggle={(value) => {
+                const vegetarian = (draft.vegetarian === value ? '' : value) as RequestDraft['vegetarian'];
+                if (vegetarian === 'full') {
+                  const counts = { ...draft.counts };
+                  for (const field of lists.counts) {
+                    if (field.animal) counts[field.key] = 0;
+                  }
+                  patchDraft({ vegetarian, counts: clampDishCounts(counts, dishCountLimits) });
+                } else {
+                  patchDraft({ vegetarian });
+                }
+              }}
+            />
+          </Card>
+          <Card style={[styles.requestCard, styles.countsCard]}>
+            <SectionTitle
+              title={t(b('Gerechten per categorie', 'Dishes per category'))}
+              subtitle={vegetarianOnly
+                ? t(b('Bij een volledig vegetarisch menu zijn niet-vegetarische gerechten uitgeschakeld.', 'Non-vegetarian dishes are disabled for a fully vegetarian menu.'))
+                : dishCountLimits
+                  ? t(b('Deze cateraar bepaalt het maximum per categorie. Max 0 betekent dat die categorie niet wordt aangeboden.', 'This caterer sets the maximum for each category. Max 0 means that category is not offered.'))
+                  : t(b('Vul het aantal gerechten per categorie in.', 'Enter how many dishes you want in each category.'))}
+            />
+            {lists.counts.map((field) => {
+              const tooltip = countTooltipText(field.tooltip, lang);
+              const max = dishCountMax(dishCountLimits, field.key);
+              const knownMax = dishCountLimits?.[field.key];
+              return (
+                <DishCountField
+                  key={field.key}
+                  label={optionText(field.label, lang)}
+                  disabled={(vegetarianOnly && field.animal) || knownMax === 0}
+                  value={Math.min(draft.counts[field.key] ?? 0, max)}
+                  onChange={(value) => patchCount(field.key, Math.min(value, max))}
+                  max={max}
+                  maxLabel={knownMax == null ? undefined : t(b(`max ${knownMax}`, `max ${knownMax}`))}
+                  onLabelPress={tooltip ? (anchor) => {
+                    anchor.measureInWindow((x, y, width, height) => {
+                      setDishTip({ body: tooltip, anchor: { x, y, width, height } });
+                    });
+                  } : undefined}
+                />
+              );
+            })}
+          </Card>
+          <Card style={styles.requestCard}>
             <ChoiceRadio label={t(b('Halal vereist', 'Halal required'))} options={lists.yesNo} value={draft.halal} onChange={(value) => patchDraft({ halal: value as RequestDraft['halal'] })} />
             <ChoiceRadio label={t(b('Veganistische opties vereist', 'Vegan options required'))} options={lists.yesNo} value={draft.vegan} onChange={(value) => patchDraft({ vegan: value as RequestDraft['vegan'] })} />
             <Input label={t(b('Allergieën en kruisbesmettingseisen', 'Allergies and cross-contact requirements'))} value={draft.allergies} onChangeText={(value) => patchDraft({ allergies: value })} multiline />
             <Input label={t(b('Verboden ingrediënten / eiwitten', 'Forbidden ingredients / proteins'))} value={draft.forbidden} onChangeText={(value) => patchDraft({ forbidden: value })} multiline />
             {editing ? <Input label={t(b('Overige dieetwensen', 'Other dietary needs'))} value={draft.dietNotes} onChangeText={(value) => patchDraft({ dietNotes: value })} multiline /> : null}
           </Card>
+          </>
           )}
-          <Card>
+          <Card style={styles.requestCard}>
             <Input label={t(b('Budget totaal (€ incl. btw), 0 = onbekend', 'Total budget (€ incl. VAT), 0 = unknown'))} value={draft.budget ? String(draft.budget) : ''} onChangeText={(value) => patchDraft({ budget: Number(value.replace(/[^0-9.]/g, '')) || 0 })} keyboardType="numeric" />
             <Input label={t(b('Opmerkingen / persoonlijke wensen', 'Comments / personal wishes'))} value={draft.comments} onChangeText={(value) => patchDraft({ comments: value })} multiline hint={t(b('Vermeld hier gerechten, drankhoeveelheden of andere dieetwensen.', 'Include specific dishes, drink quantities or other dietary needs.'))} />
           </Card>
@@ -1077,8 +1209,8 @@ function RequestWizard() {
 
       {step === 4 ? (
         <>
-          <RequestSummary request={{ ...draft, counts: requestCounts }} hideFood={skipCuisine} />
-          <Card>
+          <RequestSummary request={{ ...draft, counts: requestCounts }} hideFood={skipFood} />
+          <Card style={styles.requestCard}>
             <PressableRow checked={draft.consent} onPress={() => patchDraft({ consent: !draft.consent })} label={t(b('Ik bevestig de gegevens en begrijp dat dit een indicatie is, geen boeking.', 'I confirm the details and understand this is an indication, not a booking.'))} />
           </Card>
         </>
@@ -1110,8 +1242,20 @@ function yesNo(value: unknown): 'yes' | 'no' {
 }
 
 function draftPatchFromRequest(record: ApiRecord): Partial<RequestDraft> {
-  const details = record.details && typeof record.details === 'object' && !Array.isArray(record.details) ? record.details as ApiRecord : {};
-  const cuisines = Array.isArray(record.cuisines) ? record.cuisines.map(String) : [];
+  const details = (() => {
+    const value = record.details;
+    if (value && typeof value === 'object' && !Array.isArray(value)) return value as ApiRecord;
+    if (typeof value === 'string' && value.trim()) {
+      try {
+        const parsed = JSON.parse(value) as unknown;
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed as ApiRecord;
+      } catch {
+        return {};
+      }
+    }
+    return {};
+  })();
+  const cuisines = Array.isArray(record.cuisines) ? record.cuisines.map(String) : Array.isArray(details.cuisines) ? details.cuisines.map(String) : [];
   const dietary = Array.isArray(record.dietary) ? record.dietary.map(String) : [];
   const services = Array.isArray(record.services) ? record.services.map(String) : [];
   const eventType = recordText(record, 'event_type');
@@ -1142,6 +1286,8 @@ function draftPatchFromRequest(record: ApiRecord): Partial<RequestDraft> {
   const requestedServices = listFrom(details.service_offerings ?? record.service_offerings);
   const requestedRentals = listFrom(details.rental_items ?? record.rental_items);
   const venueType = recordText(details, 'venue_type');
+  const fulfilment = recordText(details, 'fulfilment') || recordText(record, 'fulfilment');
+  const handoverTime = recordText(details, 'handover_time') || recordText(record, 'handover_time');
   return {
     eventName: recordText(record, 'event_name') || recordText(details, 'event_name') || (occasion && eventType === occasion ? '' : eventType),
     occasion,
@@ -1155,24 +1301,24 @@ function draftPatchFromRequest(record: ApiRecord): Partial<RequestDraft> {
     venueType: venueType === 'venue' || recordText(record, 'location') ? 'venue' : venueType === 'home' ? 'home' : '',
     setting: setting === 'indoor' || setting === 'outdoor' || setting === 'both' ? setting : '',
     comments,
-    allergies,
-    forbidden,
+    allergies: recordText(details, 'allergies') || allergies,
+    forbidden: recordText(details, 'forbidden_ingredients', 'forbidden') || forbidden,
     cuisine: cuisines[0] ?? '',
     cuisineRegion: recordText(details, 'cuisine_region'),
     cuisineStyle: recordText(details, 'cuisine_style') || cuisines[0]?.replace(/^surinamese_/, '') || cuisines[1] || '',
     vegetarian: vegetarianRaw === 'full' || vegetarianRaw === 'mixed' || vegetarianRaw === 'no' ? vegetarianRaw : 'no',
-    format: format === 'plated' || format === 'bites' ? format : 'buffet',
+    format: format === 'plated' || format === 'bites' ? format : format === 'buffet' ? 'buffet' : '' as RequestDraft['format'],
     counts,
     staff: yesNo(details.staff),
     warm: yesNo(details.warming),
-    fulfilment: recordText(details, 'fulfilment') === 'pickup' || recordText(details, 'fulfilment') === 'onsite' ? recordText(details, 'fulfilment') as RequestDraft['fulfilment'] : 'delivery',
-    handoverTime: recordText(details, 'handover_time'),
+    fulfilment: fulfilment === 'pickup' || fulfilment === 'onsite' || fulfilment === 'delivery' ? fulfilment as RequestDraft['fulfilment'] : '' as RequestDraft['fulfilment'],
+    handoverTime,
     ware: tableware === 'real' || tableware === 'plastic' ? tableware : 'own',
     plates: yesNo(details.plates),
     cutlery: yesNo(details.cutlery),
     glasses: yesNo(details.glasses),
-    start: recordText(record, 'start_time') || '19:00',
-    end: recordText(record, 'end_time') || '22:00',
+    start: recordText(record, 'start_time') || (fulfilment === 'onsite' ? '19:00' : ''),
+    end: recordText(record, 'end_time') || (fulfilment === 'onsite' ? '22:00' : ''),
     endDate: recordText(details, 'end_date'),
     tasks,
     drinks: requestedDrinks.length || details.drinks === 'yes' ? 'yes' : yesNo(details.drinks),
@@ -1195,13 +1341,16 @@ function PressableRow({ checked, onPress, label }: { checked: boolean; onPress: 
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={onPress} style={[styles.consentRow, { backgroundColor: checked ? palette.accentSoft : palette.well }]}>
       <View style={[styles.checkbox, checked && styles.checkboxOn]}>{checked ? <Text style={[styles.checkmark, { fontSize: type.body, lineHeight: leading(type.body, 3) }]}>✓</Text> : null}</View>
-      <Text style={[styles.consentText, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>{label}</Text>
+      <Text style={[styles.consentText, { fontSize: type.secondary, lineHeight: leading(type.secondary, 6) }]}>
+        {label}<Text style={styles.required}>{'\u00A0*'}</Text>
+      </Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  deliveryCard: { borderColor: palette.accentMid, borderWidth: 2 },
+  requestCard: { borderColor: palette.lineStrong, borderWidth: 1.5 },
+  deliveryCard: { borderColor: palette.lineStrong, borderWidth: 1.5 },
   screen: { flex: 1 },
   addressField: { zIndex: 10, elevation: 10 },
   footerRow: { flexDirection: 'row', gap: 10 },

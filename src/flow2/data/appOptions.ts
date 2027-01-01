@@ -168,11 +168,19 @@ function englishCodeLabel(value: string) {
   return value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+function optionSource(data: unknown): Record<string, unknown> | null {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  const record = data as Record<string, unknown>;
+  if (record.data && typeof record.data === 'object' && !Array.isArray(record.data)) return record.data as Record<string, unknown>;
+  return record;
+}
+
 function groupItems(data: unknown, group: string): RawItem[] {
-  if (!data || typeof data !== 'object') return [];
-  const options = (data as { options?: unknown }).options;
-  if (!options || typeof options !== 'object') return [];
-  const list = (options as Record<string, unknown>)[group];
+  const source = optionSource(data);
+  if (!source) return [];
+  if (Array.isArray(source[group])) return source[group].filter((item): item is RawItem => !!item && typeof item === 'object');
+  const options = source.options && typeof source.options === 'object' && !Array.isArray(source.options) ? source.options as Record<string, unknown> : undefined;
+  const list = options?.[group];
   return Array.isArray(list) ? list.filter((item): item is RawItem => !!item && typeof item === 'object') : [];
 }
 
@@ -201,13 +209,10 @@ function choiceRows(rows: RawItem[]): AppChoice[] {
 }
 
 function choices(data: unknown, group: string, fallback: AppChoice[]): AppChoice[] {
-  if (data && typeof data === 'object') {
-    const root = (data as { data?: unknown }).data;
-    const source = root && typeof root === 'object' ? root as Record<string, unknown> : data as Record<string, unknown>;
-    if (Array.isArray(source[group])) return choiceRows(source[group].filter((item): item is RawItem => !!item && typeof item === 'object'));
-    const options = source.options && typeof source.options === 'object' ? source.options as Record<string, unknown> : undefined;
-    if (options && Array.isArray(options[group])) return choiceRows(groupItems(data, group));
-  }
+  const source = optionSource(data);
+  if (source && Array.isArray(source[group])) return choiceRows(groupItems(data, group));
+  const options = source?.options && typeof source.options === 'object' && !Array.isArray(source.options) ? source.options as Record<string, unknown> : undefined;
+  if (options && Array.isArray(options[group])) return choiceRows(groupItems(data, group));
   const rows = choiceRows(groupItems(data, group));
   return rows.length ? rows : fallback;
 }

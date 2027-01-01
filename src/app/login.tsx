@@ -91,8 +91,8 @@ export default function LoginScreen() {
       </View>
       {error ? <Notice tone="error" body={error} /> : null}
       {resetNote ? <Notice tone="info" body={ui('Password reset is not available yet. Contact support to reset your password.')} /> : null}
-      <Input label={ui('Email')} value={email} onChangeText={(value) => { setEmail(value); setFieldErrors((current) => ({ ...current, email: undefined })); setError(''); }} placeholder={ui('Email address')} keyboardType="email-address" autoCapitalize="none" error={fieldErrors.email} />
-      <Input label={ui('Password')} value={password} onChangeText={(value) => { setPassword(value); setFieldErrors((current) => ({ ...current, password: undefined })); setError(''); }} placeholder={ui('At least 8 characters')} secure autoCapitalize="none" error={fieldErrors.password} />
+      <Input label={ui('Email')} required value={email} onChangeText={(value) => { setEmail(value); setFieldErrors((current) => ({ ...current, email: undefined })); setError(''); }} placeholder={ui('Email address')} keyboardType="email-address" autoCapitalize="none" error={fieldErrors.email} />
+      <Input label={ui('Password')} required value={password} onChangeText={(value) => { setPassword(value); setFieldErrors((current) => ({ ...current, password: undefined })); setError(''); }} placeholder={ui('At least 8 characters')} secure autoCapitalize="none" error={fieldErrors.password} />
       <Button
         label={ui('Log in')}
         style={authButton}

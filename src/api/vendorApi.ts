@@ -1,3 +1,4 @@
+import { isPackageRequest, requestRows } from '@/requests/packageRequests';
 import type { DishGroup } from '@/flow2/data/vendorDishes';
 import { api } from '@/api/baseApi';
 import { COMPANY_LOGIN } from '@/api/client';
@@ -79,6 +80,8 @@ export type VendorOffering = {
   number_of_guests?: number | null;
   capabilities?: string[];
   diet?: string[];
+  fulfillment?: string[] | string | null;
+  fulfilment?: string[] | string | null;
   currency?: string;
   id: string | number;
   title?: string | null;
@@ -104,6 +107,9 @@ export const vendorApi = api.injectEndpoints({
     saveVendorOnboarding: build.mutation<ApiRecord, VendorOnboardingBody>({
       query: (body) => ({ path: 'api/serviospot/saveVendorOnboarding', body: { ...body, company_login: COMPANY_LOGIN }, authMode: 'body' }),
       invalidatesTags: ['VendorProfile', 'Dashboard', 'VendorOnboarding'],
+    }),
+    addCatalogOption: build.mutation<ApiRecord, { group: 'drink_offerings' | 'service_offerings' | 'rental_items'; name: string; lang: string }>({
+      query: (body) => ({ path: 'api/serviospot/addCatalogOption', body: { ...body, company_login: COMPANY_LOGIN }, authMode: 'body' }),
     }),
     getVendorOnboarding: build.query<ApiRecord, void>({
       query: () => ({ path: 'api/serviospot/getVendorOnboarding', body: { company_login: COMPANY_LOGIN }, authMode: 'body' }),
@@ -153,11 +159,16 @@ export const vendorApi = api.injectEndpoints({
       invalidatesTags: ['VendorProfile'],
     }),
     getVendorDashboard: build.query<ApiRecord, void>({
-      query: () => ({ path: 'serviospot/getVendorDashboard' }),
+      query: () => ({ path: 'serviospot/getVendorDashboard', authMode: 'body', body: { company_login: COMPANY_LOGIN } }),
       providesTags: ['Dashboard'],
     }),
-    getLeads: build.query<ApiList, 'new' | 'sent' | 'picked' | void>({
-      query: (filter) => ({ path: 'serviospot/getLeads', body: filter ? { filter } : {} }),
+    getLeads: build.query<ApiList, 'all' | 'new' | 'sent' | 'prices_sent' | 'proposal_submitted' | 'picked' | void>({
+      query: (filter) => ({ path: 'serviospot/getLeads', authMode: 'body', body: filter ? { filter } : {} }),
+      transformResponse: (data: ApiList | ApiRecord, _meta, filter) => {
+        const rows = requestRows(data, 'leads');
+        return filter === 'sent' || filter === 'prices_sent' || filter === 'proposal_submitted'
+          ? rows.filter(row => !isPackageRequest(row)) : rows;
+      },
       providesTags: ['Lead'],
     }),
     getLead: build.query<ApiRecord, Id>({
@@ -185,7 +196,15 @@ export const vendorApi = api.injectEndpoints({
       invalidatesTags: ['Contact'],
     }),
     getVendorOfferings: build.query<VendorOfferingsReply, void>({
-      query: () => ({ path: 'api/serviospot/getVendorOfferings', authMode: 'body', body: { company_login: COMPANY_LOGIN } }),
+      async queryFn(_arg, _api, _extra, fetchWithBQ) {
+        const result = await fetchWithBQ({ path: 'api/serviospot/getVendorOfferings', authMode: 'body', body: { company_login: COMPANY_LOGIN } });
+        if (result.error) {
+          const message = result.error.message || '';
+          if (/not found|no packages|no offerings|geen pakket/i.test(message)) return { data: { offerings: [] } };
+          return { error: result.error };
+        }
+        return { data: (result.data ?? { offerings: [] }) as VendorOfferingsReply };
+      },
       providesTags: ['VendorOffering'],
     }),
     saveOffering: build.mutation<ApiRecord, OfferingBody>({
@@ -318,6 +337,7 @@ export const {
   useGetAnalyticsQuery,
   useGetVendorReviewsQuery,
   useSaveReviewResponseMutation,
+  useAddCatalogOptionMutation,
 } = vendorApi;
 
 function syncVendorImages(images: VendorImagesReply) {

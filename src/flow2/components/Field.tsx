@@ -3,11 +3,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { palette, spacing } from '@/flow2/constants/theme';
 import { leading, useType } from '@/hooks/use-type';
 
-export function Field({ label, hint, children }: { label?: string; hint?: string; children: React.ReactNode }) {
+export function Field({ label, hint, required = false, children }: { label?: string; hint?: string; required?: boolean; children: React.ReactNode }) {
   const type = useType();
   return (
     <View style={styles.wrap}>
-      {label ? <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>{label}</Text> : null}
+      {label ? <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>{label}{required ? <Text style={styles.required}> *</Text> : null}</Text> : null}
       {children}
       {hint ? <Text style={[styles.hint, { fontSize: type.helper, lineHeight: leading(type.helper, 4) }]}>{hint}</Text> : null}
     </View>
@@ -16,6 +16,7 @@ export function Field({ label, hint, children }: { label?: string; hint?: string
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.sm },
-  label: { fontWeight: '600', color: palette.inkSecondary },
+  label: { fontWeight: '700', color: palette.ink },
+  required: { color: palette.danger, fontWeight: '800' },
   hint: { color: palette.muted },
 });

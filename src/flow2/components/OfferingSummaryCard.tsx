@@ -1,6 +1,6 @@
-import { packageDraft, packageImageUrl, packageMoney } from '@/flow2/data/packages';
+import { packagePriceOptions, packageDraft, packageImageUrl, packageMoney } from '@/flow2/data/packages';
 import { usePackageOptions } from '@/flow2/data/usePackageOptions';
-import { useUiText } from '@/localization/useUiText';
+import { usePackageText } from '@/localization/usePackageText';
 import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 import { useState, type ReactNode } from 'react';
@@ -13,14 +13,14 @@ import { palette } from '@/flow2/constants/theme';
 import { useType } from '@/hooks/use-type';
 
 export function OfferingSummaryCard({ item, footer, showImage = true }: { item: VendorOffering; footer?: ReactNode; showImage?: boolean }) {
-  const ui = useUiText();
+  const ui = usePackageText();
   const type = useType();
-  const unit = (item.price_type || item.price_unit || item.unit || '').trim().toLowerCase();
-  const perPerson = item.price_cents != null && (!unit || unit === 'per_person' || unit === 'person');
-  const { categories, capabilities, diet, labels } = usePackageOptions();
+  const { categoryFor, capabilities, diet, labels } = usePackageOptions();
   const draft = packageDraft(item);
+  const priceLabel = packagePriceOptions.find(option => option.value === draft.price_type)?.label;
   const serving = draft.number_of_guests ? ui('Serves {count}', { count: draft.number_of_guests }) : '';
-  const category = labels(categories, draft.category);
+  const group = categoryFor(draft.category);
+  const category = group?.label ?? draft.category;
   const dishes = draft.dishes;
   const otherDescription = draft.description;
   const tags = [...draft.capabilities.map(code => labels(capabilities, code)), ...draft.diet.map(code => labels(diet, code))];
@@ -40,7 +40,7 @@ export function OfferingSummaryCard({ item, footer, showImage = true }: { item: 
         <Text style={[styles.title, { fontSize: type.cardTitle, lineHeight: type.cardTitle + 4 }]} numberOfLines={2}>{item.title || ui('Untitled offering')}</Text>
         <View style={styles.priceGroup}>
           <Text style={[styles.price, { fontSize: type.body, lineHeight: type.body + 4 }]}>{item.price_cents == null ? ui('On request') : packageMoney(Number(item.price_cents), item.currency, currentLanguage())}</Text>
-          {perPerson ? <Text style={[styles.priceUnit, { fontSize: type.small }]}>{ui('Price per person')}</Text> : null}
+          {item.price_cents != null && priceLabel ? <Text style={[styles.priceUnit, { fontSize: type.small }]}>{ui(priceLabel)}</Text> : null}
         </View>
       </View>
       {(item.category || serving) ? (
@@ -48,6 +48,7 @@ export function OfferingSummaryCard({ item, footer, showImage = true }: { item: 
       ) : null}
       {dishes.length > 0 && (
         <View style={styles.dishList}>
+          <Text style={[styles.title, { fontSize: type.secondary }]}>{group?.title ?? ui('Included')}</Text>
           {dishes.map((dish, index) => (
             <View key={`${index}-${dish}`} style={styles.dishRow}>
               <Text style={[styles.bullet, { lineHeight: type.secondary + 5 }]}>•</Text>

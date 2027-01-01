@@ -39,6 +39,7 @@ export async function applyPlanChange(
   plan: string,
   change: (body: { plan: string; redirect_url: string }) => Promise<ApiRecord>,
   verify: (body: { payment_id: string }) => Promise<ApiRecord>,
+  launch: (url: string) => Promise<unknown> = openMollieCheckout,
 ): Promise<ChangePlanResult> {
   const reply = await change({ plan, redirect_url: mollieReturnUrl() });
   const parsed = planChangeOf(reply);
@@ -46,7 +47,7 @@ export async function applyPlanChange(
   const paymentId = paymentIdOf(reply);
   const refundedCents = refundedCentsOf(reply);
   if (!checkoutUrl) return { status: 'saved', change: parsed, reply, refundedCents };
-  await openMollieCheckout(checkoutUrl);
+  await launch(checkoutUrl);
   if (!paymentId) return { status: 'pending', change: parsed, reply, refundedCents };
   const paid = await pollMolliePayment(paymentId, verify);
   return { status: paid.status, change: parsed, reply: paid.reply, refundedCents: refundedCents || refundedCentsOf(paid.reply) };

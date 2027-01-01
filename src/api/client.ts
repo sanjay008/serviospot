@@ -41,7 +41,7 @@ const ACTIVE_API_PATHS = new Set([
     'exportAccount', 'deleteAccount', 'contactAdmin', 'getConversations', 'getMessages', 'sendMessage',
     'getCategories', 'getPlans', 'getProviders', 'searchProviders', 'getPackages', 'searchPackages', 'getProviderDetails', 'getBanners',
     'getProviderOfferings', 'getProviderReviews', 'getOffering', 'getFavorites', 'saveFavorite',
-    'deleteFavorite', 'saveRequestDraft', 'submitRequest', 'collectDeal', 'startConversation', 'getRequests', 'getRequestDetails',
+    'deleteFavorite', 'saveRequestDraft', 'submitRequest', 'collectDeal', 'markPackageRequestViewed', 'startConversation', 'getRequests', 'getRequestDetails',
     'cancelRequest', 'updateRequest', 'duplicateRequest', 'closeRequest', 'getProposals',
     'getProposal', 'getRequestProposalComparison', 'setProposalResponse', 'continueWithProvider',
     'getReleasedContacts', 'saveOutcome', 'saveReview', 'getVendorDashboard', 'getLeads',
@@ -52,7 +52,7 @@ const ACTIVE_API_PATHS = new Set([
     'changeSubscription', 'cancelSubscription', 'resumeSubscription', 'updateProfileVisibility',
     'getCalendar', 'saveCalendar', 'getTemplates', 'saveTemplate', 'deleteTemplate',
     'getAnalytics', 'getVendorReviews', 'saveReviewResponse',
-    'getVendorImages', 'uploadVendorImages', 'deleteVendorImage',
+    'getVendorImages', 'uploadVendorImages', 'deleteVendorImage', 'addCatalogOption',
   ].flatMap((route) => [`serviospot/${route}`, `api/serviospot/${route}`]),
 ]);
 const canUseStorage = () => Platform.OS !== 'web' || typeof window !== 'undefined';
@@ -171,6 +171,7 @@ export async function apiRequest<T>(
 ): Promise<T> {
   if (!API_ENABLED) throw new ApiError('API calls are disabled. Set EXPO_PUBLIC_API_ENABLED=true when the backend is ready.', 0);
   if (!API_URL) throw new ApiError('API URL is missing. Set EXPO_PUBLIC_API_URL before enabling API calls.', 0);
+  if (options.auth !== false && !authToken) await restoreAuthToken();
   const authMode = options.authMode ?? API_AUTH_MODE;
   if (!['body', 'bearer', 'none'].includes(authMode)) throw new ApiError('Invalid EXPO_PUBLIC_API_AUTH_MODE. Use body, bearer, or none.', 0);
 
@@ -194,7 +195,7 @@ export async function apiRequest<T>(
   if (method !== 'GET' && method !== 'DELETE') headers['Content-Type'] = headers['Content-Type'] ?? 'application/json';
   if (options.auth !== false) {
     if (authMode === 'body' && authToken) payload.token = authToken;
-    else if (authMode === 'body' && !authToken && COMPANY_LOGIN) payload.company_login = COMPANY_LOGIN;
+    if (authMode === 'body' && COMPANY_LOGIN && payload.company_login == null) payload.company_login = COMPANY_LOGIN;
     if (authMode === 'bearer' && authToken) headers.Authorization = `Bearer ${authToken}`;
   }
 

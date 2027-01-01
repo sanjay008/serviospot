@@ -73,9 +73,8 @@ export function notificationOpenedApp() {
 }
 
 export function hrefFromNotification(notification: PushNote, mode?: 'customer' | 'provider') {
-  const data = notification.request.content.data;
-  const record = data && typeof data === 'object' ? data as Record<string, unknown> : {};
-  const url = record.url;
+  const { data: record } = notificationDataOf(notification);
+  const url = record.url ?? record.href ?? record.link;
   if (typeof url === 'string' && url.startsWith('/')) return url;
   const type = typeof record.type === 'string' ? record.type : '';
   const screen = typeof record.screen === 'string' ? record.screen : '';
@@ -154,4 +153,12 @@ export async function presentLocal(note: Pick<AppNotification, 'title' | 'body' 
   } catch {
     // Permission was denied, or this install does not include the notifications native module yet.
   }
+}
+
+export function subscribeToChatPush(refresh: () => void) {
+  const listener = Notifications?.addNotificationReceivedListener((note) => {
+    const { data, title, body } = notificationDataOf(note);
+    if (isChatNotification(data, title, body)) refresh();
+  });
+  return () => listener?.remove();
 }

@@ -107,6 +107,61 @@ export function textOf(r: R | null, ...keys: string[]) {
   return r ? str(r, ...keys) : undefined;
 }
 
+export const DEFAULT_SERVICE_RADIUS_KM = 25;
+
+/** Reads a travel radius in km from a number or numeric string. */
+export function radiusKmValue(value: unknown) {
+  const radius = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
+  return Number.isFinite(radius) && radius >= 1 ? radius : undefined;
+}
+
+export function serviceRadiusKm(...values: unknown[]) {
+  for (const value of values) {
+    const radius = radiusKmValue(value);
+    if (radius !== undefined) return radius;
+  }
+  return DEFAULT_SERVICE_RADIUS_KM;
+}
+
+function digitsOf(value: string) {
+  return value.replace(/\D/g, '');
+}
+
+function phoneLike(value: string) {
+  return /^[+\d\s()-]+$/.test(value) && digitsOf(value).length >= 8;
+}
+
+/** Keeps a real person name and drops blanks, emails, and phone numbers. */
+export function usablePersonName(value: unknown, phone?: string, email?: string) {
+  const name = typeof value === 'string' ? value.trim() : typeof value === 'number' ? String(value).trim() : '';
+  if (!name) return '';
+  if (email && name.toLowerCase() === email.trim().toLowerCase()) return '';
+  if (phoneLike(name)) {
+    const nameDigits = digitsOf(name);
+    const phoneDigits = digitsOf(phone ?? '');
+    if (!phoneDigits || nameDigits === phoneDigits || nameDigits.endsWith(phoneDigits) || phoneDigits.endsWith(nameDigits)) return '';
+  }
+  return name;
+}
+
+export function personNameFrom(record: R | null, phone?: string, email?: string) {
+  if (!record) return '';
+  const direct = usablePersonName(textOf(record, 'full_name'), phone, email)
+    || usablePersonName(textOf(record, 'name'), phone, email)
+    || usablePersonName(textOf(record, 'profile_name'), phone, email);
+  if (direct) return direct;
+  const joined = [textOf(record, 'first_name'), textOf(record, 'last_name')].map((part) => part?.trim()).filter(Boolean).join(' ');
+  return usablePersonName(joined, phone, email);
+}
+
+/** Customer `me` replies are either the account object or `{ user: account }`. */
+export function customerMeRecord(data: unknown): R | null {
+  const base = Array.isArray(data) ? data.find(isRecord) : data;
+  if (!isRecord(base)) return null;
+  if (isRecord(base.user)) return base.user as R;
+  return recordOf(base, 'user') ?? base;
+}
+
 function str(r: R, ...keys: string[]): string | undefined {
   for (const key of keys) {
     const value = r[key];

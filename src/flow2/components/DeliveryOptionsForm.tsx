@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { useGetPreferencesQuery, useGetVendorOnboardingQuery, useSaveVendorOnboardingMutation } from '@/api';
-import { recordOf } from '@/api/mappers';
+import { recordOf, serviceRadiusKm } from '@/api/mappers';
 import { Button } from '@/flow2/components/Button';
 import { Card } from '@/flow2/components/Card';
 import { Input } from '@/flow2/components/Input';
@@ -85,11 +85,12 @@ export function DeliveryOptionsForm({ enabled }: { enabled: boolean }) {
 
   useEffect(() => {
     const prefs = recordOf(prefsQuery.data, 'preferences') ?? prefsQuery.data;
-    if (prefs && typeof prefs === 'object' && typeof (prefs as { radius_km?: unknown }).radius_km === 'number') {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setRadiusKm(String((prefs as { radius_km: number }).radius_km));
-    }
-  }, [prefsQuery.data]);
+    const saved = recordOf(onboardingQuery.data, 'onboarding', 'vendor_onboarding') ?? onboardingQuery.data;
+    const prefsRadius = prefs && typeof prefs === 'object' ? (prefs as { radius_km?: unknown }).radius_km : undefined;
+    const onboardingRadius = saved && typeof saved === 'object' && !Array.isArray(saved) ? (saved as { radius_km?: unknown }).radius_km : undefined;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRadiusKm(String(serviceRadiusKm(prefsRadius, onboardingRadius, onboarding.radius)));
+  }, [onboarding.radius, onboardingQuery.data, prefsQuery.data]);
 
   const save = async () => {
     const issues = validateDelivery({ delivery, pickup, onsite }, guestLimits, radiusKm, tx);
@@ -168,10 +169,10 @@ function GuestLimitInputs({
   return (
     <View style={styles.limitRow}>
       <View style={styles.limitColumn}>
-        <Input label={tx('Minimum guests')} error={errors[minKey]} value={values[minKey]} onChangeText={(value) => setValues((current) => ({ ...current, [minKey]: value.replace(/\D/g, '') }))} keyboardType="number-pad" />
+        <Input label={tx('Minimum guests')} required error={errors[minKey]} value={values[minKey]} onChangeText={(value) => setValues((current) => ({ ...current, [minKey]: value.replace(/\D/g, '') }))} keyboardType="number-pad" />
       </View>
       <View style={styles.limitColumn}>
-        <Input label={tx('Maximum guests')} error={errors[maxKey]} value={values[maxKey]} onChangeText={(value) => setValues((current) => ({ ...current, [maxKey]: value.replace(/\D/g, '') }))} keyboardType="number-pad" />
+        <Input label={tx('Maximum guests')} required error={errors[maxKey]} value={values[maxKey]} onChangeText={(value) => setValues((current) => ({ ...current, [maxKey]: value.replace(/\D/g, '') }))} keyboardType="number-pad" />
       </View>
     </View>
   );

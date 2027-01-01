@@ -82,8 +82,16 @@ export const publicApi = api.injectEndpoints({
       },
     }),
     getPackages: build.query<ApiList, void>({
-      query: () => ({ path: 'api/serviospot/getPackages', body: { company_login: COMPANY_LOGIN } }),
-      transformResponse: (data: { packages?: ApiList; offerings?: ApiList } | ApiList) => Array.isArray(data) ? data : (data.packages ?? data.offerings ?? []),
+      async queryFn(_arg, _api, _extra, fetchWithBQ) {
+        const result = await fetchWithBQ({ path: 'api/serviospot/getPackages', body: { company_login: COMPANY_LOGIN } });
+        if (result.error) {
+          const message = result.error.message || '';
+          if (/not found|no packages|no offerings|geen pakket/i.test(message)) return { data: [] };
+          return { error: result.error };
+        }
+        const data = result.data as { packages?: ApiList; offerings?: ApiList } | ApiList | undefined;
+        return { data: Array.isArray(data) ? data : (data?.packages ?? data?.offerings ?? []) };
+      },
     }),
     searchPackages: build.query<ApiList, ProviderFilters>({
       query: (filters) => ({

@@ -1,13 +1,16 @@
-import { market } from '@/components/MarketDesign';
-import { changedPackageFields, packageDraft, packageImagePayload, packageImageUrl, savedPackageImage } from '@/flow2/data/packages';
+import { currentLanguage } from '@/localization/i18n';
+import { useAppOptions } from '@/flow2/data/appOptions';
+import { optionText } from '@/flow2/data/options';
+import { enabledItems, profileDishGroups } from '@/flow2/data/vendorDishes';
+import { changedPackageFields, isPriceInput, packagePriceOptions, packageGroup, packageDraft, packageImagePayload, packageImageUrl, savedPackageImage } from '@/flow2/data/packages';
 import { pickPackageImage } from '@/flow2/data/pickVendorImage';
-import { useUiText } from '@/localization/useUiText';
+import { usePackageText } from '@/localization/usePackageText';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, type ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
-import { API_ENABLED, useGetVendorDashboardQuery, useGetVendorOfferingsQuery, useGetVendorProfileQuery, useSaveOfferingMutation, useUpdateOfferingMutation, type VendorOffering, type ApiFailure } from '@/api';
+import { API_ENABLED, useGetVendorOnboardingQuery, useGetVendorDashboardQuery, useGetVendorOfferingsQuery, useGetVendorProfileQuery, useSaveOfferingMutation, useUpdateOfferingMutation, type VendorOffering, type ApiFailure } from '@/api';
 import { fieldErrorsOf } from '@/api/fieldErrors';
 import { canActivatePackages, isUpgradeRequired, upgradePayloadOf } from '@/payments/planFeatures';
 import { UpgradePrompt } from '@/flow2/components/UpgradePrompt';
@@ -25,7 +28,7 @@ import { palette } from '@/flow2/constants/theme';
 import { useType } from '@/hooks/use-type';
 
 export default function AddPackageScreen() {
-  const ui = useUiText();
+  const ui = usePackageText();
   const { offering_id } = useLocalSearchParams<{ offering_id?: string }>();
   const { session, restored } = useSession();
   const enabled = API_ENABLED && restored && session.signedIn && session.mode === 'provider' && session.hasProviderProfile;
@@ -45,9 +48,16 @@ export default function AddPackageScreen() {
   return <PackageForm key={offering_id ?? 'new'} item={item} enabled={enabled} canActivate={canActivate} upgradeSource={profileQuery.data ?? dashboardQuery.data ?? query.data} />;
 }
 
+function savedFulfilment(item?: VendorOffering) {
+  const raw = item?.fulfillment ?? item?.fulfilment;
+  const list = Array.isArray(raw) ? raw : typeof raw === 'string' ? [raw] : [];
+  const code = list.map((value) => String(value).trim().toLowerCase().replace('-', '_')).find((value) => value === 'delivery' || value === 'pickup' || value === 'onsite' || value === 'on_site');
+  return code === 'on_site' ? 'onsite' : code ?? '';
+}
+
 function PackageForm({ item, enabled, canActivate, upgradeSource }: { item?: VendorOffering; enabled: boolean; canActivate: boolean; upgradeSource: unknown }) {
-  const ui = useUiText();
-  const { categories, categoriesQuery, optionsQuery, capabilities, diet } = usePackageOptions({ refreshCategories: true });
+  const ui = usePackageText();
+  const { categories, categoryFor, optionsQuery, capabilities, diet } = usePackageOptions({ refreshCategories: true });
   const [saveOffering, saveState] = useSaveOfferingMutation();
   const [updateOffering, updateState] = useUpdateOfferingMutation();
   const offeringsQuery = useGetVendorOfferingsQuery(undefined, { skip: !enabled });
@@ -55,8 +65,19 @@ function PackageForm({ item, enabled, canActivate, upgradeSource }: { item?: Ven
   const [original] = useState(() => packageDraft(item));
   const [name, setName] = useState(original.title);
   const [people, setPeople] = useState(String(original.number_of_guests ?? ''));
+  const [priceType, setPriceType] = useState(original.price_type);
   const [price, setPrice] = useState(original.price_cents ? (original.price_cents / 100).toFixed(2) : '');
-  const [category, setCategory] = useState(original.category);
+  const initialCategory = packageGroup(original.category)?.code ?? '';
+  const [category, setCategory] = useState(initialCategory);
+  const [fulfilment, setFulfilment] = useState(() => savedFulfilment(item));
+  const lists = useAppOptions();
+  const onboardingQuery = useGetVendorOnboardingQuery(undefined, { skip: !enabled });
+  const menu = onboardingQuery;
+  const fulfilmentOptions = [
+    { value: 'delivery', label: ui('Delivery') },
+    { value: 'pickup', label: ui('Pickup') },
+    { value: 'onsite', label: ui('On-site') },
+  ];
   const [description, setDescription] = useState(original.description);
   const [selected, setSelected] = useState({ capabilities: original.capabilities, diet: original.diet });
   const [imagePreview, setImagePreview] = useState(() => packageImageUrl(item) ?? '');
@@ -65,16 +86,39 @@ function PackageForm({ item, enabled, canActivate, upgradeSource }: { item?: Ven
   const scroll = useRef<ScrollView>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const issue = (key: string) => errors[key] ? <Text accessibilityRole="alert" style={styles.fieldError}>{errors[key]}</Text> : null;
+  const [showAll, setShowAll] = useState(false);
   const [dishInput, setDishInput] = useState('');
-  const [dishes, setDishes] = useState(original.dishes);
+  const [contents, setContents] = useState<Record<string, string[]>>({ [initialCategory]: original.dishes });
+  const dishes = contents[category] ?? [];
+  const setDishes = (update: (items: string[]) => string[]) =>
+    setContents(current => ({ ...current, [category]: update(current[category] ?? []) }));
   const [error, setError] = useState('');
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [upgradeFrom, setUpgradeFrom] = useState<unknown>(upgradeSource);
-  const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [priceTypeOpen, setPriceTypeOpen] = useState(false);
   const type = useType();
+  const selectedPriceOption = packagePriceOptions.find((option) => option.value === priceType) ?? packagePriceOptions[0];
   const categoriesMissing = categories.length === 0;
-  const loadingCategories = categoriesQuery.isFetching && categoriesMissing;
-  const selectedCategory = categories.find((item) => item.code === category);
+  const loadingCategories = optionsQuery.isFetching && categoriesMissing;
+  const selectedCategory = categoryFor(category);
+  const selectedFulfilment = fulfilmentOptions.some((option) => option.value === fulfilment) ? fulfilment : '';
+  const showCapabilities = selectedFulfilment === 'delivery' || selectedFulfilment === 'onsite';
+  const choices = selectedCategory?.section === 'drinks' ? lists.drinkOfferings
+    : selectedCategory?.section === 'service' ? lists.serviceOfferings
+    : selectedCategory?.section === 'rentals' ? lists.rentalItems : [];
+  const suggestions = category === 'food'
+    ? profileDishGroups(menu.currentData ?? {}).flatMap(group => enabledItems(group).map(item => item.name.trim()))
+    : choices.map(choice => optionText(choice.label, currentLanguage()));
+  const matches = [...new Set(suggestions)].filter(name =>
+    !dishes.some(dish => dish.toLowerCase() === name.toLowerCase()) &&
+    name.toLowerCase().includes(dishInput.trim().toLowerCase()));
+  const selectCategory = (code: string) => {
+    setCategory(code);
+    setShowAll(false);
+    setDishInput('');
+    setErrors(current => ({ ...current, category: '', dishes: '' }));
+    setError('');
+  };
 
   const addDish = () => {
     const dish = dishInput.trim();
@@ -119,9 +163,10 @@ function PackageForm({ item, enabled, canActivate, upgradeSource }: { item?: Ven
     if ((!item || people || original.number_of_guests !== null) && (!/^[0-9]{1,4}$/.test(people) || Number(people) < 1)) {
       issues.number_of_guests = ui('Enter between 1 and 9999 guests.');
     }
-    if (!selectedCategory && (!item || category !== original.category)) issues.category = ui('Enter a category.');
-    if (!dishes.length && (!item || original.dishes.length)) issues.dishes = ui('Add at least one dish, separated by commas.');
-    if (!Number.isSafeInteger(cents) || cents < 1) issues.price_cents = ui('Enter a price per person greater than €0.');
+    if (!selectedCategory) issues.category = ui('Enter a category.');
+    if (fulfilmentOptions.length && !selectedFulfilment) issues.fulfillment = ui('Choose delivery, pickup, or on-site.');
+    if (selectedCategory && !dishes.length && (!item || original.dishes.length || category !== initialCategory)) issues.dishes = ui('Add at least one item.');
+    if (!Number.isSafeInteger(cents) || cents < 1) issues.price_cents = ui('Enter a price greater than zero.');
     const imagePayload = imageData ? packageImagePayload(imageData) : '';
     if (!item && !imagePayload) issues.image = ui('Add a package image.');
     if (imageData && !imagePayload) issues.image = ui('Use a JPEG, PNG, or WebP photo under 3 MB.');
@@ -132,8 +177,11 @@ function PackageForm({ item, enabled, canActivate, upgradeSource }: { item?: Ven
       return;
     }
     const fields = {
-      title: name.trim(), number_of_guests: Number(people), category, description: description.trim(),
-      price_cents: cents, dishes, ...selected,
+      title: name.trim(), number_of_guests: Number(people), category: category === initialCategory ? original.category : category, description: description.trim(),
+      price_cents: cents, price_type: priceType, dishes,
+      capabilities: showCapabilities ? selected.capabilities : [],
+      diet: selected.diet,
+      fulfillment: selectedFulfilment ? [selectedFulfilment === 'onsite' ? 'on_site' : selectedFulfilment] : [],
     };
     try {
       let reply: unknown;
@@ -144,7 +192,7 @@ function PackageForm({ item, enabled, canActivate, upgradeSource }: { item?: Ven
           reply = await updateOffering({ offering_id: item.offering_id ?? item.id, ...payload }).unwrap();
         }
       } else {
-        reply = await saveOffering({ ...fields, image: imagePayload, price_type: 'per_person', is_active: canActivate }).unwrap();
+        reply = await saveOffering({ ...fields, image: imagePayload, is_active: canActivate }).unwrap();
       }
       const returned = savedPackageImage(reply);
       if (returned) setImagePreview(returned);
@@ -174,41 +222,36 @@ function PackageForm({ item, enabled, canActivate, upgradeSource }: { item?: Ven
     <Screen
       scrollRef={scroll}
       liftFooter={false}
-      loading={categoriesQuery.isLoading || optionsQuery.isLoading}
-      refreshing={categoriesQuery.isFetching && !categoriesQuery.isLoading && !categoriesMissing}
-      onRefresh={enabled ? () => { void categoriesQuery.refetch(); void optionsQuery.refetch(); } : undefined}
-      header={<Header title={ui(item ? 'Edit package' : 'Add package')} subtitle={ui('Name, people, category, image and dishes')} back />}
+      loading={optionsQuery.isLoading || onboardingQuery.isLoading}
+      refreshing={optionsQuery.isFetching && !optionsQuery.isLoading && !categoriesMissing}
+      onRefresh={enabled ? () => { void optionsQuery.refetch(); } : undefined}
+      header={<Header title={ui(item ? 'Edit package' : 'Add package')} subtitle={ui('Name, people, category, image and contents')} back />}
       footer={<Button label={ui(item ? 'Save changes' : 'Save offering')} disabled={!enabled || picking || (categoriesMissing && !item) || !optionsQuery.currentData} loading={saving} onPress={save} style={styles.save} />}>
       <Card style={styles.form}>
         {error ? <Notice tone="error" body={error} /> : null}
         {optionsQuery.isError && <Notice tone="error" body={ui('Could not load package options. Pull down to retry.')} />}
-        <Field label={ui('Package image')} hint={ui('Customers will see this photo on the package.')}>
+        <Field label={ui('Package image')} required={!item} hint={ui('Customers will see this photo on the package.')}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={imagePreview ? ui('Change photo') : ui('Choose from gallery')}
             disabled={picking || saving}
             onPress={() => { void chooseImage(); }}
-            style={({ pressed }) => [styles.imagePicker, pressed && styles.buttonPressed]}>
+            style={({ pressed }) => [styles.imagePicker, !item && (imagePreview ? styles.addPreview : styles.addPicker), pressed && styles.buttonPressed]}>
             {imagePreview ? (
               <Image source={{ uri: imagePreview }} style={StyleSheet.absoluteFill} contentFit="cover" />
-            ) : (
-              <View style={styles.imageEmpty}>
-                <Icon name="photo" color={palette.accentDark} size={28} />
-                <Text style={[styles.imageHint, { fontSize: type.small }]}>{picking ? ui('Opening gallery…') : ui('Tap to choose from gallery')}</Text>
+            ) : null}
+            <View pointerEvents="none" style={styles.imageEmpty}>
+              <View style={styles.galleryButton}>
+                <Icon name="photo" color={palette.accentDark} size={20} />
               </View>
-            )}
+            </View>
           </Pressable>
-          <View style={styles.imageActions}>
-            <Pressable accessibilityRole="button" disabled={picking || saving} onPress={() => { void chooseImage(); }} hitSlop={8} style={styles.imageAction}>
-              <Icon name="photo" color={palette.accentDark} size={18} />
-              <Text style={[styles.imageActionText, { fontSize: type.small }]}>{picking ? ui('Opening gallery…') : imagePreview ? ui('Change photo') : ui('Choose from gallery')}</Text>
-            </Pressable>
-          </View>
         </Field>
         {issue('image')}
-        <Input label={ui('Package name')} value={name} error={errors.title} onChangeText={setName} placeholder={ui('e.g. My package one')} autoCapitalize="words" />
+        <Input label={ui('Package name')} required value={name} error={errors.title} onChangeText={setName} placeholder={ui('e.g. My package one')} autoCapitalize="words" />
         <Input
           label={ui('Number of guests')}
+          required={!item || original.number_of_guests !== null}
           value={people}
           rightIcon="people"
           keyboardType="number-pad"
@@ -218,99 +261,176 @@ function PackageForm({ item, enabled, canActivate, upgradeSource }: { item?: Ven
           error={errors.number_of_guests}
           onChangeText={text => setPeople(text.replace(/\D/g, ''))}
         />
-        <Field label={ui('Category')}>
+        <Field label={ui('Category')} required>
           {loadingCategories ? (
             <Text style={styles.helper}>{ui('Loading categories…')}</Text>
           ) : categoriesMissing ? (
             <>
-              <Notice tone="error" body={ui(categoriesQuery.isError
+              <Notice tone="error" body={ui(optionsQuery.isError
                 ? 'Could not load categories from the server.'
                 : 'No categories available. Please try again.')} />
-              {enabled && <Button label={ui('Try again')} variant="secondary" onPress={() => void categoriesQuery.refetch()} />}
+              {enabled && <Button label={ui('Try again')} variant="secondary" onPress={() => void optionsQuery.refetch()} />}
             </>
           ) : (
-            <>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={ui('Choose package category')}
-                accessibilityState={{ expanded: categoriesOpen }}
-                onPress={() => setCategoriesOpen((open) => !open)}
-                style={({ pressed }) => [styles.dropdown, market.field, categoriesOpen && styles.dropdownOpen, pressed && styles.buttonPressed]}>
-                <Text style={[styles.dropdownText, { fontSize: type.input }, !selectedCategory && styles.placeholder]} numberOfLines={1}>
-                  {selectedCategory?.label || category || ui('Select a category')}
-                </Text>
-                <Icon name="chevron" color={palette.muted} size={16} />
-              </Pressable>
-              {categoriesOpen ? (
-                <View style={styles.dropdownOptions}>
-                  {categories.map((item) => (
-                    <Pressable
-                      key={item.code}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: category === item.code }}
-                      onPress={() => { setCategory(item.code); setCategoriesOpen(false); }}
-                      style={({ pressed }) => [styles.dropdownOption, category === item.code && styles.dropdownOptionSelected, pressed && styles.buttonPressed]}>
-                      <Text style={[styles.dropdownOptionText, { fontSize: type.small }, category === item.code && styles.dropdownOptionTextSelected]} numberOfLines={1}>{item.label}</Text>
-                      {category === item.code ? <Icon name="check" color={palette.accentDark} size={15} /> : null}
-                    </Pressable>
-                  ))}
-                </View>
-              ) : null}
-            </>
+            <View style={styles.dropdownOptions} accessibilityRole="radiogroup">
+              {categories.map((item) => {
+                const checked = category === item.code;
+                return (
+                  <Pressable
+                    key={item.code}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked }}
+                    onPress={() => selectCategory(item.code)}
+                    style={({ pressed }) => [styles.dropdownOption, styles.priceOption, checked && styles.dropdownOptionSelected, pressed && styles.buttonPressed]}>
+                    <Text style={[styles.dropdownOptionText, { fontSize: type.small }, checked && styles.dropdownOptionTextSelected]} numberOfLines={1}>{item.label}</Text>
+                    <View style={[styles.radio, checked && styles.radioChecked]}>
+                      {checked ? <View style={styles.radioDot} /> : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
           )}
         </Field>
         {issue('category')}
+        {fulfilmentOptions.length ? (
+          <Field label={ui('Delivery, pickup or on-site')} required>
+            <View style={styles.dropdownOptions} accessibilityRole="radiogroup">
+              {fulfilmentOptions.map((option) => {
+                const checked = selectedFulfilment === option.value;
+                return (
+                  <Pressable
+                    key={option.value}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked }}
+                    onPress={() => { setFulfilment(option.value); setErrors((current) => ({ ...current, fulfillment: '' })); }}
+                    style={({ pressed }) => [styles.dropdownOption, styles.priceOption, checked && styles.dropdownOptionSelected, pressed && styles.buttonPressed]}>
+                    <Text style={[styles.dropdownOptionText, { fontSize: type.small }, checked && styles.dropdownOptionTextSelected]}>{option.label}</Text>
+                    <View style={[styles.radio, checked && styles.radioChecked]}>
+                      {checked ? <View style={styles.radioDot} /> : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Field>
+        ) : null}
+        {issue('fulfillment')}
         <Input label={ui('Description')} optionalLabel={ui('Optional')} multiline value={description} error={errors.description} onChangeText={setDescription} />
-        <Input label={`${ui(item?.price_type === 'fixed' ? 'Price' : 'Price per person')} (${item?.currency && item.currency !== 'EUR' ? item.currency : '€'})`} error={errors.price_cents} value={price} onChangeText={setPrice} placeholder="25.00" keyboardType="decimal-pad" />
-        <Field label={ui('Dishes')} hint={ui('Type one dish and tap the check button to add it.')}>
-          <View style={styles.dishInputRow}>
-            <TextInput
-              value={dishInput}
-              onChangeText={setDishInput}
-              placeholder={ui('e.g. Chicken curry')}
-              placeholderTextColor={palette.muted}
-              autoCapitalize="words"
-              returnKeyType="done"
-              onSubmitEditing={addDish}
-              style={[styles.dishInput, { fontSize: type.caption }]}
-            />
+        <Field label={ui('Price')} required>
+          <View style={[styles.priceField, (errors.price_cents || errors.price_type) && styles.priceFieldBad]}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={ui('Add dish')}
-              accessibilityState={{ disabled: !dishInput.trim() }}
-              disabled={!dishInput.trim()}
-              onPress={addDish}
-              style={({ pressed }) => [styles.addDishButton, pressed && styles.buttonPressed, !dishInput.trim() && styles.buttonDisabled]}>
-              <Icon name="check" color="#FFFFFF" size={20} />
-            </Pressable>
-          </View>
-          <View style={styles.dishList}>
-            {dishes.map((dish, index) => (
-              <View key={`${dish}-${index}`} style={styles.dishItem}>
-                <Text style={[styles.dishName, { fontSize: type.small }]}>{dish}</Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={ui('Remove {dish}', { dish })}
-                  onPress={() => setDishes((items) => items.filter((_, itemIndex) => itemIndex !== index))}
-                  hitSlop={8}
-                  style={styles.removeDishButton}>
-                  <Icon name="close" color={palette.muted} size={16} />
-                </Pressable>
+              accessibilityLabel={ui('Price options')}
+              accessibilityState={{ expanded: priceTypeOpen }}
+              onPress={() => setPriceTypeOpen((open) => !open)}
+              style={({ pressed }) => [styles.priceTypeBtn, pressed && styles.buttonPressed]}>
+              <Text style={[styles.priceTypeText, { fontSize: type.small }]} numberOfLines={1}>{ui(selectedPriceOption.label)}</Text>
+              <View style={priceTypeOpen ? styles.priceTypeArrowOpen : styles.priceTypeArrow}>
+                <Icon name="chevron" color={palette.muted} size={14} />
               </View>
-            ))}
+            </Pressable>
+            <View style={styles.priceDivider} />
+            <View style={styles.priceValue}>
+              <TextInput
+                value={price}
+                onChangeText={(value) => { if (isPriceInput(value)) setPrice(value); }}
+                placeholder="25.00"
+                placeholderTextColor={palette.muted}
+                inputMode="decimal"
+                keyboardType="decimal-pad"
+                style={[styles.priceInput, { fontSize: type.input }]}
+              />
+              <Text style={[styles.priceCurrency, { fontSize: type.secondary }]}>{item?.currency && item.currency !== 'EUR' ? item.currency : '€'}</Text>
+            </View>
           </View>
+          {priceTypeOpen ? (
+            <View style={styles.dropdownOptions} accessibilityRole="radiogroup">
+              {packagePriceOptions.map(({ value, label }) => {
+                const checked = priceType === value;
+                return (
+                  <Pressable
+                    key={value}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked }}
+                    onPress={() => { setPriceType(value); setPriceTypeOpen(false); }}
+                    style={[styles.dropdownOption, styles.priceOption, checked && styles.dropdownOptionSelected]}>
+                    <Text style={[styles.dropdownOptionText, { fontSize: type.small }, checked && styles.dropdownOptionTextSelected]}>{ui(label)}</Text>
+                    {checked ? <Icon name="check" color={palette.accentDark} size={15} /> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
         </Field>
+        {issue('price_cents')}
+        {issue('price_type')}
+        {selectedCategory && (
+          <Field label={selectedCategory.title} required={!item || original.dishes.length > 0 || category !== initialCategory} hint={ui('Type an item and tap the check button to add it.')}>
+            <View style={styles.dishInputRow}>
+              <TextInput
+                value={dishInput}
+                onChangeText={setDishInput}
+                placeholder={ui(category === 'food' ? 'e.g. Chicken curry' : category === 'drinks' ? 'e.g. Lemonade' : category === 'full_service' ? 'e.g. Table service' : 'e.g. Folding chairs')}
+                placeholderTextColor={palette.muted}
+                autoCapitalize="words"
+                returnKeyType="done"
+                onSubmitEditing={addDish}
+                style={[styles.dishInput, { fontSize: type.small }]}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={ui('Add item')}
+                accessibilityState={{ disabled: !dishInput.trim() }}
+                disabled={!dishInput.trim()}
+                onPress={addDish}
+                style={({ pressed }) => [styles.addDishButton, pressed && styles.buttonPressed, !dishInput.trim() && styles.buttonDisabled]}>
+                <Icon name="check" color="#FFFFFF" size={20} />
+              </Pressable>
+            </View>
+            {matches.length > 0 && (
+              <View style={styles.suggestions}>
+                {(showAll ? matches : matches.slice(0, 4)).map(name => (
+                  <Pressable key={name} accessibilityRole="button" style={styles.suggestion}
+                    onPress={() => { setDishes(items => items.includes(name) ? items : [...items, name]); setDishInput(''); }}>
+                    <Text style={[styles.suggestionText, { fontSize: type.small }]}>+ {name}</Text>
+                  </Pressable>
+                ))}
+                {matches.length > 4 && (
+                  <Pressable accessibilityRole="button" onPress={() => setShowAll(value => !value)} style={styles.suggestion}>
+                    <Text style={[styles.suggestionText, { fontSize: type.small }]}>{ui(showAll ? 'Show less' : 'Show more')}</Text>
+                  </Pressable>
+                )}
+              </View>
+            )}
+            <View style={styles.dishList}>
+              {dishes.map((dish, index) => (
+                <View key={`${dish}-${index}`} style={styles.dishItem}>
+                  <Text style={[styles.dishName, { fontSize: type.small }]}>{dish}</Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={ui('Remove {item}', { item: dish })}
+                    onPress={() => setDishes((items) => items.filter((_, itemIndex) => itemIndex !== index))}
+                    hitSlop={8}
+                    style={styles.removeDishButton}>
+                    <Icon name="close" color={palette.muted} size={16} />
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          </Field>
+        )}
         {issue('dishes')}
         {(['capabilities', 'diet'] as const).map(group => {
+          if (group === 'capabilities' && !showCapabilities) return null;
           const options = group === 'capabilities' ? capabilities : diet;
           const title = ui(group === 'capabilities' ? 'Catering capabilities' : 'Dietary options');
           return options.length ? (
-            <View key={group} style={styles.optionSection}>
-              <Text accessibilityRole="header" style={[styles.optionHeading, { fontSize: type.cardTitle }]}>{title}</Text>
+            <Field key={group} label={title}>
               {issue(group)}
               {options.map(({ code, label }) => (
                 <View key={code} style={styles.optionRow}>
-                  <Text style={[styles.optionLabel, { fontSize: type.body }]}>{label}</Text>
+                  <Text style={[styles.optionLabel, { fontSize: type.small }]}>{label}</Text>
                   <Switch
                     accessibilityLabel={label}
                     disabled={saving}
@@ -324,7 +444,7 @@ function PackageForm({ item, enabled, canActivate, upgradeSource }: { item?: Ven
                   />
                 </View>
               ))}
-            </View>
+            </Field>
           ) : null;
         })}
       </Card>
@@ -343,9 +463,7 @@ function PackageForm({ item, enabled, canActivate, upgradeSource }: { item?: Ven
 const styles = StyleSheet.create({
   fieldError: { color: palette.danger, fontWeight: '600' },
   form: { gap: 14 },
-  optionSection: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line, paddingTop: 14 },
-  optionHeading: { color: palette.ink, fontWeight: '700', marginBottom: 4 },
-  optionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46 },
+  optionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 40 },
   optionLabel: { flex: 1, color: palette.inkSecondary, fontWeight: '500' },
   save: { minHeight: 52 },
   helper: { color: palette.muted, fontSize: 12 },
@@ -353,22 +471,38 @@ const styles = StyleSheet.create({
   dropdownOpen: { borderColor: palette.accent },
   dropdownText: { flex: 1, color: palette.ink, fontWeight: '600' },
   placeholder: { color: palette.muted, fontWeight: '400' },
+  priceOption: { minHeight: 46, paddingVertical: 8 },
+  priceField: { minHeight: 52, borderRadius: 15, borderWidth: 1, borderColor: palette.lineStrong, backgroundColor: palette.surfaceRaised, flexDirection: 'row', alignItems: 'center', overflow: 'hidden' },
+  priceFieldBad: { borderColor: palette.danger, backgroundColor: '#FFF8F8' },
+  priceTypeBtn: { width: '35%', minHeight: 52, paddingLeft: 12, paddingRight: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
+  priceTypeText: { flex: 1, color: palette.inkSecondary, fontWeight: '600' },
+  priceTypeArrow: { transform: [{ rotate: '90deg' }] },
+  priceTypeArrowOpen: { transform: [{ rotate: '-90deg' }] },
+  priceDivider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: palette.lineStrong },
+  priceValue: { width: '65%', minHeight: 52, flexDirection: 'row', alignItems: 'center' },
+  priceInput: { flex: 1, minHeight: 52, paddingHorizontal: 12, color: palette.ink },
+  priceCurrency: { paddingRight: 12, color: palette.muted, fontWeight: '700' },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: palette.muted, alignItems: 'center', justifyContent: 'center' },
+  radioChecked: { borderColor: palette.accent },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: palette.accent },
   dropdownOptions: { borderWidth: 1, borderColor: palette.line, borderRadius: 10, backgroundColor: palette.surface, overflow: 'hidden' },
   dropdownOption: { minHeight: 36, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line },
   dropdownOptionSelected: { backgroundColor: palette.accentSoft },
-  dropdownOptionText: { flex: 1, color: palette.ink },
-  dropdownOptionTextSelected: { color: palette.accentDark, fontWeight: '700' },
+  dropdownOptionText: { flex: 1, color: palette.inkSecondary, fontWeight: '500' },
+  dropdownOptionTextSelected: { color: palette.accentDark, fontWeight: '600' },
   imagePicker: { width: '100%', aspectRatio: 4 / 3, borderRadius: 14, overflow: 'hidden', backgroundColor: palette.accentSoft, borderWidth: 1, borderColor: palette.line },
-  imageEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16 },
-  imageHint: { color: palette.muted, textAlign: 'center' },
-  imageActions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  imageAction: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 },
-  imageActionText: { color: palette.accentDark, fontWeight: '700' },
+  addPicker: { aspectRatio: undefined, minHeight: 104, paddingVertical: 12 },
+  addPreview: { aspectRatio: undefined, height: 144 },
+  imageEmpty: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  galleryButton: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: palette.accentDark, backgroundColor: palette.surface, alignItems: 'center', justifyContent: 'center' },
   dishInputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dishInput: { flex: 1, minHeight: 42, borderRadius: 10, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface, paddingHorizontal: 11, color: palette.ink },
   addDishButton: { width: 42, height: 42, borderRadius: 12, backgroundColor: palette.accent, alignItems: 'center', justifyContent: 'center' },
   buttonPressed: { opacity: 0.8 },
   buttonDisabled: { opacity: 0.45 },
+  suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  suggestion: { maxWidth: '100%', minHeight: 36, justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 6, backgroundColor: palette.accentSoft, borderRadius: 14 },
+  suggestionText: { color: palette.accentDark, fontWeight: '600' },
   dishList: { gap: 8 },
   dishItem: { minHeight: 36, paddingLeft: 10, paddingRight: 6, borderRadius: 10, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.well, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   dishName: { flex: 1, color: palette.ink, fontWeight: '600' },

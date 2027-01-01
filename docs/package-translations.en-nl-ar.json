@@ -1,0 +1,597 @@
+{
+  "Food": {
+    "en": "Food",
+    "nl": "Eten",
+    "ar": "طعام"
+  },
+  "Dishes": {
+    "en": "Dishes",
+    "nl": "Gerechten",
+    "ar": "الأطباق"
+  },
+  "Drinks": {
+    "en": "Drinks",
+    "nl": "Dranken",
+    "ar": "المشروبات"
+  },
+  "Services": {
+    "en": "Services",
+    "nl": "Diensten",
+    "ar": "الخدمات"
+  },
+  "Rental": {
+    "en": "Rental",
+    "nl": "Verhuur",
+    "ar": "التأجير"
+  },
+  "Products": {
+    "en": "Products",
+    "nl": "Producten",
+    "ar": "المنتجات"
+  },
+  "Price": {
+    "en": "Price",
+    "nl": "Prijs",
+    "ar": "السعر"
+  },
+  "Price options": {
+    "en": "Price options",
+    "nl": "Prijsopties",
+    "ar": "خيارات السعر"
+  },
+  "Price per person": {
+    "en": "Price per person",
+    "nl": "Prijs per persoon",
+    "ar": "السعر لكل شخص"
+  },
+  "Total price": {
+    "en": "Total price",
+    "nl": "Totaalprijs",
+    "ar": "السعر الإجمالي"
+  },
+  "Price per hour": {
+    "en": "Price per hour",
+    "nl": "Prijs per uur",
+    "ar": "السعر لكل ساعة"
+  },
+  "Edit package": {
+    "en": "Edit package",
+    "nl": "Pakket bewerken",
+    "ar": "تعديل الباقة"
+  },
+  "Package unavailable": {
+    "en": "Package unavailable",
+    "nl": "Pakket niet beschikbaar",
+    "ar": "الباقة غير متاحة"
+  },
+  "Try again": {
+    "en": "Try again",
+    "nl": "Opnieuw proberen",
+    "ar": "حاول مرة أخرى"
+  },
+  "Allow photo access in Settings, then try again.": {
+    "en": "Allow photo access in Settings, then try again.",
+    "nl": "Sta toegang tot foto’s toe in de instellingen en probeer het opnieuw.",
+    "ar": "اسمح بالوصول إلى الصور في الإعدادات، ثم حاول مرة أخرى."
+  },
+  "Use a JPEG, PNG, or WebP photo under 3 MB.": {
+    "en": "Use a JPEG, PNG, or WebP photo under 3 MB.",
+    "nl": "Gebruik een JPEG-, PNG- of WebP-foto van maximaal 3 MB.",
+    "ar": "استخدم صورة JPEG أو PNG أو WebP بحجم أقل من 3 ميغابايت."
+  },
+  "Could not open your gallery. Try again.": {
+    "en": "Could not open your gallery. Try again.",
+    "nl": "Je galerij kon niet worden geopend. Probeer het opnieuw.",
+    "ar": "تعذر فتح معرض الصور. حاول مرة أخرى."
+  },
+  "Enter a package name.": {
+    "en": "Enter a package name.",
+    "nl": "Vul een pakketnaam in.",
+    "ar": "أدخل اسم الباقة."
+  },
+  "Enter between 1 and 9999 guests.": {
+    "en": "Enter between 1 and 9999 guests.",
+    "nl": "Vul een aantal gasten tussen 1 en 9999 in.",
+    "ar": "أدخل عدد الضيوف من 1 إلى 9999."
+  },
+  "Enter a category.": {
+    "en": "Enter a category.",
+    "nl": "Kies een categorie.",
+    "ar": "اختر فئة."
+  },
+  "Add at least one item.": {
+    "en": "Add at least one item.",
+    "nl": "Voeg minstens één item toe.",
+    "ar": "أضف عنصرًا واحدًا على الأقل."
+  },
+  "Enter a price greater than zero.": {
+    "en": "Enter a price greater than zero.",
+    "nl": "Vul een prijs in die hoger is dan nul.",
+    "ar": "أدخل سعرًا أكبر من صفر."
+  },
+  "Add a package image.": {
+    "en": "Add a package image.",
+    "nl": "Voeg een pakketfoto toe.",
+    "ar": "أضف صورة للباقة."
+  },
+  "Could not save this offering.": {
+    "en": "Could not save this offering.",
+    "nl": "Dit aanbod kon niet worden opgeslagen.",
+    "ar": "تعذر حفظ العرض."
+  },
+  "Add package": {
+    "en": "Add package",
+    "nl": "Pakket toevoegen",
+    "ar": "إضافة باقة"
+  },
+  "Name, people, category, image and contents": {
+    "en": "Name, people, category, image and contents",
+    "nl": "Naam, aantal personen, categorie, foto en inhoud",
+    "ar": "الاسم والأشخاص والفئة والصورة والمحتويات"
+  },
+  "Save changes": {
+    "en": "Save changes",
+    "nl": "Wijzigingen opslaan",
+    "ar": "حفظ التغييرات"
+  },
+  "Save offering": {
+    "en": "Save offering",
+    "nl": "Pakket opslaan",
+    "ar": "حفظ العرض"
+  },
+  "Could not load package options. Pull down to retry.": {
+    "en": "Could not load package options. Pull down to retry.",
+    "nl": "Pakketopties laden is mislukt. Trek omlaag om het opnieuw te proberen.",
+    "ar": "تعذر تحميل خيارات الباقة. اسحب للأسفل للمحاولة مجددًا."
+  },
+  "Package image": {
+    "en": "Package image",
+    "nl": "Pakketfoto",
+    "ar": "صورة الباقة"
+  },
+  "Customers will see this photo on the package.": {
+    "en": "Customers will see this photo on the package.",
+    "nl": "Klanten zien deze foto bij het pakket.",
+    "ar": "سيرى العملاء هذه الصورة على الباقة."
+  },
+  "Change photo": {
+    "en": "Change photo",
+    "nl": "Foto wijzigen",
+    "ar": "تغيير الصورة"
+  },
+  "Choose from gallery": {
+    "en": "Choose from gallery",
+    "nl": "Kiezen uit galerij",
+    "ar": "اختيار من المعرض"
+  },
+  "Opening gallery…": {
+    "en": "Opening gallery…",
+    "nl": "Galerij openen…",
+    "ar": "جارٍ فتح المعرض…"
+  },
+  "Tap to choose from gallery": {
+    "en": "Tap to choose from gallery",
+    "nl": "Tik om een foto uit je galerij te kiezen",
+    "ar": "اضغط لاختيار صورة من المعرض"
+  },
+  "Package name": {
+    "en": "Package name",
+    "nl": "Pakketnaam",
+    "ar": "اسم الباقة"
+  },
+  "e.g. My package one": {
+    "en": "e.g. My package one",
+    "nl": "Bijv. mijn eerste pakket",
+    "ar": "مثال: باقتي الأولى"
+  },
+  "Number of guests": {
+    "en": "Number of guests",
+    "nl": "Aantal personen",
+    "ar": "عدد الضيوف"
+  },
+  "Category": {
+    "en": "Category",
+    "nl": "Categorie",
+    "ar": "الفئة"
+  },
+  "Loading categories…": {
+    "en": "Loading categories…",
+    "nl": "Categorieën laden…",
+    "ar": "جارٍ تحميل الفئات…"
+  },
+  "Could not load categories from the server.": {
+    "en": "Could not load categories from the server.",
+    "nl": "De categorieën konden niet worden geladen.",
+    "ar": "تعذر تحميل الفئات من الخادم."
+  },
+  "No categories available. Please try again.": {
+    "en": "No categories available. Please try again.",
+    "nl": "Geen categorieën beschikbaar. Probeer het opnieuw.",
+    "ar": "لا توجد فئات متاحة. حاول مرة أخرى."
+  },
+  "Choose package category": {
+    "en": "Choose package category",
+    "nl": "Kies een categorie voor je pakket",
+    "ar": "اختر فئة الباقة"
+  },
+  "Select a category": {
+    "en": "Select a category",
+    "nl": "Kies een categorie",
+    "ar": "اختر فئة"
+  },
+  "Description": {
+    "en": "Description",
+    "nl": "Beschrijving",
+    "ar": "الوصف"
+  },
+  "Optional": {
+    "en": "Optional",
+    "nl": "Optioneel",
+    "ar": "اختياري"
+  },
+  "Type an item and tap the check button to add it.": {
+    "en": "Type an item and tap the check button to add it.",
+    "nl": "Typ een item en tik op het vinkje om het toe te voegen.",
+    "ar": "اكتب عنصرًا واضغط على علامة الصح لإضافته."
+  },
+  "e.g. Chicken curry": {
+    "en": "e.g. Chicken curry",
+    "nl": "Bijv. kipcurry",
+    "ar": "مثل كاري الدجاج"
+  },
+  "e.g. Lemonade": {
+    "en": "e.g. Lemonade",
+    "nl": "Bijv. limonade",
+    "ar": "مثل عصير الليمون"
+  },
+  "e.g. Table service": {
+    "en": "e.g. Table service",
+    "nl": "Bijv. tafelbediening",
+    "ar": "مثل خدمة الطاولات"
+  },
+  "e.g. Folding chairs": {
+    "en": "e.g. Folding chairs",
+    "nl": "Bijv. klapstoelen",
+    "ar": "مثل الكراسي القابلة للطي"
+  },
+  "Add item": {
+    "en": "Add item",
+    "nl": "Item toevoegen",
+    "ar": "إضافة عنصر"
+  },
+  "Show less": {
+    "en": "Show less",
+    "nl": "Minder tonen",
+    "ar": "عرض أقل"
+  },
+  "Show more": {
+    "en": "Show more",
+    "nl": "Meer tonen",
+    "ar": "عرض المزيد"
+  },
+  "Remove {item}": {
+    "en": "Remove {item}",
+    "nl": "{item} verwijderen",
+    "ar": "إزالة {item}"
+  },
+  "Catering capabilities": {
+    "en": "Catering capabilities",
+    "nl": "Cateringmogelijkheden",
+    "ar": "إمكانات التموين"
+  },
+  "Dietary options": {
+    "en": "Dietary options",
+    "nl": "Dieetopties",
+    "ar": "الخيارات الغذائية"
+  },
+  "Packages": {
+    "en": "Packages",
+    "nl": "Pakketten",
+    "ar": "الباقات"
+  },
+  "Upgrade your plan to activate this package.": {
+    "en": "Upgrade your plan to activate this package.",
+    "nl": "Upgrade je abonnement om dit pakket te activeren.",
+    "ar": "قم بترقية خطتك لتفعيل هذه الباقة."
+  },
+  "Untitled offering": {
+    "en": "Untitled offering",
+    "nl": "Aanbod zonder titel",
+    "ar": "عرض بلا عنوان"
+  },
+  "Could not update package visibility. Please try again.": {
+    "en": "Could not update package visibility. Please try again.",
+    "nl": "De zichtbaarheid van het pakket kon niet worden bijgewerkt. Probeer het opnieuw.",
+    "ar": "تعذر تحديث ظهور الباقة. حاول مرة أخرى."
+  },
+  "Your packages": {
+    "en": "Your packages",
+    "nl": "Jouw pakketten",
+    "ar": "باقاتك"
+  },
+  "Manage the packages customers can request": {
+    "en": "Manage the packages customers can request",
+    "nl": "Beheer de pakketten die klanten kunnen aanvragen",
+    "ar": "أدِر الباقات التي يمكن للعملاء طلبها"
+  },
+  "Packages unavailable": {
+    "en": "Packages unavailable",
+    "nl": "Pakketten niet beschikbaar",
+    "ar": "الباقات غير متاحة"
+  },
+  "Could not load your packages. Pull down to try again.": {
+    "en": "Could not load your packages. Pull down to try again.",
+    "nl": "Je pakketten konden niet worden geladen. Trek omlaag om het opnieuw te proberen.",
+    "ar": "تعذر تحميل باقاتك. اسحب للأسفل للمحاولة مجددًا."
+  },
+  "Loading your packages…": {
+    "en": "Loading your packages…",
+    "nl": "Je pakketten laden…",
+    "ar": "جارٍ تحميل باقاتك…"
+  },
+  "Customer visibility": {
+    "en": "Customer visibility",
+    "nl": "Zichtbaarheid voor klanten",
+    "ar": "الظهور للعملاء"
+  },
+  "of": {
+    "en": "of",
+    "nl": "van",
+    "ar": "من"
+  },
+  "packages are currently shown": {
+    "en": "packages are currently shown",
+    "nl": "pakketten zijn momenteel zichtbaar",
+    "ar": "باقات ظاهرة حاليًا"
+  },
+  "Package limit: {limit}": {
+    "en": "Package limit: {limit}",
+    "nl": "Pakketlimiet: {limit}",
+    "ar": "حد الباقات: {limit}"
+  },
+  "No packages yet": {
+    "en": "No packages yet",
+    "nl": "Nog geen pakketten",
+    "ar": "لا توجد باقات بعد"
+  },
+  "Add your first package to show customers what you can serve.": {
+    "en": "Add your first package to show customers what you can serve.",
+    "nl": "Voeg je eerste pakket toe om klanten te laten zien wat je aanbiedt.",
+    "ar": "أضف باقتك الأولى ليعرف العملاء ما تقدمه."
+  },
+  "Add a package": {
+    "en": "Add a package",
+    "nl": "Pakket toevoegen",
+    "ar": "إضافة باقة"
+  },
+  "Visible to customers": {
+    "en": "Visible to customers",
+    "nl": "Zichtbaar voor klanten",
+    "ar": "مرئية للعملاء"
+  },
+  "Hidden from customers": {
+    "en": "Hidden from customers",
+    "nl": "Verborgen voor klanten",
+    "ar": "مخفية عن العملاء"
+  },
+  "Customers can view and request this package.": {
+    "en": "Customers can view and request this package.",
+    "nl": "Klanten kunnen dit pakket bekijken en aanvragen.",
+    "ar": "يمكن للعملاء عرض هذه الباقة وطلبها."
+  },
+  "This package is not shown on your profile.": {
+    "en": "This package is not shown on your profile.",
+    "nl": "Dit pakket is niet zichtbaar op je profiel.",
+    "ar": "لا تظهر هذه الباقة في ملفك الشخصي."
+  },
+  "Hide {title} from customers": {
+    "en": "Hide {title} from customers",
+    "nl": "{title} voor klanten verbergen",
+    "ar": "إخفاء {title} عن العملاء"
+  },
+  "Show {title} to customers": {
+    "en": "Show {title} to customers",
+    "nl": "{title} aan klanten tonen",
+    "ar": "إظهار {title} للعملاء"
+  },
+  "Vendor": {
+    "en": "Vendor",
+    "nl": "Aanbieder",
+    "ar": "متعهد"
+  },
+  "Enter the event date.": {
+    "en": "Enter the event date.",
+    "nl": "Vul de datum van het evenement in.",
+    "ar": "أدخل تاريخ المناسبة."
+  },
+  "Enter the event city.": {
+    "en": "Enter the event city.",
+    "nl": "Vul de stad van het evenement in.",
+    "ar": "أدخل مدينة المناسبة."
+  },
+  "Could not send this deal request. Try again.": {
+    "en": "Could not send this deal request. Try again.",
+    "nl": "Deze deal-aanvraag kon niet worden verstuurd. Probeer opnieuw.",
+    "ar": "تعذر إرسال طلب هذا العرض. حاول مرة أخرى."
+  },
+  "Could not open chat. Try again.": {
+    "en": "Could not open chat. Try again.",
+    "nl": "Chat kon niet worden geopend. Probeer opnieuw.",
+    "ar": "تعذر فتح الدردشة. حاول مرة أخرى."
+  },
+  "Package": {
+    "en": "Package",
+    "nl": "Pakket",
+    "ar": "الباقة"
+  },
+  "API unavailable": {
+    "en": "API unavailable",
+    "nl": "API niet beschikbaar",
+    "ar": "واجهة البرمجة غير متاحة"
+  },
+  "Connect to the API to load this package.": {
+    "en": "Connect to the API to load this package.",
+    "nl": "Maak verbinding met de API om dit pakket te laden.",
+    "ar": "اتصل بواجهة البرمجة لتحميل هذه الباقة."
+  },
+  "This package is not available for customers.": {
+    "en": "This package is not available for customers.",
+    "nl": "Dit pakket is niet beschikbaar voor klanten.",
+    "ar": "هذه الباقة غير متاحة للعملاء."
+  },
+  "Back": {
+    "en": "Back",
+    "nl": "Terug",
+    "ar": "رجوع"
+  },
+  "View caterer": {
+    "en": "View caterer",
+    "nl": "Bekijk cateraar",
+    "ar": "عرض المتعهد"
+  },
+  "Collect this deal": {
+    "en": "Collect this deal",
+    "nl": "Pak deze deal",
+    "ar": "احصل على هذا العرض"
+  },
+  "CHAT": {
+    "en": "CHAT",
+    "nl": "CHAT",
+    "ar": "دردشة"
+  },
+  "Date": {
+    "en": "Date",
+    "nl": "Datum",
+    "ar": "التاريخ"
+  },
+  "City": {
+    "en": "City",
+    "nl": "Stad",
+    "ar": "المدينة"
+  },
+  "Send": {
+    "en": "Send",
+    "nl": "Versturen",
+    "ar": "إرسال"
+  },
+  "View package requests": {
+    "en": "View package requests",
+    "nl": "Bekijk pakketaanvragen",
+    "ar": "عرض طلبات الباقات"
+  },
+  "OK": {
+    "en": "OK",
+    "nl": "OK",
+    "ar": "حسنًا"
+  },
+  "Vendor packages": {
+    "en": "Vendor packages",
+    "nl": "Pakketten van cateraars",
+    "ar": "باقات مقدمي الطعام"
+  },
+  "Packages from caterers near you": {
+    "en": "Packages from caterers near you",
+    "nl": "Pakketten van cateraars bij jou in de buurt",
+    "ar": "باقات من مقدمي الطعام بالقرب منك"
+  },
+  "Enable the backend API to load packages.": {
+    "en": "Enable the backend API to load packages.",
+    "nl": "Schakel de API in om pakketten te laden.",
+    "ar": "فعّل واجهة البرمجة لتحميل الباقات."
+  },
+  "Could not load packages": {
+    "en": "Could not load packages",
+    "nl": "Pakketten laden mislukt",
+    "ar": "تعذر تحميل الباقات"
+  },
+  "The server could not load packages. Please try again.": {
+    "en": "The server could not load packages. Please try again.",
+    "nl": "De server kon de pakketten niet laden. Probeer het opnieuw.",
+    "ar": "تعذر على الخادم تحميل الباقات. حاول مرة أخرى."
+  },
+  "Available packages": {
+    "en": "Available packages",
+    "nl": "Beschikbare pakketten",
+    "ar": "الباقات المتاحة"
+  },
+  "No packages found": {
+    "en": "No packages found",
+    "nl": "Geen pakketten gevonden",
+    "ar": "لم يتم العثور على باقات"
+  },
+  "You have no favorite packages yet.": {
+    "en": "You have no favorite packages yet.",
+    "nl": "Je hebt nog geen favoriete pakketten.",
+    "ar": "ليس لديك باقات مفضلة بعد."
+  },
+  "Change the Home filters to see other packages.": {
+    "en": "Change the Home filters to see other packages.",
+    "nl": "Pas de filters op het startscherm aan om andere pakketten te zien.",
+    "ar": "غيّر عوامل التصفية في الصفحة الرئيسية لعرض باقات أخرى."
+  },
+  "No packages are available yet.": {
+    "en": "No packages are available yet.",
+    "nl": "Er zijn nog geen pakketten beschikbaar.",
+    "ar": "لا توجد باقات متاحة بعد."
+  },
+  "Serves {count}": {
+    "en": "Serves {count}",
+    "nl": "Voor {count} personen",
+    "ar": "تكفي {count} أشخاص"
+  },
+  "Caterer": {
+    "en": "Caterer",
+    "nl": "Cateraar",
+    "ar": "متعهد طعام"
+  },
+  "per person": {
+    "en": "per person",
+    "nl": "per persoon",
+    "ar": "للشخص"
+  },
+  "per hour": {
+    "en": "per hour",
+    "nl": "per uur",
+    "ar": "للساعة"
+  },
+  "total": {
+    "en": "total",
+    "nl": "totaal",
+    "ar": "الإجمالي"
+  },
+  "On request": {
+    "en": "On request",
+    "nl": "Op aanvraag",
+    "ar": "عند الطلب"
+  },
+  "Included": {
+    "en": "Included",
+    "nl": "Inbegrepen",
+    "ar": "يشمل"
+  },
+  "Loading…": {
+    "en": "Loading…",
+    "nl": "Laden…",
+    "ar": "جارٍ التحميل…"
+  },
+  "Could not load package details. Tap to retry.": {
+    "en": "Could not load package details. Tap to retry.",
+    "nl": "Pakketdetails laden is mislukt. Tik om het opnieuw te proberen.",
+    "ar": "تعذر تحميل تفاصيل الباقة. اضغط للمحاولة مجددًا."
+  },
+  "guests": {
+    "en": "guests",
+    "nl": "gasten",
+    "ar": "ضيوف"
+  },
+  "From": {
+    "en": "From",
+    "nl": "Vanaf",
+    "ar": "ابتداءً من"
+  },
+  "Your request was sent to {vendor}. They will contact you as soon as possible.": {
+    "en": "Your request was sent to {vendor}. They will contact you as soon as possible.",
+    "nl": "Aanvraag is verstuurd naar {vendor}. Zij nemen zo snel mogelijk contact met je op.",
+    "ar": "تم إرسال الطلب إلى {vendor}. سيتواصلون معك في أقرب وقت."
+  }
+}

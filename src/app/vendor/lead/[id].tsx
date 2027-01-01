@@ -141,7 +141,7 @@ export default function VendorLeadDetailScreen() {
             { label: t(b('E-mail', 'Email')), value: customer.email },
           ].map(({ label, value }) => (
             <View key={label} style={styles.line}>
-              <Text style={[styles.caption, { fontSize: type.caption }]}>{label}</Text>
+              <Text style={[styles.caption, { fontSize: type.secondary }]}>{label}</Text>
               <Text selectable={!!value} style={[styles.value, { fontSize: type.secondary }]}>{value || missing}</Text>
             </View>
           ))}
@@ -190,14 +190,14 @@ export default function VendorLeadDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  customer: { gap: 10 },
-  identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: palette.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  customer: { gap: 4 },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: palette.well, alignItems: 'center', justifyContent: 'center' },
   copy: { flex: 1, gap: 3 },
-  caption: { flexShrink: 1, color: palette.muted },
+  caption: { flex: 1, color: palette.muted },
   name: { color: palette.ink, fontWeight: '700' },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.line },
-  value: { flex: 1, textAlign: 'right', color: palette.inkSecondary, fontWeight: '500' },
+  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: palette.line },
+  value: { flex: 1, textAlign: 'right', color: palette.ink, fontWeight: '600' },
   actions: { gap: 10 },
   saving: { color: palette.muted },
 });

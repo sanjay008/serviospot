@@ -82,7 +82,7 @@ export default function TicketScreen() {
 
       {!ticket ? (
         <>
-          <Text style={[styles.label, { fontSize: type.label }]}>{t({ en: 'Type', nl: 'Type' })}</Text>
+          <Text style={[styles.label, { fontSize: type.label }]}>{t({ en: 'Type', nl: 'Type' })}<Text style={styles.required}> *</Text></Text>
           <View style={styles.row}>
             {KINDS.map((item) => (
               <Pressable
@@ -108,6 +108,7 @@ export default function TicketScreen() {
           />
           <Input
             label={t({ en: 'Description', nl: 'Beschrijving' })}
+            required
             value={description}
             onChangeText={setDescription}
             placeholder={t({ en: 'Tell us your idea, service request, or issue', nl: 'Beschrijf je idee, dienst of probleem' })}
@@ -124,6 +125,7 @@ export default function TicketScreen() {
 
 const styles = StyleSheet.create({
   label: { color: palette.ink, fontWeight: '700' },
+  required: { color: palette.danger, fontWeight: '800' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     minHeight: 34,

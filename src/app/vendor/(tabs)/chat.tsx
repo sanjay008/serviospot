@@ -1,8 +1,8 @@
 import { useTabBarStyle } from '@/hooks/use-tab-bar-style';
 import { useUiText } from '@/localization/useUiText';
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useLayoutEffect } from 'react';
 import { BackHandler, StyleSheet, Text } from 'react-native';
-import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 
 import { ConversationList } from '@/components/ConversationList';
 import { RealtimeChat } from '@/components/RealtimeChat';
@@ -31,7 +31,7 @@ export default function VendorChatTab() {
   const conversations = rowsOf(query.data).map((row) => {
     const id = textOf(row, 'conversation_id', 'id') || '';
     const preview = textOf(row, 'last_message');
-    const updatedAt = Date.parse(textOf(row, 'updated_at', 'last_message_at') || '');
+    const updatedAt = Date.parse(textOf(row, 'last_message_at', 'updated_at') || '');
     return {
       id,
       name: textOf(row, 'customer_name', 'name', 'customer_reference') || ui('Customer'),
@@ -41,8 +41,10 @@ export default function VendorChatTab() {
       lastMessage: preview ? { id: `${id}-preview`, text: preview, createdAt: updatedAt || 0, sender: 'customer' as const } : undefined,
     };
   }).filter((item) => item.id);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  useEffect(() => { if (conversation) setActiveId(String(conversation)); }, [conversation]);
+  const activeId = conversation || null;
+  const setActiveId = useCallback((id: string | null) => {
+    router.setParams({ conversation: id ?? undefined });
+  }, []);
   const active = conversations.find((item) => item.id === activeId);
 
   useLayoutEffect(() => {

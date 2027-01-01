@@ -15,6 +15,24 @@ export function packageChoices(rows: unknown, lang: string, category = false) {
   });
 }
 
+export const packagePriceOptions = [
+  { value: 'per_person', label: 'Price per person' },
+  { value: 'fixed', label: 'Total price' },
+  { value: 'per_hour', label: 'Price per hour' },
+] as const;
+
+export function packagePriceType(value?: string | null) {
+  const unit = value?.trim().toLowerCase();
+  if (!unit || unit === 'person') return 'per_person';
+  if (unit === 'total' || unit === 'flat' || unit === 'package') return 'fixed';
+  if (unit === 'hour' || unit === 'hourly') return 'per_hour';
+  return unit;
+}
+
+export function isPriceInput(value: string) {
+  return /^\d*(?:[.,]\d{0,2})?$/.test(value);
+}
+
 export function packageDraft(item?: VendorOffering) {
   const description = item?.description?.trim() ?? '';
   const legacy = description.match(/^Serves (\d+) people\. Includes:\s*(.*)$/i);
@@ -25,10 +43,12 @@ export function packageDraft(item?: VendorOffering) {
     number_of_guests: item?.number_of_guests ?? (legacy ? Number(legacy[1]) : item ? null : 50),
     category: item?.category ?? '',
     description: legacy ? '' : description,
+    price_type: packagePriceType(item?.price_type || item?.price_unit || item?.unit),
     price_cents: Number(item?.price_cents ?? 0),
     dishes: dishes.length ? dishes : fallback.split(/[,;\n]/).map(value => value.trim()).filter(Boolean),
     capabilities: item?.capabilities ?? [],
     diet: item?.diet ?? [],
+    fulfillment: Array.isArray(item?.fulfillment) ? item.fulfillment : typeof item?.fulfillment === 'string' ? [item.fulfillment] : Array.isArray(item?.fulfilment) ? item.fulfilment : typeof item?.fulfilment === 'string' ? [item.fulfilment] : [],
     image: packageImageUrl(item) ?? '',
   };
 }
@@ -84,4 +104,24 @@ export function packageMoney(cents: number, currency: unknown, lang: string) {
   return new Intl.NumberFormat(lang === 'nl' ? 'nl-NL' : lang === 'ar' ? 'ar' : 'en-GB', {
     style: 'currency', currency: code,
   }).format(cents / 100);
+}
+
+// Onboarding section codes differ from the categories accepted by the package API.
+const packageSections = [
+  { section: 'foods_drinks', code: 'food', aliases: ['foods', 'dessert', 'desserts', 'ice_cream', 'popcorn', 'vegetarian', 'vegan', 'halal', 'warm'], name: 'Food', title: 'Dishes' },
+  { section: 'drinks', code: 'drinks', aliases: ['drink', 'coffee'], name: 'Drinks', title: 'Drinks' },
+  { section: 'service', code: 'full_service', aliases: ['services', 'staff'], name: 'Services', title: 'Services' },
+  { section: 'rentals', code: 'gear', aliases: ['rental', 'equipment', 'mobile_unit'], name: 'Rental', title: 'Products' },
+];
+
+export function packageGroup(value: string) {
+  const key = value.trim().toLowerCase();
+  return packageSections.find(item => item.code === key || item.section === key || item.aliases.includes(key));
+}
+
+export function packageCategories(sections: { value: string }[], translate: (key: string) => string) {
+  const active = new Set(sections.map(item => packageGroup(item.value)?.section));
+  return packageSections.filter(item => active.has(item.section)).map(item => ({
+    code: item.code, label: translate(item.name), title: translate(item.title), section: item.section,
+  }));
 }

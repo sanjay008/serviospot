@@ -15,6 +15,8 @@ export function Input({
   keyboardType,
   error,
   hint,
+  required = false,
+  optionalLabel,
   secure,
   autoCapitalize,
 }: {
@@ -26,6 +28,8 @@ export function Input({
   keyboardType?: KeyboardTypeOptions;
   error?: string;
   hint?: string;
+  required?: boolean;
+  optionalLabel?: string;
   secure?: boolean;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
 }) {
@@ -37,7 +41,11 @@ export function Input({
     <View style={styles.wrap}>
       {label ? (
         <View style={styles.labelRow}>
-          <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>{label}</Text>
+          <Text style={[styles.label, { fontSize: type.label, lineHeight: leading(type.label, 4) }]}>
+            {label}
+            {required ? <Text style={styles.required}> *</Text> : null}
+            {optionalLabel ? <Text style={styles.optional}> · {optionalLabel}</Text> : null}
+          </Text>
           {secure ? (
             <Pressable onPress={() => setHidden((value) => !value)} hitSlop={8}>
               <Text style={[styles.toggle, { fontSize: type.caption }]}>{hidden ? ui('Show') : ui('Hide')}</Text>
@@ -69,6 +77,8 @@ const styles = StyleSheet.create({
   wrap: { gap: 6 },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: { fontWeight: '700', color: palette.ink },
+  required: { color: palette.danger, fontWeight: '800' },
+  optional: { color: palette.muted, fontWeight: '500' },
   toggle: { fontWeight: '700', color: palette.accentDark },
   input: {
     ...market.field,

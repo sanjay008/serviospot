@@ -1,7 +1,6 @@
 import { profileDishGroups } from '@/flow2/data/vendorDishes';
 import { cuisineOfferSummary, providerOfferOf } from '@/flow2/data/providerOffer';
 import { optionText } from '@/flow2/data/options';
-import { DeliveryOptionsForm } from '@/flow2/components/DeliveryOptionsForm';
 import { TablewareOptionsForm } from '@/flow2/components/TablewareOptionsForm';
 import { VendorContact } from '@/flow2/components/VendorContact';
 import { AppVersionFooter } from '@/components/AppVersionFooter';
@@ -37,7 +36,7 @@ import {
     useSaveVerificationMutation,
     type PlanName,
 } from '@/api';
-import { vendorNames, recordOf, rowsOf, textOf } from '@/api/mappers';
+import { DEFAULT_SERVICE_RADIUS_KM, radiusKmValue, serviceRadiusKm, vendorNames, recordOf, rowsOf, textOf } from '@/api/mappers';
 import { parseVendorImages } from '@/api/vendorImages';
 import { subscriptionPlan } from '@/payments/planCards';
 import { flagTrue, isUpgradeRequired, planFeaturesOf } from '@/payments/planFeatures';
@@ -108,6 +107,7 @@ export default function VendorMoreTab() {
   const scrollRef = useRef<ScrollView>(null);
   const stepOffsets = useRef<Record<string, number>>({});
   const scrollTarget = useRef<string | null>(null);
+  const savedDefaultRadius = useRef(false);
 
   // This effect hydrates local editor state from asynchronously fetched profile data.
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -176,15 +176,24 @@ export default function VendorMoreTab() {
     return fallback;
   };
   const fulfilments = [
-    savedFulfilment('delivery', onboarding.delivery) && tx('Delivery'),
     savedFulfilment('pickup', onboarding.pickup) && tx('Pickup'),
+    savedFulfilment('delivery', onboarding.delivery) && tx('Delivery'),
     savedFulfilment('onsite', onboarding.onsite) && tx('On-site'),
   ].filter(Boolean);
   const fulfilmentSummary = fulfilments.join(', ') || tx('Not set');
   const savedLegalName = textOf(profileRecord, 'legal_name', 'registered_name', 'company_legal_name') || onboarding.company;
   const savedKvk = textOf(profileRecord, 'kvk_number', 'kvk') || onboarding.kvk;
   const prefsRecord = recordOf(prefsQuery.data, 'preferences') ?? recordOf(prefsQuery.data);
-  const savedRadius = typeof prefsRecord?.radius_km === 'number' ? prefsRecord.radius_km : undefined;
+  const savedCity = textOf(savedOnboarding && typeof savedOnboarding === 'object' && !Array.isArray(savedOnboarding) ? savedOnboarding as Record<string, unknown> : null, 'city')
+    || textOf(profileRecord, 'city')
+    || onboarding.city;
+  const savedRadius = serviceRadiusKm(
+    prefsRecord?.radius_km,
+    savedOnboarding && typeof savedOnboarding === 'object' && !Array.isArray(savedOnboarding) ? (savedOnboarding as Record<string, unknown>).radius_km : undefined,
+    profileRecord?.radius_km,
+    onboarding.radius,
+  );
+  const serviceAreaLabel = [savedCity, `${savedRadius} km`].filter(Boolean).join(' · ');
   const packageCount = rowsOf(offeringsQuery.data).length;
   const verificationDone = onboarding.status === 'approved' || Boolean(savedLegalName.trim() && savedKvk.trim());
   const servicesDone = profileSelectionCount > 0;
@@ -196,7 +205,7 @@ export default function VendorMoreTab() {
     { id: 'verification', title: tx('Business verification'), detail: tx('Legal name and registration.'), icon: 'verified', done: verificationDone },
     { id: 'services', title: tx('Cuisine & offerings'), detail: tx('What do you provide?'), icon: 'food', done: servicesDone },
     { id: 'delivery', title: tx('Delivery options'), detail: fulfilmentSummary, icon: 'check', done: fulfilments.length > 0 },
-    { id: 'area', title: tx('Service area'), detail: tx('Maximum travel distance (km)'), icon: 'pin', done: !!savedRadius },
+    { id: 'area', title: tx('Service area'), detail: `${savedRadius} km`, icon: 'pin', done: savedRadius >= 1 },
     ...(features.calendarEnabled ? [{ id: 'availability', title: tx('Availability'), detail: tx('Dates you can take bookings.'), icon: 'calendar' as const, done: availabilityDone }] : []),
     ...(features.templatesEnabled ? [{ id: 'templates', title: tx('Quote reply templates'), detail: tx('Reusable replies for requests.'), icon: 'doc' as const, done: templatesDone }] : []),
     { id: 'reviews', title: tx('Customer reviews'), detail: reviewsLocked ? tx('Upgrade to reply to reviews.') : firstOpenReview ? tx('A review is waiting for your reply.') : tx('Reply when a customer leaves a review.'), icon: 'star', done: reviewsLocked || reviewsDone },
@@ -215,6 +224,13 @@ export default function VendorMoreTab() {
   const verificationLabel = onboarding.status === 'approved' ? tx('Approved') : onboarding.status ? tx(onboarding.status[0].toUpperCase() + onboarding.status.slice(1)) : tx('Incomplete');
 
   useEffect(() => subscribeMollieSuccess(() => setPaidPlan(currentMollieSuccess())), []);
+
+  useEffect(() => {
+    if (!enabled || !prefsQuery.isSuccess || savedDefaultRadius.current) return;
+    if (radiusKmValue(prefsRecord?.radius_km) !== undefined) return;
+    savedDefaultRadius.current = true;
+    void savePreferences({ city: savedCity || undefined, radius_km: savedRadius || DEFAULT_SERVICE_RADIUS_KM });
+  }, [enabled, prefsQuery.isSuccess, prefsRecord?.radius_km, savePreferences, savedCity, savedRadius]);
 
   useEffect(() => {
     if ((logoUri || '') !== (onboarding.profileImageUri || '')) patchOnboarding({ profileImageUri: logoUri || '' });
@@ -303,13 +319,12 @@ export default function VendorMoreTab() {
               <ManagementRow icon="check" title={tx('Services')} value={String(serviceOfferCount)} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services', page: 'service_offerings' } } as never)} />
               <ManagementRow icon="box" title={tx('Rentals')} value={String(rentalCount)} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'services', page: 'rental_items' } } as never)} />
               <ManagementRow icon="check" title={tx('Delivery options')} value={fulfilmentSummary} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'delivery' } } as never)} />
-              <ManagementRow icon="pin" title={tx('Service area')} value={onboarding.city ? `${onboarding.city}${savedRadius ? ` · ${savedRadius} km` : ''}` : tx('Not set')} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'area' } } as never)} />
+              <ManagementRow icon="pin" title={tx('Service area')} value={serviceAreaLabel} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'area' } } as never)} />
               {features.calendarEnabled ? <ManagementRow icon="calendar" title={tx('Availability')} value={calendarDays.length ? `${calendarDays.length} ${tx('dates')}` : tx('Not set')} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'availability' } } as never)} /> : null}
-              <ManagementRow icon="eye" title={tx('Profile visibility')} value={visibilityLabel} onPress={() => router.push('/vendor/complete-profile' as never)} />
+              <ManagementRow icon="eye" title={tx('Profile visibility')} value={visibilityLabel} onPress={() => router.push({ pathname: '/vendor/complete-profile', params: { step: 'visibility' } } as never)} />
               <ManagementRow icon="card" title={tx('Subscription plan')} value={`${planCode === 'free' ? tx('Free') : planCode}${invoiceCount ? ` · ${invoiceCount} ${tx('invoices')}` : ''}`} onPress={() => router.push('/vendor/invoices' as never)} last />
             </View>
           </View>
-          <DeliveryOptionsForm enabled={enabled} />
           <TablewareOptionsForm enabled={enabled} />
         </>
         <>

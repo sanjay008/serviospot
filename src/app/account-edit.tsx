@@ -81,9 +81,10 @@ export default function AccountEditScreen() {
   return (
     <Screen header={<Header title={ui('Edit account')} subtitle={ui('Your photo, name, email and phone')} back />}>
       <PhotoPicker label="" shape="logo" centered value={photo} onChange={setPhoto} />
-      <Input label={ui('Name')} value={name} onChangeText={setName} placeholder={ui('Name')} autoCapitalize="words" />
+      <Input label={ui('Name')} required value={name} onChangeText={setName} placeholder={ui('Name')} autoCapitalize="words" />
       <Input
         label={ui('Email')}
+        optionalLabel={ui('Optional')}
         value={email}
         onChangeText={setEmail}
         placeholder={ui('Email')}
@@ -93,6 +94,7 @@ export default function AccountEditScreen() {
       />
       <Input
         label={ui('Phone')}
+        optionalLabel={ui('Optional')}
         value={phone}
         onChangeText={setPhone}
         placeholder="+31 6 1234 5678"

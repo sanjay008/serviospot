@@ -21,8 +21,8 @@ export default function ReportScreen() {
     <Screen header={<Header title={ui('Report')} back />}>
       {error ? <Notice tone="error" body={error} /> : null}
       {sent ? <Notice tone="success" title={ui('Report received')} body={ui('The report was sent. A moderator can review it.')} /> : null}
-      <Input label={ui('Reason')} value={reason} onChangeText={setReason} />
-      <Input label={ui('What happened')} value={note} onChangeText={setNote} multiline />
+      <Input label={ui('Reason')} required value={reason} onChangeText={setReason} />
+      <Input label={ui('What happened')} required value={note} onChangeText={setNote} multiline />
       <Button
         label={ui('Submit report')}
         onPress={async () => {

@@ -1,3 +1,5 @@
+import { orderedConversations } from '@/chat/conversationOrder';
+import { useUnreadConversationIds } from '@/hooks/use-unread-chats';
 import { market } from '@/components/MarketDesign';
 import { currentLocale } from '@/localization/i18n';
 import { useUiText } from '@/localization/useUiText';
@@ -48,13 +50,14 @@ export function ConversationList<T extends ConversationItem>({
   emptyMessage?: string;
 }) {
   const ui = useUiText();
+  const unread = useUnreadConversationIds();
   const [search, setSearch] = useState('');
   const type = useType();
   const visibleItems = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
-    if (!query) return items;
-    return items.filter(({ name, lastMessage }) => `${name} ${lastMessage?.text ?? ''}`.toLocaleLowerCase().includes(query));
-  }, [items, search]);
+    const matches = !query ? items : items.filter(({ name, lastMessage }) => `${name} ${lastMessage?.text ?? ''}`.toLocaleLowerCase().includes(query));
+    return orderedConversations(matches, unread);
+  }, [items, search, unread]);
 
   return (
     <Screen header={<Header title={ui('Conversations')} />} style={styles.content} refreshing={refreshing} onRefresh={onRefresh}>
@@ -85,25 +88,32 @@ export function ConversationList<T extends ConversationItem>({
         <View style={styles.emptyState}>
           <Text style={[styles.emptyText, { fontSize: type.secondary }]}>{search ? ui('No conversations match your search.') : emptyMessage ?? ui('No conversations available yet.')}</Text>
         </View>
-      ) : visibleItems.map((item, index) => (
-        <Pressable
-          key={item.id}
-          accessibilityRole="button"
-          accessibilityLabel={ui('Open conversation with {name}', { name: item.name })}
-          onPress={() => onOpen(item)}
-          style={[styles.row, market.panel]}>
-          <View style={[styles.avatar, { backgroundColor: AVATAR_COLORS[index % AVATAR_COLORS.length] }]}>
-            {item.avatarUri ? <Image source={{ uri: item.avatarUri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Text style={[styles.avatarText, { fontSize: type.sectionTitle }]}>{item.name.charAt(0).toUpperCase()}</Text>}
-          </View>
-          <View style={styles.details}>
-            <View style={styles.nameRow}>
-              <Text style={[styles.name, { fontSize: type.body, lineHeight: type.body + 4 }]} numberOfLines={1}>{item.name}</Text>
-              {getConversationTime(item) ? <Text style={[styles.time, { fontSize: type.micro, lineHeight: type.micro + 4 }]}>{getConversationTime(item)}</Text> : null}
+      ) : visibleItems.map((item, index) => {
+        const isUnread = unread.has(item.id);
+        return (
+          <Pressable
+            key={item.id}
+            accessibilityRole="button"
+            accessibilityLabel={ui('Open conversation with {name}', { name: item.name })}
+            accessibilityValue={isUnread ? { text: ui('Unread') } : undefined}
+            onPress={() => onOpen(item)}
+            style={[styles.row, market.panel, isUnread && styles.unreadRow]}>
+            <View style={[styles.avatar, { backgroundColor: AVATAR_COLORS[index % AVATAR_COLORS.length] }]}>
+              {item.avatarUri ? <Image source={{ uri: item.avatarUri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Text style={[styles.avatarText, { fontSize: type.sectionTitle }]}>{item.name.charAt(0).toUpperCase()}</Text>}
             </View>
-            <Text style={[styles.preview, { fontSize: type.micro, lineHeight: type.micro + 4 }]} numberOfLines={1}>{item.lastMessage?.imageUri ? ui('Photo') : item.lastMessage?.text || ui('No messages yet')}</Text>
-          </View>
-        </Pressable>
-      ))}
+            <View style={styles.details}>
+              <View style={styles.nameRow}>
+                <Text style={[styles.name, { fontSize: type.body, lineHeight: type.body + 4 }]} numberOfLines={1}>{item.name}</Text>
+                {getConversationTime(item) ? <Text style={[styles.time, isUnread && styles.unreadTime, { fontSize: type.micro, lineHeight: type.micro + 4 }]}>{getConversationTime(item)}</Text> : null}
+              </View>
+              <View style={styles.previewRow}>
+                <Text style={[styles.preview, isUnread && styles.unreadPreview, { fontSize: type.micro, lineHeight: type.micro + 4 }]} numberOfLines={1}>{item.lastMessage?.imageUri ? ui('Photo') : item.lastMessage?.text || ui('No messages yet')}</Text>
+                {isUnread ? <View style={styles.unreadDot} /> : null}
+              </View>
+            </View>
+          </Pressable>
+        );
+      })}
     </Screen>
   );
 }
@@ -119,9 +129,14 @@ const styles = StyleSheet.create({
   avatar: { width: 46, height: 46, overflow: 'hidden', borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: palette.ink, fontWeight: '700' },
   details: { flex: 1, minWidth: 0, gap: 0 },
+  unreadRow: { backgroundColor: palette.accentSoft, borderColor: palette.accentMid },
+  unreadTime: { color: palette.accentDark, fontWeight: '700' },
+  unreadPreview: { color: palette.ink, fontWeight: '700' },
+  unreadDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: palette.accent },
   nameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   name: { flex: 1, color: palette.ink, fontWeight: '700' },
   time: { color: palette.muted },
-  preview: { color: palette.muted },
+  previewRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  preview: { flex: 1, color: palette.muted },
   emptyText: { paddingVertical: 24, color: palette.muted, textAlign: 'center' },
 });
